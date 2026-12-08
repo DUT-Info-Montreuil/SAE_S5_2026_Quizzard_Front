@@ -1,22 +1,24 @@
 import { useEffect, useId, useRef } from 'react'
+import type { PageInseree } from '../domain/cours.ts'
 import { LIBELLES } from './libelles.ts'
 
 interface Props {
-  /** Titre du quiz de la page, cité dans le message. */
-  titreQuiz: string
+  /** Page à retirer : de quiz (titre du quiz cité dans le message) ou de classement (UC11, nom du classement). */
+  page: PageInseree
   onConfirmer(): void
   onAnnuler(): void
 }
 
 /**
- * Confirmation avant de retirer une page de quiz (`DELETE /api/pages/{idPage}`) : `<dialog>` modal natif, ouvert au
+ * Confirmation avant de retirer une page insérée (`DELETE /api/pages/{idPage}`) : `<dialog>` modal natif, ouvert au
  * montage et fermé au démontage. Le focus va à « Annuler » (action sans risque) ; Échap = « Annuler ».
  */
-export function DialogueConfirmationRetrait({ titreQuiz, onConfirmer, onAnnuler }: Props) {
+export function DialogueConfirmationRetrait({ page, onConfirmer, onAnnuler }: Props) {
   const dialogue = useRef<HTMLDialogElement>(null)
   const annuler = useRef<HTMLButtonElement>(null)
   const idTitre = useId()
   const idTexte = useId()
+  const classement = page.type === 'CLASSEMENT'
 
   useEffect(() => {
     const element = dialogue.current
@@ -38,8 +40,14 @@ export function DialogueConfirmationRetrait({ titreQuiz, onConfirmer, onAnnuler 
         onAnnuler()
       }}
     >
-      <h2 id={idTitre} className="dialogue-quiz-titre">{LIBELLES.retraitTitre}</h2>
-      <p id={idTexte}>{LIBELLES.retraitTexte(titreQuiz)}</p>
+      <h2 id={idTitre} className="dialogue-quiz-titre">
+        {classement ? LIBELLES.retraitClassementTitre : LIBELLES.retraitTitre}
+      </h2>
+      <p id={idTexte}>
+        {classement
+          ? page.nomClassement === undefined ? LIBELLES.retraitClassementSansNom : LIBELLES.retraitClassementTexte(page.nomClassement)
+          : LIBELLES.retraitTexte(page.titreQuiz ?? '')}
+      </p>
       <div className="dialogue-quiz-actions">
         <button ref={annuler} type="button" className="bouton-secondaire" onClick={onAnnuler}>{LIBELLES.annuler}</button>
         <button type="button" className="bouton-action" onClick={onConfirmer}>{LIBELLES.retirer}</button>

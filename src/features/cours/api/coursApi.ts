@@ -1,11 +1,16 @@
-// Appels au back pour l'éditeur E3, UC3 « Insérer une page de quiz » (plan UC3, B3 ; §3).
+// Appels au back pour l'éditeur E3 : UC3 « Insérer une page de quiz » (plan UC3, B3 ; §3) et UC11 « Intégrer le
+// classement au cours » (plan UC11, B2 ; §3).
 // Tout passe par requete() ou requeteBinaire() de shared/http, jamais par fetch directement.
 // Les réponses sont converties par convertirCours.ts, seul endroit qui lit leur forme.
 
 import { ErreurHttp } from '../../../shared/http/ErreurHttp.ts'
 import { requete, requeteBinaire } from '../../../shared/http/clientHttp.ts'
-import type { Cours, CoursListe, CoursOuvert, Emplacement, PageInseree, PageQuizInseree, QuizResume } from '../domain/cours.ts'
-import { convertirCours, convertirPageQuizInseree, convertirPages, convertirQuiz } from './convertirCours.ts'
+import type {
+  Cours, CoursListe, CoursOuvert, Emplacement, PageClassementInseree, PageInseree, PageQuizInseree, QuizResume,
+} from '../domain/cours.ts'
+import {
+  convertirCours, convertirPageClassementInseree, convertirPageQuizInseree, convertirPages, convertirQuiz,
+} from './convertirCours.ts'
 
 const cheminCours = (idCours: number) => `/api/cours/${idCours}`
 const cheminVersion = (idCours: number, idVersion: number) => `${cheminCours(idCours)}/versions/${idVersion}`
@@ -57,9 +62,9 @@ export interface DemandeInsertion {
   repereTexte: string | undefined
 }
 
-export type ResultatInsertion =
-  /** 201 : à passer au reducer (`INSERTION_REUSSIE`). */
-  | { resultat: 'REUSSIE', reponse: PageQuizInseree }
+export type ResultatInsertion<Reponse = PageQuizInseree> =
+  /** 201 : à passer au reducer (`INSERTION_REUSSIE` ou `INSERTION_CLASSEMENT_REUSSIE`). */
+  | { resultat: 'REUSSIE', reponse: Reponse }
   /** Réponse HTTP en erreur : à passer au reducer (`INSERTION_REFUSEE`), qui la traduit par la table du domaine. */
   | { resultat: 'REFUSEE', erreur: ErreurHttp }
   /**
@@ -69,10 +74,37 @@ export type ResultatInsertion =
   | { resultat: 'ECHEC_RESEAU' }
 
 /**
+ * `POST` d'une insertion : une annulation (`signal`) est relancée telle quelle (ce n'est pas une panne réseau) ;
+ * un 201 mal formé est traité comme une panne réseau (la page a été créée, l'éditeur doit relire).
+ * TODO(UC3): 201 mal formé absent du dossier. Valeur provisoire.
+ */
+async function posterInsertion<Reponse>(
+  chemin: string,
+  corps: object,
+  convertir: (valeur: unknown) => Reponse | null,
+  signal?: AbortSignal,
+): Promise<ResultatInsertion<Reponse>> {
+  try {
+    const { donnees } = await requete<unknown>(chemin, { methode: 'POST', corps, signal })
+    const reponse = convertir(donnees)
+    if (reponse === null) return { resultat: 'ECHEC_RESEAU' }
+    return { resultat: 'REUSSIE', reponse }
+  } catch (erreur) {
+    if (erreur instanceof ErreurHttp) return { resultat: 'REFUSEE', erreur }
+    if (signal?.aborted) throw erreur
+    return { resultat: 'ECHEC_RESEAU' }
+  }
+}
+
+/** Champ absent (pas `null`, pas vide) quand il n'y a rien à envoyer. */
+const repereOptionnel = (repereTexte: string | undefined) =>
+  repereTexte === undefined || repereTexte === '' ? {} : { repereTexte }
+
+/**
  * `POST /api/cours/{idCours}/pages-quiz` (dossier, UC3) : corps `{idVersion, numeroPage, ordre, idQuiz?, repereTexte?}`.
  * Une annulation (`signal`) est relancée telle quelle : ce n'est pas une panne réseau.
  */
-export async function insererPageQuiz(
+export function insererPageQuiz(
   idCours: number,
   { idVersion, emplacement, idQuiz, repereTexte }: DemandeInsertion,
   signal?: AbortSignal,
@@ -83,20 +115,36 @@ export async function insererPageQuiz(
     numeroPage: emplacement.numeroPage,
     ordre: emplacement.ordre,
     ...(idQuiz === null ? {} : { idQuiz }),
-    ...(repereTexte === undefined || repereTexte === '' ? {} : { repereTexte }),
+    ...repereOptionnel(repereTexte),
   }
-  try {
-    const { donnees } = await requete<unknown>(`${cheminCours(idCours)}/pages-quiz`, { methode: 'POST', corps, signal })
-    const reponse = convertirPageQuizInseree(donnees)
-    // TODO(UC3): 201 mal formé absent du dossier. Valeur provisoire : traité comme une panne réseau (la page a été
-    // créée mais l'éditeur ne peut pas l'afficher : il faut relire).
-    if (reponse === null) return { resultat: 'ECHEC_RESEAU' }
-    return { resultat: 'REUSSIE', reponse }
-  } catch (erreur) {
-    if (erreur instanceof ErreurHttp) return { resultat: 'REFUSEE', erreur }
-    if (signal?.aborted) throw erreur
-    return { resultat: 'ECHEC_RESEAU' }
+  return posterInsertion(`${cheminCours(idCours)}/pages-quiz`, corps, convertirPageQuizInseree, signal)
+}
+
+export interface DemandeInsertionClassement {
+  idVersion: number
+  emplacement: Emplacement
+  idClassement: number
+  /** `undefined` (ou vide) : la requête part sans `repereTexte`. */
+  repereTexte: string | undefined
+}
+
+/**
+ * `POST /api/cours/{idCours}/versions/{idVersion}/pages` (dossier, UC11 ; docs/API.md du back, §3.2) : corps
+ * `{numeroPage, ordre, idClassement, repereTexte?}` ; `idVersion` est dans le chemin, pas dans le corps. Même repère de
+ * texte que pour une page de quiz (UC6, réapplication à une nouvelle version).
+ */
+export function insererPageClassement(
+  idCours: number,
+  { idVersion, emplacement, idClassement, repereTexte }: DemandeInsertionClassement,
+  signal?: AbortSignal,
+): Promise<ResultatInsertion<PageClassementInseree>> {
+  const corps = {
+    numeroPage: emplacement.numeroPage,
+    ordre: emplacement.ordre,
+    idClassement,
+    ...repereOptionnel(repereTexte),
   }
+  return posterInsertion(`${cheminVersion(idCours, idVersion)}/pages`, corps, convertirPageClassementInseree, signal)
 }
 
 export type ResultatModification =

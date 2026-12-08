@@ -1,6 +1,8 @@
 import { Navigate, useNavigate } from 'react-router'
+import { listerClassements } from '../features/classement/api/classementApi.ts'
 import { useEditeurCours } from '../features/cours/application/useEditeurCours.ts'
 import type { OptionsEditeurCours } from '../features/cours/application/useEditeurCours.ts'
+import type { ChargeurClassements } from '../features/cours/application/useListeClassements.ts'
 import type { EtatEditeur } from '../features/cours/domain/machineEditeur.ts'
 import { EditeurCours } from '../features/cours/presentation/EditeurCours.tsx'
 import { BoutonLancerPresentation } from '../features/seance/presentation/BoutonLancerPresentation.tsx'
@@ -18,8 +20,14 @@ function quizDeLaSelection(etat: EtatEditeur): number | null {
 /**
  * Éditeur E3 branché sur le back ; un 401 (état CONNEXION) mène à l'écran de connexion avec le retour (D5).
  * Élément 11 (UC7) : branché ici, la feature `cours` ne connaît pas la feature `seance`. Lancement ou reprise → E5.
+ * Classements (UC11) : la liste du dialogue d'insertion vient de la feature `classement`, fournie ici pour la même raison.
  */
-export function EcranEditeurCours({ idCours, options }: { idCours: number, options?: OptionsEditeurCours }) {
+export function EcranEditeurCours({ idCours, options, chargerClassements = listerClassements }: {
+  idCours: number
+  options?: OptionsEditeurCours
+  /** `GET /api/classements` par défaut ; une fausse lecture dans les tests. */
+  chargerClassements?: ChargeurClassements
+}) {
   const editeur = useEditeurCours(idCours, options)
   const navigate = useNavigate()
   const retour = routeEditeur(idCours)
@@ -40,5 +48,5 @@ export function EcranEditeurCours({ idCours, options }: { idCours: number, optio
     />
   )
 
-  return <EditeurCours {...editeur} actionsEntete={lancement || undefined} />
+  return <EditeurCours {...editeur} chargerClassements={chargerClassements} actionsEntete={lancement || undefined} />
 }

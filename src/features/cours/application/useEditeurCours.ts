@@ -1,13 +1,15 @@
-// Assemblage de l'éditeur E3, UC3 « Insérer une page de quiz » (plan UC3, B5 ; D5, D6, D8, D12, D14, D15).
+// Assemblage de l'éditeur E3, UC3 « Insérer une page de quiz » (plan UC3, B5 ; D5, D6, D8, D12, D14, D15) et UC11
+// « Intégrer le classement au cours » (plan UC11, B3 : même insertion, contenu différent).
 // Relie le reducer du domaine (B2), l'API et le PDF (B3) ; l'écran EditeurCours (B4) reste un composant de
 // présentation qui reçoit ce que renvoie ce hook.
 //
 // - Chargement (état CHARGEMENT) : cours (dernière version), puis en parallèle pages insérées, quiz et PDF (téléchargé
 //   et ouvert). CHARGE part une fois le document ouvert ; le nombre de pages est le `nbPages` de la version, celui que
 //   le back valide (D8), pas `numPages` ; les miniatures se rendent ensuite, à la demande. Un seul document ouvert : l'ancien est fermé au rechargement et au démontage.
-// - Insertion (D12) : verrou synchrone contre le double clic, extraction du repère (échec → sans repère), POST.
-//   Panne réseau : les pages sont relues (la page a peut-être été créée), jamais de renvoi automatique.
-// - Retrait et déplacement d'une page de quiz : même verrou que l'insertion ; après le 204 du retrait, les pages
+// - Insertion d'un quiz ou d'un classement (D12) : verrou synchrone contre le double clic, extraction du repère (échec →
+//   sans repère), POST. Panne réseau : les pages sont relues (la page a peut-être été créée), jamais de renvoi
+//   automatique. Le même verrou et le même parcours servent aux deux contenus.
+// - Retrait et déplacement d'une page insérée (de quiz ou de classement) : même verrou que l'insertion ; après le 204 du retrait, les pages
 //   sont relues (le front ne renumérote pas, D9). Panne réseau : pages relues, jamais de renvoi automatique.
 // - Quitter l'écran annule les requêtes en cours (AbortController) et libère le document PDF.
 
@@ -16,6 +18,7 @@ import { ErreurHttp } from '../../../shared/http/ErreurHttp.ts'
 import type { DocumentPdf } from '../../../shared/pdf/documentPdf.ts'
 import {
   deplacerPage,
+  insererPageClassement,
   insererPageQuiz,
   lireCours,
   lireFichierPdf,
@@ -37,6 +40,7 @@ export interface ApiEditeurCours {
   lireQuizDuCours: typeof lireQuizDuCours
   lireFichierPdf: typeof lireFichierPdf
   insererPageQuiz: typeof insererPageQuiz
+  insererPageClassement: typeof insererPageClassement
   retirerPage: typeof retirerPage
   deplacerPage: typeof deplacerPage
 }
@@ -53,6 +57,7 @@ const API_COURS: ApiEditeurCours = {
   lireQuizDuCours,
   lireFichierPdf,
   insererPageQuiz,
+  insererPageClassement,
   retirerPage,
   deplacerPage,
 }
@@ -61,6 +66,14 @@ const API_COURS: ApiEditeurCours = {
 const ouvrirAvecPdfJs = async (donnees: ArrayBuffer) =>
   (await import('../../../shared/pdf/documentPdf.ts')).ouvrirDocumentPdf(donnees)
 
+/** Ce que la requête d'insertion (quiz ou classement) reçoit du hook. */
+interface ContexteInsertion {
+  idVersion: number
+  emplacement: Emplacement
+  repereTexte: string | undefined
+  signal: AbortSignal
+}
+
 export interface EditeurCoursConnecte {
   etat: EtatEditeur
   rendrePage: DocumentPdf['rendrePage']
@@ -68,6 +81,10 @@ export interface EditeurCoursConnecte {
   onOuvrirChoix(emplacement: Emplacement): void
   onAnnulerChoix(): void
   onConfirmer(idQuiz: number | null): void
+  /** UC11 : insérer le classement choisi dans le dialogue. */
+  onConfirmerClassement(idClassement: number): void
+  /** 401 sur la liste des classements du dialogue : retour à l'écran de connexion. */
+  onSessionExpiree(): void
   onRecharger(): void
   onDemanderRetrait(): void
   onConfirmerRetrait(): void
@@ -138,25 +155,28 @@ export function useEditeurCours(idCours: number, options: OptionsEditeurCours = 
     return pdf.rendrePage(numeroPage, canvas, largeur)
   }, [])
 
-  async function confirmer(idQuiz: number | null) {
+  /**
+   * Insertion d'un quiz ou d'un classement (`debut` : CONFIRMER ou CONFIRMER_CLASSEMENT). `envoyerRequete` renvoie
+   * l'action du reducer (201 ou refus), ou `null` quand le serveur n'a pas répondu : les pages sont alors relues (la page
+   * a peut-être été créée), jamais de renvoi.
+   */
+  async function inserer(debut: ActionEditeur, envoyerRequete: (contexte: ContexteInsertion) => Promise<ActionEditeur | null>) {
     const pdf = documentPdf.current
-    if (insertionEnCours.current || pdf === null || etat.nom !== 'PRET' || etat.insertion.nom !== 'CHOIX_QUIZ') return
+    if (insertionEnCours.current || pdf === null || etat.nom !== 'PRET' || etat.insertion.nom !== 'CHOIX_CONTENU') return
     insertionEnCours.current = true
     const { emplacement } = etat.insertion
     const { idVersion } = etat.cours.version
     const controleur = new AbortController()
     annulationInsertion.current = controleur
     const { signal } = controleur
-    envoyer({ type: 'CONFIRMER', idQuiz })
+    envoyer(debut)
 
     try {
       const repereTexte = await extraireRepere(pdf, emplacement.numeroPage)
       if (signal.aborted) return
-      const resultat = await api.insererPageQuiz(idCours, { idVersion, emplacement, idQuiz, repereTexte }, signal)
-      if (resultat.resultat === 'REUSSIE') {
-        envoyer({ type: 'INSERTION_REUSSIE', reponse: resultat.reponse })
-      } else if (resultat.resultat === 'REFUSEE') {
-        envoyer({ type: 'INSERTION_REFUSEE', erreur: resultat.erreur })
+      const action = await envoyerRequete({ idVersion, emplacement, repereTexte, signal })
+      if (action !== null) {
+        envoyer(action)
       } else {
         // La page a peut-être été créée : relire les pages (boutons toujours désactivés), jamais renvoyer le POST.
         const pages = await api.lirePagesInserees(idCours, idVersion, signal).catch(() => null)
@@ -170,6 +190,22 @@ export function useEditeurCours(idCours: number, options: OptionsEditeurCours = 
       insertionEnCours.current = false
       annulationInsertion.current = null
     }
+  }
+
+  function confirmer(idQuiz: number | null) {
+    void inserer({ type: 'CONFIRMER', idQuiz }, async ({ idVersion, emplacement, repereTexte, signal }) => {
+      const resultat = await api.insererPageQuiz(idCours, { idVersion, emplacement, idQuiz, repereTexte }, signal)
+      if (resultat.resultat === 'REUSSIE') return { type: 'INSERTION_REUSSIE', reponse: resultat.reponse }
+      return resultat.resultat === 'REFUSEE' ? { type: 'INSERTION_REFUSEE', erreur: resultat.erreur } : null
+    })
+  }
+
+  function confirmerClassement(idClassement: number) {
+    void inserer({ type: 'CONFIRMER_CLASSEMENT', idClassement }, async ({ idVersion, emplacement, repereTexte, signal }) => {
+      const resultat = await api.insererPageClassement(idCours, { idVersion, emplacement, idClassement, repereTexte }, signal)
+      if (resultat.resultat === 'REUSSIE') return { type: 'INSERTION_CLASSEMENT_REUSSIE', reponse: resultat.reponse }
+      return resultat.resultat === 'REFUSEE' ? { type: 'INSERTION_REFUSEE', erreur: resultat.erreur } : null
+    })
   }
 
   /**
@@ -231,7 +267,9 @@ export function useEditeurCours(idCours: number, options: OptionsEditeurCours = 
     onSelectionner: (selection) => envoyer({ type: 'SELECTIONNER', selection }),
     onOuvrirChoix: (emplacement) => envoyer({ type: 'OUVRIR_CHOIX', emplacement }),
     onAnnulerChoix: () => envoyer({ type: 'ANNULER_CHOIX' }),
-    onConfirmer: (idQuiz) => void confirmer(idQuiz),
+    onConfirmer: confirmer,
+    onConfirmerClassement: confirmerClassement,
+    onSessionExpiree: () => envoyer({ type: 'SESSION_EXPIREE' }),
     // Ignoré par le reducer pendant l'envoi (D12) ; sinon l'effet de chargement relit tout (D14).
     onRecharger: () => envoyer({ type: 'RECHARGER' }),
     onDemanderRetrait: () => envoyer({ type: 'DEMANDER_RETRAIT' }),

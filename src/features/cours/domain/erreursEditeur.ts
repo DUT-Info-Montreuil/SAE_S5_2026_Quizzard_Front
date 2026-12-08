@@ -1,6 +1,6 @@
-// Erreurs de l'éditeur E3 (UC3, tableau « Cas d'erreur » ; plan UC3, §4, D5, D13 et D14).
-// Messages repris mot pour mot de docs/uc/UC3-inserer-page-quiz.md : ne pas les reformuler. Les guillemets « »
-// du tableau encadrent le message et n'en font pas partie (voir la note sous le tableau de l'UC3).
+// Erreurs de l'éditeur E3 (UC3, tableau « Cas d'erreur » ; plan UC3, §4, D5, D13 et D14 ; UC11, §4.14.1 du dossier).
+// Messages repris mot pour mot de docs/uc/UC3-inserer-page-quiz.md et du dossier de conception (UC11) : ne pas les
+// reformuler. Les guillemets « » du tableau encadrent le message et n'en font pas partie.
 // Le message est choisi par `code`, jamais le `error` du back pour un code connu (D13).
 
 export type CodeErreurInsertion =
@@ -11,6 +11,7 @@ export type CodeErreurInsertion =
   | 'EMPLACEMENT_INVALIDE'
   | 'QUIZ_INTROUVABLE'
   | 'QUIZ_EN_SEANCE'
+  | 'CLASSEMENT_INTROUVABLE'
   | 'ERREUR_SERVEUR'
 
 /** Où l'erreur s'affiche : bandeau de l'éditeur (`role="alert"`), ou redirection vers l'écran de connexion (401). */
@@ -64,6 +65,13 @@ export const ERREURS_INSERTION: Readonly<Record<CodeErreurInsertion, ErreurEdite
     action: 'AUCUNE',
     bloquer: false,
   },
+  // UC11 : classement inexistant ou d'un autre enseignant (404, message du dossier de conception).
+  CLASSEMENT_INTROUVABLE: {
+    message: 'Classement introuvable.',
+    affichage: 'BANDEAU',
+    action: 'AUCUNE',
+    bloquer: false,
+  },
   ERREUR_SERVEUR: {
     message: 'L\'insertion a échoué, réessayez.',
     affichage: 'BANDEAU',
@@ -86,12 +94,34 @@ function estCodeConnu(code: string | undefined): code is CodeErreurInsertion {
   return code !== undefined && Object.hasOwn(ERREURS_INSERTION, code)
 }
 
-/** Erreur de `POST /api/cours/{idCours}/pages-quiz` : par `code`, sinon par statut (replis du §4). */
-export function lireErreurInsertion(erreur: ErreurRecue): ErreurEditeur {
+/** Genre de la page dont l'insertion a échoué : le message d'un corps invalide diffère entre l'UC3 et l'UC11. */
+export type GenreInsertion = 'QUIZ' | 'CLASSEMENT'
+
+/**
+ * UC11 : le dossier de conception donne, pour un corps invalide, « Certaines valeurs sont invalides. » (code
+ * `REQUETE_INVALIDE`) et, pour un JSON illisible (400 sans code), « La requête est mal formée. », et non le message de
+ * l'UC3. Aucun des deux ne dit « rechargez l'éditeur » : pas de bouton « Recharger », boutons réactivés.
+ */
+const REQUETE_INVALIDE_CLASSEMENT: ErreurEditeur = {
+  message: 'Certaines valeurs sont invalides.',
+  affichage: 'BANDEAU',
+  action: 'AUCUNE',
+  bloquer: false,
+}
+const REQUETE_MAL_FORMEE_CLASSEMENT: ErreurEditeur = { ...REQUETE_INVALIDE_CLASSEMENT, message: 'La requête est mal formée.' }
+
+/**
+ * Erreur de `POST /api/cours/{idCours}/pages-quiz` (UC3) ou de `POST .../versions/{idVersion}/pages` (UC11) : par
+ * `code`, sinon par statut (replis du §4). Les deux routes partagent tous les codes, sauf le message du corps invalide.
+ */
+export function lireErreurInsertion(erreur: ErreurRecue, genre: GenreInsertion = 'QUIZ'): ErreurEditeur {
   if (erreur.statut === 401) return REDIRECTION_CONNEXION
   // 403 : déjà après le rejeu CSRF unique de shared/http (D4).
   if (erreur.statut === 403) {
     return { message: MESSAGE_ACTION_NON_AUTORISEE, affichage: 'BANDEAU', action: 'AUCUNE', bloquer: false }
+  }
+  if (genre === 'CLASSEMENT' && erreur.statut === 400) {
+    return erreur.code === undefined ? REQUETE_MAL_FORMEE_CLASSEMENT : REQUETE_INVALIDE_CLASSEMENT
   }
   if (estCodeConnu(erreur.code)) return ERREURS_INSERTION[erreur.code]
   if (erreur.statut === 400) return ERREURS_INSERTION.REQUETE_INVALIDE
@@ -149,4 +179,28 @@ export function lireErreurModification(erreur: ErreurRecue): ErreurEditeur {
 /** Pas de réponse HTTP pendant un retrait ou un déplacement : texte provisoire, avec « Recharger ». */
 export function erreurReseauModification(): ErreurEditeur {
   return { message: MESSAGE_MODIFICATION_PROVISOIRE, affichage: 'BANDEAU', action: 'RECHARGER', bloquer: false }
+}
+
+// TODO(UC11): message de l'échec de la liste des classements absent de la spec (plan UC11, U1). Valeur provisoire,
+// isolée ici.
+export const MESSAGE_LISTE_CLASSEMENTS = 'Impossible de charger les classements.'
+
+export interface ErreurListeClassements {
+  /** 401 : l'éditeur renvoie vers l'écran de connexion. */
+  sessionExpiree: boolean
+  message: string
+  /** Identifiant de la requête, à transmettre à l'équipe pour un incident. */
+  requestId: string | null
+}
+
+/**
+ * Échec de `GET /api/classements` à l'ouverture du dialogue (`null` : pas de réponse HTTP) : `error` du back, sinon
+ * texte provisoire ; « Réessayer » reste proposé. Le message n'est jamais celui d'une insertion.
+ */
+export function lireErreurListeClassements(erreur: ErreurRecue | null): ErreurListeClassements {
+  return {
+    sessionExpiree: erreur?.statut === 401,
+    message: erreur?.error ?? MESSAGE_LISTE_CLASSEMENTS,
+    requestId: erreur?.request_id ?? null,
+  }
 }

@@ -1,7 +1,9 @@
 // Reducer de l'éditeur : plan UC3, §6, D11, D12 et D15.
 import { describe, expect, it } from 'vitest'
-import type { Cours, PageQuizInseree } from './cours.ts'
-import { ETAT_INITIAL, emplacementsActifs, insertionPossible, quizParDefaut, reduireEditeur } from './machineEditeur.ts'
+import type { Cours, PageClassementInseree, PageQuizInseree } from './cours.ts'
+import {
+  ETAT_INITIAL, emplacementsActifs, insertionPossible, pageInsereeSelectionnee, quizParDefaut, reduireEditeur,
+} from './machineEditeur.ts'
 import type { ActionEditeur, EtatEditeur } from './machineEditeur.ts'
 
 const cours = (archive = false): Cours => ({
@@ -35,11 +37,24 @@ const REPONSE: PageQuizInseree = {
   ],
 }
 
+const REPONSE_CLASSEMENT: PageClassementInseree = {
+  idPage: 3,
+  idClassement: 5,
+  nomClassement: 'Classement du semestre',
+  numeroPage: 4,
+  ordre: 0,
+  pages: [
+    { idPage: 1, numeroPage: 2, ordre: 0, type: 'QUIZ', titreQuiz: 'Quiz 1' },
+    { idPage: 3, numeroPage: 4, ordre: 0, type: 'CLASSEMENT', titreQuiz: null, idClassement: 5, nomClassement: 'Classement du semestre' },
+  ],
+}
+
 const suite = (...actions: ActionEditeur[]): EtatEditeur => actions.reduce(reduireEditeur, ETAT_INITIAL)
 
 const pret = () => suite(CHARGE)
 const choix = () => suite(CHARGE, { type: 'OUVRIR_CHOIX', emplacement: EMPLACEMENT })
 const envoi = (idQuiz: number | null = 40) => reduireEditeur(choix(), { type: 'CONFIRMER', idQuiz })
+const envoiClassement = (idClassement = 5) => reduireEditeur(choix(), { type: 'CONFIRMER_CLASSEMENT', idClassement })
 const PAGE_QUIZ = { idPage: 1, numeroPage: 2, ordre: 0, type: 'QUIZ', titreQuiz: 'Quiz 1' } as const
 const quizChoisi = () => suite(CHARGE, { type: 'SELECTIONNER', selection: { genre: 'PAGE_INSEREE', idPage: 1, titreQuiz: 'Quiz 1' } })
 const confirmationRetrait = () => reduireEditeur(quizChoisi(), { type: 'DEMANDER_RETRAIT' })
@@ -112,22 +127,22 @@ describe('insertion', () => {
     })
   })
 
-  it('AUCUNE ──OUVRIR_CHOIX──▶ CHOIX_QUIZ, premier quiz proposé', () => {
-    expect(enPret(choix()).insertion).toEqual({ nom: 'CHOIX_QUIZ', emplacement: EMPLACEMENT, idQuizPropose: 40 })
+  it('AUCUNE ──OUVRIR_CHOIX──▶ CHOIX_CONTENU, premier quiz proposé', () => {
+    expect(enPret(choix()).insertion).toEqual({ nom: 'CHOIX_CONTENU', emplacement: EMPLACEMENT, idQuizPropose: 40, idClassementPropose: null })
     expect(insertionPossible(choix())).toBe(false)
   })
 
-  it('CHOIX_QUIZ ──ANNULER_CHOIX──▶ AUCUNE', () => {
+  it('CHOIX_CONTENU ──ANNULER_CHOIX──▶ AUCUNE', () => {
     expect(enPret(reduireEditeur(choix(), { type: 'ANNULER_CHOIX' })).insertion).toEqual({ nom: 'AUCUNE' })
   })
 
-  it('CHOIX_QUIZ ──CONFIRMER──▶ ENVOI, message effacé ; null = nouveau quiz', () => {
+  it('CHOIX_CONTENU ──CONFIRMER──▶ ENVOI, message effacé ; null = nouveau quiz', () => {
     const avecErreur = reduireEditeur(envoi(), { type: 'INSERTION_REFUSEE', erreur: { statut: 409, code: 'QUIZ_EN_SEANCE', error: null } })
     const relance = reduireEditeur(reduireEditeur(avecErreur, { type: 'OUVRIR_CHOIX', emplacement: EMPLACEMENT }), {
       type: 'CONFIRMER',
       idQuiz: null,
     })
-    expect(enPret(relance).insertion).toEqual({ nom: 'ENVOI', emplacement: EMPLACEMENT, idQuiz: null })
+    expect(enPret(relance).insertion).toEqual({ nom: 'ENVOI', emplacement: EMPLACEMENT, contenu: { genre: 'QUIZ', idQuiz: null } })
     expect(enPret(relance).erreur).toBeNull()
   })
 
@@ -215,7 +230,7 @@ describe('insertion', () => {
     expect(reduireEditeur(etat, { type: 'CONFIRMER', idQuiz: 40 })).toBe(etat)
   })
 
-  it('CHOIX_QUIZ : SELECTIONNER ignoré (dialogue ouvert)', () => {
+  it('CHOIX_CONTENU : SELECTIONNER ignoré (dialogue ouvert)', () => {
     const etat = choix()
     expect(reduireEditeur(etat, { type: 'SELECTIONNER', selection: { genre: 'PAGE_PDF', numeroPage: 2 } })).toBe(etat)
   })
@@ -248,7 +263,10 @@ describe('aucune autre transition que celles du §6 (B6)', () => {
     { type: 'OUVRIR_CHOIX', emplacement: EMPLACEMENT },
     { type: 'ANNULER_CHOIX' },
     { type: 'CONFIRMER', idQuiz: 40 },
+    { type: 'CONFIRMER_CLASSEMENT', idClassement: 5 },
     { type: 'INSERTION_REUSSIE', reponse: REPONSE },
+    { type: 'INSERTION_CLASSEMENT_REUSSIE', reponse: REPONSE_CLASSEMENT },
+    { type: 'SESSION_EXPIREE' },
     { type: 'INSERTION_REFUSEE', erreur: { statut: 500, error: null } },
     { type: 'ECHEC_RESEAU_INSERTION', pages: null },
     { type: 'DEMANDER_RETRAIT' },
@@ -273,8 +291,12 @@ describe('aucune autre transition que celles du §6 (B6)', () => {
     ['LECTURE_SEULE', () => suite({ ...CHARGE, cours: cours(true) } as ActionEditeur), ['RECHARGER', 'SELECTIONNER']],
     ['PRET / AUCUNE', pret, ['RECHARGER', 'SELECTIONNER', 'OUVRIR_CHOIX']],
     ['PRET / AUCUNE, insertion bloquée', bloque, ['RECHARGER', 'SELECTIONNER']],
-    ['PRET / CHOIX_QUIZ', choix, ['RECHARGER', 'ANNULER_CHOIX', 'CONFIRMER']],
-    ['PRET / ENVOI', () => envoi(), ['INSERTION_REUSSIE', 'INSERTION_REFUSEE', 'ECHEC_RESEAU_INSERTION']],
+    ['PRET / CHOIX_CONTENU', choix, ['RECHARGER', 'ANNULER_CHOIX', 'CONFIRMER', 'CONFIRMER_CLASSEMENT', 'SESSION_EXPIREE']],
+    [
+      'PRET / ENVOI',
+      () => envoi(),
+      ['INSERTION_REUSSIE', 'INSERTION_CLASSEMENT_REUSSIE', 'INSERTION_REFUSEE', 'ECHEC_RESEAU_INSERTION'],
+    ],
     [
       'PRET / AUCUNE, page de quiz sélectionnée',
       quizChoisi,
@@ -352,5 +374,113 @@ describe('déplacement d\'une page de quiz', () => {
     const etat = enPret(reduireEditeur(deplacement(), { type: 'ECHEC_RESEAU_MODIFICATION', pages: null }))
     expect(etat.pages).toEqual([PAGE_QUIZ])
     expect(etat.erreur).toMatchObject({ message: 'La modification de la page a échoué, réessayez.', action: 'RECHARGER' })
+  })
+})
+
+describe('insertion d\'un classement (UC11)', () => {
+  it('OUVRIR_CHOIX : aucun classement proposé avant une première insertion', () => {
+    expect(enPret(choix()).insertion).toMatchObject({ nom: 'CHOIX_CONTENU', idClassementPropose: null })
+  })
+
+  it('CHOIX_CONTENU ──CONFIRMER_CLASSEMENT──▶ ENVOI (contenu = classement), message effacé', () => {
+    const etat = enPret(envoiClassement(5))
+    expect(etat.insertion).toEqual({ nom: 'ENVOI', emplacement: EMPLACEMENT, contenu: { genre: 'CLASSEMENT', idClassement: 5 } })
+    expect(etat.erreur).toBeNull()
+    expect(insertionPossible(etat)).toBe(false)
+  })
+
+  it('ENVOI : une seule insertion à la fois, aussi pour un classement', () => {
+    const etat = envoiClassement()
+    for (const action of [
+      { type: 'OUVRIR_CHOIX', emplacement: EMPLACEMENT },
+      { type: 'CONFIRMER_CLASSEMENT', idClassement: 6 },
+      { type: 'CONFIRMER', idQuiz: 40 },
+      { type: 'RECHARGER' },
+    ] as ActionEditeur[]) expect(reduireEditeur(etat, action)).toBe(etat)
+  })
+
+  it('ENVOI ──201──▶ AUCUNE : pages de la réponse, nouvelle page sélectionnée, classement mémorisé, quiz inchangés', () => {
+    const etat = enPret(reduireEditeur(envoiClassement(), { type: 'INSERTION_CLASSEMENT_REUSSIE', reponse: REPONSE_CLASSEMENT }))
+    expect(etat.insertion).toEqual({ nom: 'AUCUNE' })
+    // Le front ne recalcule jamais les décalages : la liste est celle de la réponse.
+    expect(etat.pages).toBe(REPONSE_CLASSEMENT.pages)
+    expect(etat.selection).toEqual({ genre: 'PAGE_INSEREE', idPage: 3, titreQuiz: null })
+    expect(etat.idDernierClassement).toBe(5)
+    expect(etat.idDernierQuiz).toBeNull()
+    expect(etat.quiz).toEqual(enPret(pret()).quiz)
+  })
+
+  it('classement présélectionné à l\'ouverture suivante : celui de la dernière insertion', () => {
+    const apres = reduireEditeur(envoiClassement(), { type: 'INSERTION_CLASSEMENT_REUSSIE', reponse: REPONSE_CLASSEMENT })
+    expect(enPret(reduireEditeur(apres, { type: 'OUVRIR_CHOIX', emplacement: EMPLACEMENT })).insertion)
+      .toMatchObject({ idClassementPropose: 5 })
+  })
+
+  it('refus d\'un classement : CLASSEMENT_INTROUVABLE, message du dossier, boutons réactivés', () => {
+    const etat = enPret(reduireEditeur(envoiClassement(), {
+      type: 'INSERTION_REFUSEE',
+      erreur: { statut: 404, code: 'CLASSEMENT_INTROUVABLE', error: 'texte du back' },
+    }))
+    expect(etat.insertion).toEqual({ nom: 'AUCUNE' })
+    expect(etat.erreur).toMatchObject({ message: 'Classement introuvable.', action: 'AUCUNE' })
+    expect(etat.bloquee).toBe(false)
+  })
+
+  it('refus 400 d\'un classement : « Certaines valeurs sont invalides. », sans « Recharger » (dossier UC11)', () => {
+    const etat = enPret(reduireEditeur(envoiClassement(), {
+      type: 'INSERTION_REFUSEE',
+      erreur: { statut: 400, code: 'REQUETE_INVALIDE', error: null },
+    }))
+    expect(etat.erreur).toMatchObject({ message: 'Certaines valeurs sont invalides.', action: 'AUCUNE', bloquer: false })
+  })
+
+  it('refus VERSION_PERIMEE d\'un classement : bloquée avec « Recharger », comme pour un quiz', () => {
+    const etat = enPret(reduireEditeur(envoiClassement(), {
+      type: 'INSERTION_REFUSEE',
+      erreur: { statut: 409, code: 'VERSION_PERIMEE', error: null },
+    }))
+    expect(etat).toMatchObject({ bloquee: true, erreur: { action: 'RECHARGER' } })
+  })
+
+  it('401 pendant l\'envoi d\'un classement → CONNEXION', () => {
+    expect(reduireEditeur(envoiClassement(), { type: 'INSERTION_REFUSEE', erreur: { statut: 401, error: null } }).nom)
+      .toBe('CONNEXION')
+  })
+
+  it('panne réseau pendant l\'envoi d\'un classement : pages relues, message avec « Recharger »', () => {
+    const etat = enPret(reduireEditeur(envoiClassement(), { type: 'ECHEC_RESEAU_INSERTION', pages: REPONSE_CLASSEMENT.pages }))
+    expect(etat.pages).toBe(REPONSE_CLASSEMENT.pages)
+    expect(etat.erreur).toMatchObject({ action: 'RECHARGER' })
+  })
+
+  it('SESSION_EXPIREE (401 sur la liste des classements) : dialogue ouvert → CONNEXION ; sinon ignoré', () => {
+    expect(reduireEditeur(choix(), { type: 'SESSION_EXPIREE' })).toEqual({ nom: 'CONNEXION' })
+    const etat = pret()
+    expect(reduireEditeur(etat, { type: 'SESSION_EXPIREE' })).toBe(etat)
+  })
+})
+
+describe('retrait et déplacement d\'une page de classement (UC11, plan D10)', () => {
+  const PAGE_CLASSEMENT = REPONSE_CLASSEMENT.pages[1]
+  /** Éditeur chargé avec une page de classement, sélectionnée. */
+  const classementChoisi = () => suite(
+    { ...CHARGE, pages: REPONSE_CLASSEMENT.pages } as ActionEditeur,
+    { type: 'SELECTIONNER', selection: { genre: 'PAGE_INSEREE', idPage: 3, titreQuiz: null } },
+  )
+
+  it('pageInsereeSelectionnee : page de quiz ou de classement, jamais une page du PDF', () => {
+    expect(pageInsereeSelectionnee(enPret(classementChoisi()))).toEqual(PAGE_CLASSEMENT)
+    expect(pageInsereeSelectionnee(enPret(quizChoisi()))).toEqual(PAGE_QUIZ)
+    expect(pageInsereeSelectionnee(enPret(pret()))).toBeNull()
+  })
+
+  it('« Retirer » : confirmation demandée pour une page de classement', () => {
+    const etat = enPret(reduireEditeur(classementChoisi(), { type: 'DEMANDER_RETRAIT' }))
+    expect(etat.insertion).toEqual({ nom: 'CONFIRMATION_RETRAIT', page: PAGE_CLASSEMENT })
+  })
+
+  it('« Déplacer » : choix du nouvel emplacement pour une page de classement', () => {
+    const etat = enPret(reduireEditeur(classementChoisi(), { type: 'DEMANDER_DEPLACEMENT' }))
+    expect(etat.insertion).toEqual({ nom: 'CHOIX_DEPLACEMENT', page: PAGE_CLASSEMENT })
   })
 })

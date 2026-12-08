@@ -71,6 +71,7 @@ describe('EcranEditeurCours, élément 11 « Lancer la présentation » (UC7)', 
       lireQuizDuCours: async () => [{ idQuiz: 40, titre: 'Quiz 1' }, { idQuiz: 41, titre: 'Quiz 2' }],
       lireFichierPdf: async () => new ArrayBuffer(8),
       insererPageQuiz: vi.fn(),
+      insererPageClassement: vi.fn(),
       retirerPage: vi.fn(),
       deplacerPage: vi.fn(),
     }
