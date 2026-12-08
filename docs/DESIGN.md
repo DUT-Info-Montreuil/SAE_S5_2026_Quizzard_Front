@@ -183,9 +183,11 @@ question »), panneau de droite sur fond lavande (5 type QCM / Relier / Libre, 6
 durées ; 15 « Après la question » Manuel / Auto et 16 écrans intermédiaires), bande des pages en bas (« Quiz 1 ·
 QCM • 30 s », « Classement · cumulé »). L'éditeur tient dans l'écran ; la colonne centrale et le panneau défilent.
 Les éléments 5 à 10 et 12 à 18 sont des composants de la feature `quiz` (`PanneauQuestion`, `ApercuQuestion`,
-`BarreQuiz`, `BoutonEnregistrer`) et `BoutonReappliquer` (`cours`), assemblés dans `app` ; ils ne sont branchés
-que dans la démo (état local, aucune route du back) en attendant UC4, UC5, UC6, UC13 et UC14. Sur la route réelle,
-seul l'élément 11 est branché. Libellés absents de la maquette : marqués « provisoire » dans
+`BarreQuiz`, `BoutonEnregistrer`) et `BoutonReappliquer` (`cours`), assemblés dans `app` ; sur la route
+réelle, `app/EcranEditeurCours` (avec le hook `app/useQuestionsEditeur`) branche l'élément 11 (UC7) et, pour l'UC4, les éléments 4, 5, 6, 7, 10, 13 et 18
+(`ApercuContenu`, `PanneauContenu`, `CarteContenuQuestion`, `BoutonEnregistrer`) ; le barème, la durée (éléments 8 et 12,
+UC5 et UC13), le déroulé (14 à 17, UC14) et « Réappliquer » (UC6) restent des emplacements (`PanneauQuestion` et
+`BarreQuiz` les contiennent, non montés). Libellés absents de la maquette : marqués « provisoire » dans
 `quiz/presentation/libellesQuiz.ts`. Écart avec la maquette : la bande numérote les pages par position dans le cours
 (formule de l'UC3), la maquette par numéro de page du PDF **(à trancher)**.
 
@@ -198,17 +200,26 @@ seul l'élément 11 est branché. Libellés absents de la maquette : marqués «
 - Question : type (QCM, Points à relier, Réponse libre), énoncé, réponses (QCM : 2 propositions et 1 bonne réponse au
   moins ; relier : 2 paires au moins ; réponse libre : au moins un motif, mode simple ou expression régulière, avec
   test sur un exemple).
+  **Réalisé (UC4)** : le contenu de toutes les questions est lu à l'ouverture (complétude de chaque quiz) ; le panneau
+  de droite édite la question de la page sélectionnée, l'aperçu la montre telle que les étudiants la verront, avec
+  l'alerte « Question incomplète » (phrases du back : « Ajoutez au moins 2 propositions. »…) et le bandeau d'une question
+  déjà jouée. Une saisie est gardée quand on change de page ; les lignes vides ne sont pas envoyées. Changer de type
+  après avoir saisi des réponses demande une confirmation. Image (élément 18) : téléversée aussitôt, retirée par
+  « Retirer », rattachée à « Enregistrer » ; messages du dossier UC4 pour chaque refus. Motifs : mode « Texte » ou
+  « Expression régulière » et test d'un exemple par le serveur (le navigateur n'exécute jamais un motif). Libellés absents
+  du dossier : marqués « provisoire » dans `quiz/presentation/libellesQuiz.ts`.
 - Durée maximale en secondes (bornes **(à valider)**, par exemple 10 s à 10 min).
 - Barème : points maximum (1000 par défaut), « décroissance avec le temps », « points partiels ».
 - Déroulé du quiz : noté ou non noté ; passage manuel (par défaut) ou automatique avec délai ; écrans intermédiaires
   par question (bonne réponse, répartition, classement) ; mode d'affichage du cours en séance **(à valider)**.
 - « Réappliquer les quiz » visible après l'import d'une nouvelle version : aperçu des positions proposées, ajustement,
   validation (UC6).
-- « Enregistrer » avec alerte en cas de modifications non enregistrées ; « Lancer la présentation » désactivé si une
-  question est incomplète (avec l'alerte correspondante). **En place (UC7)** : bouton dans l'en-tête, liste « Quiz à
+- « Enregistrer » avec alerte en cas de modifications non enregistrées (**en place, UC4** : enregistre la question
+  affichée ; la fermeture de l'onglet est signalée dès qu'un brouillon, de n'importe quelle page, n'est pas enregistré) ;
+  « Lancer la présentation » désactivé si une question est incomplète (avec l'alerte correspondante ; **en place, UC4**). **En place (UC7)** : bouton dans l'en-tête, liste « Quiz à
   lancer » si le cours a plusieurs quiz (quiz de la page sélectionnée proposé) ; erreurs affichées sans quitter
-  l'éditeur. Tant que l'UC4 n'est pas là, l'éditeur ne sait pas si une question est incomplète : le `422` du back
-  fait foi.
+  l'éditeur. Le bouton tient compte des questions **connues** incomplètes du quiz de la page sélectionnée (ou de l'unique
+  quiz du cours) ; une question dont la lecture a échoué ne bloque pas, le `422` `QUIZ_INCOMPLET` du back fait foi.
 - Suppression d'un quiz : confirmation demandée.
 
 ### E4 – Classements (enseignant, ordinateur) · UC10, UC11
