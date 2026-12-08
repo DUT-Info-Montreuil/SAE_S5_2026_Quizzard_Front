@@ -28,9 +28,10 @@ describe('question éditée (Charte Editeur, éléments 5 à 8)', () => {
       { type: 'PAIRE', id: p1.id, cote: 'droite', valeur: 'Objet' },
       { type: 'PAIRE', id: p2.id, cote: 'gauche', valeur: 'Haskell' },
       { type: 'PAIRE', id: p2.id, cote: 'droite', valeur: 'Fonctionnel' }))).toBe(true)
-    expect(questionComplete(appliquer(questionVide('REPONSE_LIBRE'),
+    const libre = questionVide('REPONSE_LIBRE')
+    expect(questionComplete(appliquer(libre,
       { type: 'ENONCE', valeur: 'Mot-clé ?' },
-      { type: 'REPONSE_ACCEPTEE', indice: 0, valeur: 'final' }))).toBe(true)
+      { type: 'MOTIF', id: libre.motifs[0].id, valeur: 'final' }))).toBe(true)
   })
 
   it('bornes : 2 à 4 propositions, 2 paires au moins, durée et points positifs', () => {
