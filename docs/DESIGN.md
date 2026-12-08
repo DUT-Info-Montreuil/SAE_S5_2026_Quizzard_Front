@@ -175,6 +175,12 @@ visible au-delà de 900 px de large (l'éditeur tient dans la fenêtre, l'aperç
 quiz ici », « Annuler » pour sortir). Un `401`
 mène à `/connexion` ; « Recharger » relit cours, pages, quiz et PDF. Démo sans back : `/demo/editeur` (développement).
 
+**UC11 (en place)** : le « + » ouvre un dialogue qui commence par le type de page (« Page de quiz » par défaut, ou
+« Page de classement »). Pour un classement : liste des classements de l'enseignant lue à l'ouverture (chargement,
+erreur avec « Réessayer », « Aucun classement » avec renvoi vers « Mes classements », « Insérer » inactif tant qu'aucun
+n'est choisi). La page de classement s'affiche dans la bande et l'aperçu avec le nom du classement (icône trophée,
+couleur ambre et texte, jamais la couleur seule) ; « Retirer » et « Déplacer » valent pour les deux types.
+
 Maquette : `docs/maquettes/Capture d'écran 2026-11-26 102631.png` (éléments 1 à 18) et règles de la « Charte Editeur »
 (`docs/maquettes/Charte Editeur+ cours`). Mise en page : en-tête (titre, version, puis 9 « Réappliquer les quiz de la
 vN », 10 « Enregistrer », 11 « Lancer »), colonne centrale (barre de la page de quiz : emplacement, 14 « Mode »
@@ -238,6 +244,17 @@ intermédiaires (UC14) et image de la question (UC4) à venir.
   configuration ; passage automatique si l'option est active.
 
 ### E6 – Classement (écran projeté) · UC11, UC12
+
+En place pour l'UC11 sur `/seances/:idSession/classement` : `EcranClassement` (présentation) branché par le hook
+`useClassementEnDirect` (`EcranClassementEnDirect`). Maquette : `docs/maquettes/E6.png` (figure 35) : panneau violet
+(titre « Classement simple » ou « Classement cumulé », sous-titre « quiz · n participants », podium 2ᵉ, 1ᵉʳ, 3ᵉ avec
+pastille d'initiale, pseudonyme et score), panneau clair à droite (suite du 4ᵉ rang au dernier, défilante au clavier et à
+la molette, sans défilement automatique), logo de l'IUT et « Page suivante du cours ». Texte d'au moins 24 px, plein
+écran, couleurs par variables. Montée et descente en **700 ms** (`transform`, technique FLIP) ; avec
+`prefers-reduced-motion`, aucun glissement, fondu de 150 ms. Évolution : ▲ n, ▼ n ou =, vert et rouge en plus ; texte
+« n places gagnées » pour les lecteurs d'écran ; zone `aria-live` polie : trio de tête et nombre de participants. Avant la
+première clôture : « Le classement s'affichera après la première question. » (provisoire). Libellés absents de la spec :
+`classement/presentation/libellesClassement.ts` **(à valider)**. Démo : `/demo/classement` (développement).
 
 - Titre : quiz ou ensemble de quiz classés ; indique si le classement est simple ou cumulé.
 - Podium animé des trois premiers : pseudonyme, score.

@@ -69,13 +69,13 @@ src/
 │   ├── cours/              E2, E3 (pages) : liste des cours, import, versions, pages insérées, aperçu PDF
 │   ├── quiz/               E3 (questions) : quiz, questions, barème, déroulé, motifs
 │   ├── seance/             E5, E7, E8, E9 : lancement, présentation projetée, parcours étudiant, temps réel
-│   ├── classement/         E4, E6 : classements, podium projeté
+│   ├── classement/         E4 (à venir, UC10), E6 (UC11) : classement projeté, podium animé, liste des classements
 │   ├── resultat/           E10, E11 : résultats d'une séance, correction des réponses libres, export CSV
 │   └── administration/     Aucun écran défini par le cahier des charges pour l'instant
 └── shared/
     ├── config/             Lecture de la configuration (import.meta.env)
     ├── http/               Client HTTP commun : session, CSRF, jeton de participant, erreurs
-    ├── lib/                Utilitaires sans lien avec une feature (dates, heure du serveur…)
+    ├── lib/                Utilitaires sans lien avec une feature (dates, heure du serveur, évolution d'un rang…)
     ├── styles/             Variables de la charte (tokens.css, seul fichier avec des couleurs en dur), police Rubik
     └── ui/                 Composants communs de la charte (bouton, carte, champ, en-tête avec logo…)
 ```
@@ -115,21 +115,24 @@ flowchart LR
 ## 4. Routage des écrans E1 à E11
 
 Routeur : `react-router` 7, routes déclarées dans `src/app/main.tsx`. Routes en place : E7 (`app/RouteRejoindre.tsx`,
-UC8), E8/E9 (`app/RouteQuestion.tsx`, UC9), E3 (`app/RouteEditeur.tsx`, chargée en `lazy`, UC3) et E1 (page vide
+UC8), E8/E9 (`app/RouteQuestion.tsx`, UC9), E3 (`app/RouteEditeur.tsx`, chargée en `lazy`, UC3), E6
+(`app/RouteClassement.tsx`, chargée en `lazy`, UC11) et E1 (page vide
 provisoire `app/ConnexionProvisoire.tsx`, `TODO(UC1)`). Les autres chemins restent une **proposition**, fixée au
 ticket de l'écran. Toute autre URL affiche encore le modèle Vite.
 En développement seulement, `/demo/question` affiche E8/E9 sans back (faux client temps réel et fausse API,
 `app/demo/DemoQuestion.tsx`), `/demo/rejoindre?cas=…` affiche E7 avec un sélecteur de cas (fausse API,
-`app/demo/DemoRejoindre.tsx`) et `/demo/editeur` affiche E3 sans back (`app/demo/DemoEditeur.tsx`) ; ces routes sont
-absentes du build de production.
+`app/demo/DemoRejoindre.tsx`), `/demo/editeur` affiche E3 sans back (`app/demo/DemoEditeur.tsx`) et `/demo/classement`
+affiche E6 sans back (fausses routes et faux client temps réel, `app/demo/DemoClassement.tsx`) ; ces routes sont absentes
+du build de production.
 
 | Chemin proposé | Écran | Accès | Remarque |
 |---|---|---|---|
 | `/connexion` | E1 Connexion | Public | Page vide provisoire (UC1 à venir) ; paramètre `retour` : écran à rouvrir après la connexion |
 | `/cours` | E2 Mes cours | Enseignant | Page d'accueil de l'enseignant ; **en place** (UC2) |
-| `/cours/:idCours/editeur` | E3 Éditeur cours + quiz | Enseignant | **En place** (UC3, éléments 1 à 4). Ouvre la dernière version ; sélection de page dans l'état ; hook `useEditeurCours` ; identifiant non entier → « Cours introuvable. » ; routes de lecture livrées par le back (cours, pages avec titre du quiz, PDF) ; retirer et déplacer une page de quiz (`DELETE` / `PATCH /api/pages/{idPage}`) |
+| `/cours/:idCours/editeur` | E3 Éditeur cours + quiz | Enseignant | **En place** (UC3, éléments 1 à 4). Ouvre la dernière version ; sélection de page dans l'état ; hook `useEditeurCours` ; identifiant non entier → « Cours introuvable. » ; routes de lecture livrées par le back (cours, pages avec titre du quiz, PDF) ; retirer et déplacer une page de quiz ou de classement (`DELETE` / `PATCH /api/pages/{idPage}`) ; **UC11** : le « + » ouvre un dialogue qui propose aussi une page de classement (liste lue à l'ouverture par `app/EcranEditeurCours.tsx`, qui la tire de `classement/api` : `cours` n'importe pas `classement`) |
 | `/classements` | E4 Classements | Enseignant | |
-| `/seances/:idSession` | E5 Quiz en cours, E6 Classement | Enseignant | **E5 en place** (UC7), en `lazy` : ouvert par « Lancer la présentation » (E3, élément 11), état relu par `GET /api/sessions/{idSession}` (un rechargement reprend la séance) ; hook `useSeanceEnDirect`. E6 et pages du cours à venir (UC11, UC14) |
+| `/seances/:idSession` | E5 Quiz en cours | Enseignant | **En place** (UC7), en `lazy` : ouvert par « Lancer la présentation » (E3, élément 11), état relu par `GET /api/sessions/{idSession}` (un rechargement reprend la séance) ; hook `useSeanceEnDirect`. Bouton « Afficher le classement » (UC11) vers E6. Pages du cours et écrans intermédiaires à venir (UC14) |
+| `/seances/:idSession/classement` | E6 Classement | Enseignant | **En place** (UC11), en `lazy` : ouvert depuis E5 (état de navigation `retour` conservé), « Page suivante du cours » ramène à E5 tant que le cours n'est pas projeté en séance ; hook `useClassementEnDirect` (REST à l'ouverture, STOMP ensuite, relecture toutes les 2 s sans STOMP) ; animation FLIP en CSS et Web Animations, sans bibliothèque |
 | `/rejoindre/:codeAcces` | E7 Rejoindre | Public | **En place** (UC8). Cible du lien et du QR code ; hook `useRejoindreQuiz`, écran `EcranRejoindre` |
 | `/rejoindre/:codeAcces/question` | E8 Question, E9 Résultat | Étudiant (jeton) | **En place** (UC9). E8 et E9 alternent selon les messages temps réel (E9-4) ; hook `useRepondreQuestion` |
 | `/cours/:idCours/resultats` | E10 Résultats de la séance | Enseignant | Liste des séances du cours, détail de la séance choisie |
