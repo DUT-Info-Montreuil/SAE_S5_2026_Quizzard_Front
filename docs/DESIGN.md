@@ -157,7 +157,7 @@ Onze écrans : six pour l'enseignant, deux projetés en salle, trois pour l'étu
 - Erreurs d'import affichées clairement : fichier non PDF, trop lourd, déjà importé.
 - **Réalisé (UC2)** : `features/cours`, route `/cours`. Type et taille contrôlés avant l'envoi ; erreurs du fichier et
   du titre sous leur champ ; PDF déjà importé : « Importer quand même » ou « Ne pas importer ». « Nouvelle version »
-  est désactivé (UC6) ; les écrans E4 et E10 sont à venir.
+  est désactivé (UC6) ; l'écran E4 est à venir, E10 est en place (UC17).
 - **Visuel (d'après la maquette E2)** : barre d'en-tête blanche (logo, « Mes cours », « Mes classements », nom
   « A. Nom » en pastille violette, « Se déconnecter ») ; sous le titre, nombre de cours et de quiz ; zone d'import
   toujours visible (bordure violette en pointillés, bouton rouge « Choisir un fichier ») qui déplie le titre et
@@ -301,6 +301,23 @@ n'est pas relu par REST. Démo sans back en développement : `/demo/question`.
 - « Réponses libres à corriger » avec le nombre de réponses à examiner : ouvre E11.
 - « Exporter en CSV » : télécharge les résultats de la séance choisie.
 - Un quiz noté qui a encore des réponses à examiner est signalé comme non utilisable pour l'évaluation.
+
+En place pour l'UC17 (lecture seule) sur `/cours/:idCours/resultats` : `EcranResultats` branché par le hook
+`useResultatsCours`. Maquette : `docs/maquettes/E10.png` (figure 38). En-tête blanc (logo, « ← Mes cours », « Résultats ·
+titre du cours », étiquette « Cours archivé », filtres « Noté », « Étudiant… », « Date » et sélecteur de séance : date,
+heure, quiz, noté ou non, participants) ; titre « Séance du 6 octobre » et résumé ; éléments 4 et 5 **désactivés** (« À
+venir (UC16) », « À venir (UC18) ») ; quatre cartes de synthèse (une carte sans valeur du back est masquée, aucune
+moyenne n'est calculée par le front) ; une ligne par question (énoncé coupé sur une ligne, type, barre segmentée,
+taux de réussite, temps moyen) ; tableau des participants (rang, identité en quiz noté seulement, pseudo, points par
+question, total) avec en-têtes et colonnes d'identification collants, défilant dans sa carte, sans virtualisation
+(300 participants sur 20 questions). **Jamais la couleur seule** : la barre de répartition est décrite aux lecteurs
+d'écran et sa légende écrit chaque catégorie avec son nombre ; un participant à identité non vérifiée porte une icône
+et le texte « identité non vérifiée », **en quiz noté seulement** (le back met `identiteVerifiee` à faux pour tous les
+participants d'un quiz non noté). « Étudiant… » filtre les lignes du tableau de la séance affichée, sans appel réseau
+(plan UC17, Q1). Le focus passe au titre de la séance après un choix, une zone polie annonce « Résultats de la séance du
+… ». États : chargement, erreur (message du dossier, référence de la requête, « Réessayer »), aucune séance, filtres sans
+résultat ; une erreur du détail laisse la liste et les filtres utilisables. Libellés absents de la spec :
+`resultat/presentation/libellesResultats.ts` **(à valider)**. Démo : `/demo/resultats` (développement).
 
 ### E11 – Correction des réponses libres (enseignant, ordinateur) · UC16
 

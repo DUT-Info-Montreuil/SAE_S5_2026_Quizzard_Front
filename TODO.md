@@ -3,6 +3,21 @@
 Reste à faire côté front-end, classé par priorité MoSCoW du cahier des charges. Le détail des tickets vit dans Jira ;
 ce fichier donne la vue d'ensemble et se met à jour à chaque Sprint Review.
 
+## UC17 « Consulter les résultats d'une séance » (E10)
+
+En place (plan [`docs/plans/UC17-consulter-resultats-seance.md`](docs/plans/UC17-consulter-resultats-seance.md), blocs B0 à
+B7), en lecture seule : historique des séances d'un cours avec filtres, résultats par question et par participant, cartes
+de synthèse. Reste :
+
+- UC16 : activer « Réponses libres à corriger » (écran E11, côté front) ; UC18 : activer « Exporter en CSV »
+  (`GET /api/sessions/{idSession}/export.csv`). Les deux boutons de E10 sont désactivés (« À venir »).
+- Back : détail des réponses d'un participant (A11 de `docs/API.md`, K5 du plan) ; le tableau n'affiche que les points de
+  chaque question.
+- Faire valider les libellés provisoires (U1 : états, bandeau « non utilisable pour l'évaluation », infobulles, filtres),
+  la façon de filtrer « Étudiant… » (Q1 : lignes du tableau, ou séances où l'étudiant a participé, ce que le back ne
+  permet pas pour l'instant) et le filtre « Date » (Q4 : liste des jours).
+- Conservation d'une séance notée : 24 mois (cahier §4.4) ou 12 mois (`docs/DATABASE.md` du back) : à aligner (Q3, hors UC17).
+
 ## UC8 « Rejoindre un quiz » (E7, quiz non noté)
 
 En place (plan [`docs/plans/UC8-rejoindre-quiz.md`](docs/plans/UC8-rejoindre-quiz.md), blocs B1 à B4). Reste :

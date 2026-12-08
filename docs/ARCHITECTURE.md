@@ -70,7 +70,7 @@ src/
 │   ├── quiz/               E3 (questions) : quiz, questions, barème, déroulé, motifs
 │   ├── seance/             E5, E7, E8, E9 : lancement, présentation projetée, parcours étudiant, temps réel
 │   ├── classement/         E4, E6 : classements, podium projeté
-│   ├── resultat/           E10, E11 : résultats d'une séance, correction des réponses libres, export CSV
+│   ├── resultat/           E10 (UC17) : historique des séances et résultats d'une séance ; E11 (correction), export CSV à venir
 │   └── administration/     Aucun écran défini par le cahier des charges pour l'instant
 └── shared/
     ├── config/             Lecture de la configuration (import.meta.env)
@@ -115,13 +115,15 @@ flowchart LR
 ## 4. Routage des écrans E1 à E11
 
 Routeur : `react-router` 7, routes déclarées dans `src/app/main.tsx`. Routes en place : E7 (`app/RouteRejoindre.tsx`,
-UC8), E8/E9 (`app/RouteQuestion.tsx`, UC9), E3 (`app/RouteEditeur.tsx`, chargée en `lazy`, UC3) et E1 (page vide
+UC8), E8/E9 (`app/RouteQuestion.tsx`, UC9), E3 (`app/RouteEditeur.tsx`, chargée en `lazy`, UC3), E10
+(`app/RouteResultats.tsx`, chargée en `lazy`, UC17) et E1 (page vide
 provisoire `app/ConnexionProvisoire.tsx`, `TODO(UC1)`). Les autres chemins restent une **proposition**, fixée au
 ticket de l'écran. Toute autre URL affiche encore le modèle Vite.
 En développement seulement, `/demo/question` affiche E8/E9 sans back (faux client temps réel et fausse API,
 `app/demo/DemoQuestion.tsx`), `/demo/rejoindre?cas=…` affiche E7 avec un sélecteur de cas (fausse API,
-`app/demo/DemoRejoindre.tsx`) et `/demo/editeur` affiche E3 sans back (`app/demo/DemoEditeur.tsx`) ; ces routes sont
-absentes du build de production.
+`app/demo/DemoRejoindre.tsx`), `/demo/editeur` affiche E3 sans back (`app/demo/DemoEditeur.tsx`) et `/demo/resultats`
+affiche E10 sans back (fausses routes, dix cas dont 300 participants et les erreurs, `app/demo/DemoResultats.tsx`) ; ces
+routes sont absentes du build de production.
 
 | Chemin proposé | Écran | Accès | Remarque |
 |---|---|---|---|
@@ -132,7 +134,7 @@ absentes du build de production.
 | `/seances/:idSession` | E5 Quiz en cours, E6 Classement | Enseignant | **E5 en place** (UC7), en `lazy` : ouvert par « Lancer la présentation » (E3, élément 11), état relu par `GET /api/sessions/{idSession}` (un rechargement reprend la séance) ; hook `useSeanceEnDirect`. E6 et pages du cours à venir (UC11, UC14) |
 | `/rejoindre/:codeAcces` | E7 Rejoindre | Public | **En place** (UC8). Cible du lien et du QR code ; hook `useRejoindreQuiz`, écran `EcranRejoindre` |
 | `/rejoindre/:codeAcces/question` | E8 Question, E9 Résultat | Étudiant (jeton) | **En place** (UC9). E8 et E9 alternent selon les messages temps réel (E9-4) ; hook `useRepondreQuestion` |
-| `/cours/:idCours/resultats` | E10 Résultats de la séance | Enseignant | Liste des séances du cours, détail de la séance choisie |
+| `/cours/:idCours/resultats` | E10 Résultats de la séance | Enseignant | **En place** (UC17, lecture seule), en `lazy` : ouvert par « Résultats » (E2) ; `?seance={idSession}` ouvre une séance précise (sinon la plus récente) ; hook `useResultatsCours` (liste, filtres côté front, détail annulable) ; le titre et l'état archivé du cours sont lus par `app/RouteResultats.tsx` et donnés à `resultat` par propriétés (`resultat` n'importe rien de `cours`). L'adresse ne porte jamais d'identité d'étudiant |
 | `/seances/:idSession/questions/:idQuestion/correction` | E11 Correction | Enseignant | Ouvert depuis E10 |
 
 Règles :
