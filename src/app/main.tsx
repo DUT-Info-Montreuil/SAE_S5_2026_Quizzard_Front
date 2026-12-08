@@ -18,7 +18,11 @@ const routeur = createBrowserRouter([
   { path: '/cours', Component: RouteMesCours },
   // Éditeur E3 (enseignant) en `lazy` : PDF.js et l'éditeur restent hors du bundle des écrans étudiants.
   { path: '/cours/:idCours/editeur', lazy: async () => ({ Component: (await import('./RouteEditeur.tsx')).RouteEditeur }) },
-  { path: '/cours/:idCours/resultats', element: <PageAVenir titre="Résultats" /> },
+  // E10 « Résultats de la séance » (UC17), en `lazy` comme l'éditeur.
+  {
+    path: '/cours/:idCours/resultats',
+    lazy: async () => ({ Component: (await import('./RouteResultats.tsx')).RouteResultats }),
+  },
   { path: '/classements', element: <PageAVenir titre="Mes classements" /> },
   // E5 « Quiz en cours » (enseignant, projeté), en `lazy` comme l'éditeur.
   { path: '/seances/:idSession', lazy: async () => ({ Component: (await import('./RouteSeance.tsx')).RouteSeance }) },
@@ -28,6 +32,7 @@ const routeur = createBrowserRouter([
       { path: '/demo/question', lazy: async () => ({ Component: (await import('./demo/DemoQuestion.tsx')).default }) },
       { path: '/demo/rejoindre', lazy: async () => ({ Component: (await import('./demo/DemoRejoindre.tsx')).default }) },
       { path: '/demo/editeur', lazy: async () => ({ Component: (await import('./demo/DemoEditeur.tsx')).default }) },
+      { path: '/demo/resultats', lazy: async () => ({ Component: (await import('./demo/DemoResultats.tsx')).default }) },
     ]
     : []),
   { path: '*', element: <Navigate to="/cours" replace /> },
