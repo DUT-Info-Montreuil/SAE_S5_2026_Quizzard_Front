@@ -14,6 +14,7 @@ RUN printf 'VITE_API_URL=\n' > .env.production.local \
 
 FROM nginx:1.29-alpine
 LABEL org.opencontainers.image.source="https://github.com/DUT-Info-Montreuil/SAE_S5_2026_Quizzard_Front"
+RUN apk upgrade --no-cache
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80
