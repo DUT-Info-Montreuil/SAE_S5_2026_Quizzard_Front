@@ -4,6 +4,8 @@ import type { OptionsEditeurCours } from '../features/cours/application/useEdite
 import type { EtatEditeur } from '../features/cours/domain/machineEditeur.ts'
 import { EditeurCours } from '../features/cours/presentation/EditeurCours.tsx'
 import { BoutonLancerPresentation } from '../features/seance/presentation/BoutonLancerPresentation.tsx'
+import { useQuestionsEditeur } from './useQuestionsEditeur.tsx'
+import type { OptionsContenusEditeur } from './useQuestionsEditeur.tsx'
 
 const routeEditeur = (idCours: number) => `/cours/${idCours}/editeur`
 const routeConnexion = (retour: string) => `/connexion?retour=${encodeURIComponent(retour)}`
@@ -18,11 +20,19 @@ function quizDeLaSelection(etat: EtatEditeur): number | null {
 /**
  * Éditeur E3 branché sur le back ; un 401 (état CONNEXION) mène à l'écran de connexion avec le retour (D5).
  * Élément 11 (UC7) : branché ici, la feature `cours` ne connaît pas la feature `seance`. Lancement ou reprise → E5.
+ * Éléments 4, 5, 6, 7, 10, 13 et 18 (UC4) : le contenu des questions, de la feature `quiz`, est branché de la même façon
+ * (`useQuestionsEditeur`). Barème, durée et déroulé (UC5, UC13, UC14) : pas encore.
  */
-export function EcranEditeurCours({ idCours, options }: { idCours: number, options?: OptionsEditeurCours }) {
+export function EcranEditeurCours({ idCours, options, contenus }: {
+  idCours: number
+  options?: OptionsEditeurCours
+  /** API du contenu des questions : injectables pour les tests et la démo. */
+  contenus?: OptionsContenusEditeur
+}) {
   const editeur = useEditeurCours(idCours, options)
   const navigate = useNavigate()
   const retour = routeEditeur(idCours)
+  const questions = useQuestionsEditeur(editeur, () => navigate(routeConnexion(retour)), contenus)
 
   if (editeur.etat.nom === 'CONNEXION') return <Navigate to={routeConnexion(retour)} replace />
 
@@ -32,13 +42,19 @@ export function EcranEditeurCours({ idCours, options }: { idCours: number, optio
     <BoutonLancerPresentation
       quiz={etat.quiz}
       idQuizPropose={quizDeLaSelection(etat)}
-      // TODO(UC7): l'éditeur ne connaît pas encore les questions (UC4) : impossible de savoir si une question est
-      // incomplète (plan UC7, question Q2). En attendant, le bouton reste actif et le 422 QUIZ_INCOMPLET fait foi.
-      quizPret
+      // Une question connue incomplète désactive le bouton ; sinon le 422 QUIZ_INCOMPLET du back fait foi (plan UC7, Q2).
+      quizPret={questions.quizPret}
       onSeance={(idSession) => navigate(`/seances/${idSession}`, { state: { retour } })}
       onNonConnecte={() => navigate(routeConnexion(retour))}
     />
   )
 
-  return <EditeurCours {...editeur} actionsEntete={lancement || undefined} />
+  return (
+    <EditeurCours
+      {...editeur}
+      actionsEntete={lancement ? <>{questions.enregistrer}{lancement}</> : undefined}
+      apercuQuiz={questions.apercuQuiz}
+      panneau={questions.panneau}
+    />
+  )
 }
