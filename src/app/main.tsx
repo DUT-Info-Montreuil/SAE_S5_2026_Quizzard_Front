@@ -22,12 +22,18 @@ const routeur = createBrowserRouter([
   { path: '/classements', element: <PageAVenir titre="Mes classements" /> },
   // E5 « Quiz en cours » (enseignant, projeté), en `lazy` comme l'éditeur.
   { path: '/seances/:idSession', lazy: async () => ({ Component: (await import('./RouteSeance.tsx')).RouteSeance }) },
+  // E6 « Classement » (enseignant, projeté, UC11), en `lazy` comme E5.
+  {
+    path: '/seances/:idSession/classement',
+    lazy: async () => ({ Component: (await import('./RouteClassement.tsx')).RouteClassement }),
+  },
   // Démo sans back, en développement seulement : absente du build de production.
   ...(import.meta.env.DEV
     ? [
       { path: '/demo/question', lazy: async () => ({ Component: (await import('./demo/DemoQuestion.tsx')).default }) },
       { path: '/demo/rejoindre', lazy: async () => ({ Component: (await import('./demo/DemoRejoindre.tsx')).default }) },
       { path: '/demo/editeur', lazy: async () => ({ Component: (await import('./demo/DemoEditeur.tsx')).default }) },
+      { path: '/demo/classement', lazy: async () => ({ Component: (await import('./demo/DemoClassement.tsx')).default }) },
     ]
     : []),
   { path: '*', element: <Navigate to="/cours" replace /> },
