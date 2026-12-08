@@ -94,6 +94,13 @@
 .carte-rang-evolution[data-sens="hausse"] { color: var(--couleur-succes); }
 .carte-rang-evolution[data-sens="baisse"] { color: var(--couleur-action); }
 
+/* E9-3 avant la première question close (UC12) */
+.ecran-resultat-rang-a-venir {
+  margin: 0;
+  color: color-mix(in srgb, var(--couleur-texte) 75%, var(--couleur-fond));
+  text-align: center;
+}
+
 /* E9-4 attente */
 .ecran-resultat-attente {
   margin: auto 0 0;

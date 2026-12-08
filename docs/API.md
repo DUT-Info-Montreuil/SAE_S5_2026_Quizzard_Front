@@ -119,7 +119,7 @@ sont celles du back.
 | E6 Classement | `GET /api/sessions/{idSession}/classement` ; pour une page de classement cumulé : `GET /api/classements/{idClassement}` |
 | E7 Rejoindre | `GET /api/public/sessions/{codeAcces}`, `POST .../participants`, `POST .../participants/ldap` |
 | E8 Question | `GET /api/public/sessions/{codeAcces}/etat` (au chargement, après chaque reconnexion STOMP et après l'échec du renvoi), `POST .../reponses` (un seul renvoi automatique après une panne réseau), `POST .../reconnexion` (pas encore appelé : forme inconnue) |
-| E9 Résultat | Message `/user/queue/resultat` ; `GET /api/public/sessions/{codeAcces}/etat` après une reconnexion |
+| E9 Résultat | Message `/user/queue/resultat` ; `GET /api/public/sessions/{codeAcces}/etat` après une reconnexion ; `GET /api/public/sessions/{codeAcces}/classement/moi` (UC12) à chaque connexion STOMP, première comprise : `{position, rang, nombreParticipants, evolution, points, scoreTotal}`, `rang` nul avant la première question close (route du dossier UC12, partie 5.1.9, pas encore dans le `docs/API.md` du back) |
 | E10 Résultats | `GET /api/cours/{idCours}/sessions`, `GET /api/sessions/{idSession}/resultats`, `GET /api/sessions/{idSession}/export.csv` |
 | E11 Correction | `GET .../questions/{idQuestion}/reponses-libres`, `PUT .../corrections`, `POST .../motifs`, `POST /api/sessions/{idSession}/recalcul` |
 
@@ -159,7 +159,7 @@ Destinations du back et usage par le front :
 | `/topic/sessions/{codeAcces}/correction` | Bonnes réponses, répartition finale | E5, E8 | Révèle la bonne réponse ; côté étudiant, passage à E9 |
 | `/topic/sessions/{codeAcces}/ecran` | Écran intermédiaire à afficher | E5 (à venir, UC14) | Enchaîne bonne réponse, répartition, classement |
 | `/topic/sessions/{codeAcces}/classement` | Classement complet (pseudonymes, scores, évolution) | E5, E6 (à venir, UC11) | Classement projeté et podium animé |
-| `/user/queue/resultat` | `{points, scoreTotal, rang, nombreParticipants, evolution}` | E9 | Points, score total, rang de l'étudiant |
+| `/user/queue/resultat` | `{position, points, scoreTotal, rang, nombreParticipants, evolution}` | E9 | Points, score total, rang de l'étudiant ; `evolution` = places gagnées (positif = hausse, dossier UC12) |
 
 D'après la documentation du back, `connectes`, `repartition`, `ecran` et `classement` sont destinés à l'enseignant :
 le front étudiant ne s'y abonne pas.

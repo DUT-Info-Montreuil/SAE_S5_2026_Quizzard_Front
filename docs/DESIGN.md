@@ -288,7 +288,10 @@ n'est pas relu par REST. Démo sans back en développement : `/demo/question`.
 
 - Confirmation après la validation ou à l'expiration du temps.
 - Points de la question et score total.
-- Rang sur le nombre de participants, avec l'évolution ; l'étudiant ne voit que son propre rang.
+- Rang sur le nombre de participants, avec l'évolution ; l'étudiant ne voit que son propre rang. **En place (UC12)** :
+  le dernier rang connu reste affiché en attendant la question suivante et après la fin du quiz (« Le quiz est
+  terminé. ») ; avant la première question close : « Ton rang s'affichera après la première question. » ; relu par
+  `GET …/classement/moi` à chaque connexion STOMP.
 - Message d'attente ; retour automatique sur E8, saisie remise à zéro, à la question suivante.
 - Session expirée : le bouton « Rejoindre » ramène à E7 (`/rejoindre/:codeAcces`), le jeton étant supprimé.
 

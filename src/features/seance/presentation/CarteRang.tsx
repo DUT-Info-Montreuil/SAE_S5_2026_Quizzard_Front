@@ -5,8 +5,8 @@ interface CarteRangProps {
 }
 
 /** Symbole et texte lu par les lecteurs d'écran : la couleur ne porte jamais seule le sens (charte §1). */
-// TODO(UC9): type et sens de `evolution` inconnus (plan UC9, question B10). Valeur provisoire : nombre de places
-// gagnées depuis la question précédente (positif = hausse, négatif = baisse, 0 = égalité).
+// `evolution` : places gagnées depuis la question précédente (positif = hausse, négatif = baisse, 0 = égalité), sens
+// fixé par le dossier UC12 (rang précédent − rang).
 function decrireEvolution(evolution: number) {
   const places = Math.abs(evolution)
   const pluriel = places > 1 ? 's' : ''
