@@ -157,7 +157,7 @@ Onze écrans : six pour l'enseignant, deux projetés en salle, trois pour l'étu
 - Erreurs d'import affichées clairement : fichier non PDF, trop lourd, déjà importé.
 - **Réalisé (UC2)** : `features/cours`, route `/cours`. Type et taille contrôlés avant l'envoi ; erreurs du fichier et
   du titre sous leur champ ; PDF déjà importé : « Importer quand même » ou « Ne pas importer ». « Nouvelle version »
-  est désactivé (UC6) ; les écrans E4 et E10 sont à venir.
+  est désactivé (UC6) ; l'écran E4 est à venir, E10 est en place (UC17).
 - **Visuel (d'après la maquette E2)** : barre d'en-tête blanche (logo, « Mes cours », « Mes classements », nom
   « A. Nom » en pastille violette, « Se déconnecter ») ; sous le titre, nombre de cours et de quiz ; zone d'import
   toujours visible (bordure violette en pointillés, bouton rouge « Choisir un fichier ») qui déplie le titre et
@@ -183,16 +183,17 @@ question »), panneau de droite sur fond lavande (5 type QCM / Relier / Libre, 6
 durées ; 15 « Après la question » Manuel / Auto et 16 écrans intermédiaires), bande des pages en bas (« Quiz 1 ·
 QCM • 30 s », « Classement · cumulé »). L'éditeur tient dans l'écran ; la colonne centrale et le panneau défilent.
 Les éléments 5 à 10 et 12 à 18 sont des composants de la feature `quiz` (`PanneauQuestion`, `ApercuQuestion`,
-`BarreQuiz`, `BoutonEnregistrer`) et `BoutonReappliquer` (`cours`), assemblés dans `app` ; ils ne sont branchés
-que dans la démo (état local, aucune route du back) en attendant UC4, UC5, UC6 et UC13. Sur la route réelle, l'élément
-11, le déroulé (UC14 : éléments 14 à 17 et « Enregistrer », hook `useDeroule`) et la durée par défaut du quiz
-(UC5 : champ `ChampDureeQuiz` dans `BarreQuiz`, hook `useDureeQuiz`, `/api/quiz/{idQuiz}/duree`, 10 s à 10 min,
-enregistrée par le même « Enregistrer ») sont branchés : quand une page de
+`BarreQuiz`, `BoutonEnregistrer`) et `BoutonReappliquer` (`cours`), assemblés dans `app` ; sur la route
+réelle, `app/EcranEditeurCours` (avec le hook `app/useQuestionsEditeur`) branche l'élément 11 (UC7), pour l'UC4 les éléments 4, 5, 6, 7, 10, 13 et 18
+(`ApercuContenu`, `PanneauContenu`, `CarteContenuQuestion`, `BoutonEnregistrer`), pour l'UC13 le barème et la durée de la question
+(éléments 8 et 12, `CarteBareme`) pour l'UC14 le déroulé (éléments 14 à 17, hook `useDeroule`) et pour l'UC5 la durée par défaut du quiz (champ
+`ChampDureeQuiz` dans `BarreQuiz`, hook `useDureeQuiz`, `/api/quiz/{idQuiz}/duree`, 10 s à 10 min) : quand une page de
 quiz est sélectionnée, `BarreQuiz` (mode, cours en séance) et `PanneauDeroule` (passage manuel ou automatique avec son
-délai, écrans de la question de la page avec leur délai) lisent et enregistrent `/api/quiz/{idQuiz}/deroule`. Les
+délai, écrans de la question de la page avec leur délai, sous le barème) lisent `/api/quiz/{idQuiz}/deroule` ; le même
+« Enregistrer » de l'en-tête enregistre la question, le déroulé et la durée par défaut, chacun s'il est modifié. Les
 réglages valent pour tout le quiz, les écrans pour la question de la page. Les règles du back (délai de 3 à 60 s,
 écrans de 0 à 30 s croissants, délai automatique ≥ dernier écran + 3 s) sont vérifiées avant l'envoi ; le back fait
-foi. Un écran activé passe après les écrans actifs, 3 s après le dernier. Libellés absents de la maquette : marqués « provisoire » dans
+foi. Un écran activé passe après les écrans actifs, 3 s après le dernier. « Réappliquer » (UC6) reste un emplacement. Libellés absents de la maquette : marqués « provisoire » dans
 `quiz/presentation/libellesQuiz.ts`. Écart avec la maquette : la bande numérote les pages par position dans le cours
 (formule de l'UC3), la maquette par numéro de page du PDF **(à trancher)**.
 
@@ -205,17 +206,33 @@ foi. Un écran activé passe après les écrans actifs, 3 s après le dernier. L
 - Question : type (QCM, Points à relier, Réponse libre), énoncé, réponses (QCM : 2 propositions et 1 bonne réponse au
   moins ; relier : 2 paires au moins ; réponse libre : au moins un motif, mode simple ou expression régulière, avec
   test sur un exemple).
+  **Réalisé (UC4)** : le contenu de toutes les questions est lu à l'ouverture (complétude de chaque quiz) ; le panneau
+  de droite édite la question de la page sélectionnée, l'aperçu la montre telle que les étudiants la verront, avec
+  l'alerte « Question incomplète » (phrases du back : « Ajoutez au moins 2 propositions. »…) et le bandeau d'une question
+  déjà jouée. Une saisie est gardée quand on change de page ; les lignes vides ne sont pas envoyées. Changer de type
+  après avoir saisi des réponses demande une confirmation. Image (élément 18) : téléversée aussitôt, retirée par
+  « Retirer », rattachée à « Enregistrer » ; messages du dossier UC4 pour chaque refus. Motifs : mode « Texte » ou
+  « Expression régulière » et test d'un exemple par le serveur (le navigateur n'exécute jamais un motif). Libellés absents
+  du dossier : marqués « provisoire » dans `quiz/presentation/libellesQuiz.ts`.
 - Durée maximale en secondes (bornes **(à valider)**, par exemple 10 s à 10 min).
 - Barème : points maximum (1000 par défaut), « décroissance avec le temps », « points partiels ».
+  **Réalisé (UC13)** : carte « Barème » du panneau de droite. Points maximum de 0 à 2 000 (affichés « 1 000 »), deux interrupteurs ;
+  **points partiels désactivés pour une réponse libre** (tout ou rien, avec explication) ; durée de 10 à 600 s en champ numérique, avec
+  les pastilles 10, 20, 30, 45 et 60 s de la maquette, **vide = durée du quiz** (« Durée du quiz (20 s) » quand le serveur l'a donnée).
+  Un champ hors bornes affiche le message du dossier sous lui et désactive « Enregistrer » ; les refus du serveur (`422`) s'affichent
+  sous le même champ. Quiz en séance : barème figé avec le message du dossier. L'aperçu montre la durée et « Réponse juste : de
+  1 000 à 500 points, 20 s », calculées par le serveur (masquées tant que le barème est modifié) ; la bande des pages affiche « QCM · 30 s ».
+  « Enregistrer » envoie le contenu puis le barème. Libellés absents du dossier : « provisoire » dans `libellesQuiz.ts`.
 - Déroulé du quiz : noté ou non noté ; passage manuel (par défaut) ou automatique avec délai ; écrans intermédiaires
   par question (bonne réponse, répartition, classement) ; mode d'affichage du cours en séance **(à valider)**.
 - « Réappliquer les quiz » visible après l'import d'une nouvelle version : aperçu des positions proposées, ajustement,
   validation (UC6).
-- « Enregistrer » avec alerte en cas de modifications non enregistrées ; « Lancer la présentation » désactivé si une
-  question est incomplète (avec l'alerte correspondante). **En place (UC7)** : bouton dans l'en-tête, liste « Quiz à
+- « Enregistrer » avec alerte en cas de modifications non enregistrées (**en place, UC4** : enregistre la question
+  affichée ; la fermeture de l'onglet est signalée dès qu'un brouillon, de n'importe quelle page, n'est pas enregistré) ;
+  « Lancer la présentation » désactivé si une question est incomplète (avec l'alerte correspondante ; **en place, UC4**). **En place (UC7)** : bouton dans l'en-tête, liste « Quiz à
   lancer » si le cours a plusieurs quiz (quiz de la page sélectionnée proposé) ; erreurs affichées sans quitter
-  l'éditeur. Tant que l'UC4 n'est pas là, l'éditeur ne sait pas si une question est incomplète : le `422` du back
-  fait foi.
+  l'éditeur. Le bouton tient compte des questions **connues** incomplètes du quiz de la page sélectionnée (ou de l'unique
+  quiz du cours) ; une question dont la lecture a échoué ne bloque pas, le `422` `QUIZ_INCOMPLET` du back fait foi.
 - Suppression d'un quiz : confirmation demandée.
 
 ### E4 – Classements (enseignant, ordinateur) · UC10, UC11
@@ -298,7 +315,10 @@ n'est pas relu par REST. Démo sans back en développement : `/demo/question`.
 
 - Confirmation après la validation ou à l'expiration du temps.
 - Points de la question et score total.
-- Rang sur le nombre de participants, avec l'évolution ; l'étudiant ne voit que son propre rang.
+- Rang sur le nombre de participants, avec l'évolution ; l'étudiant ne voit que son propre rang. **En place (UC12)** :
+  le dernier rang connu reste affiché en attendant la question suivante et après la fin du quiz (« Le quiz est
+  terminé. ») ; avant la première question close : « Ton rang s'affichera après la première question. » ; relu par
+  `GET …/classement/moi` à chaque connexion STOMP.
 - Message d'attente ; retour automatique sur E8, saisie remise à zéro, à la question suivante.
 - Session expirée : le bouton « Rejoindre » ramène à E7 (`/rejoindre/:codeAcces`), le jeton étant supprimé.
 
@@ -312,6 +332,23 @@ n'est pas relu par REST. Démo sans back en développement : `/demo/question`.
 - « Exporter en CSV » : télécharge les résultats de la séance choisie.
 - Un quiz noté qui a encore des réponses à examiner est signalé comme non utilisable pour l'évaluation.
 
+En place pour l'UC17 (lecture seule) sur `/cours/:idCours/resultats` : `EcranResultats` branché par le hook
+`useResultatsCours`. Maquette : `docs/maquettes/E10.png` (figure 38). En-tête blanc (logo, « ← Mes cours », « Résultats ·
+titre du cours », étiquette « Cours archivé », filtres « Noté », « Étudiant… », « Date » et sélecteur de séance : date,
+heure, quiz, noté ou non, participants) ; titre « Séance du 6 octobre » et résumé ; éléments 4 et 5 **désactivés** (« À
+venir (UC16) » tant que E11 n'est pas branchée, « À venir (UC18) ») ; quatre cartes de synthèse (une carte sans valeur du back est masquée, aucune
+moyenne n'est calculée par le front) ; une ligne par question (énoncé coupé sur une ligne, type, barre segmentée,
+taux de réussite, temps moyen) ; tableau des participants (rang, identité en quiz noté seulement, pseudo, points par
+question, total) avec en-têtes et colonnes d'identification collants, défilant dans sa carte, sans virtualisation
+(300 participants sur 20 questions). **Jamais la couleur seule** : la barre de répartition est décrite aux lecteurs
+d'écran et sa légende écrit chaque catégorie avec son nombre ; un participant à identité non vérifiée porte une icône
+et le texte « identité non vérifiée », **en quiz noté seulement** (le back met `identiteVerifiee` à faux pour tous les
+participants d'un quiz non noté). « Étudiant… » filtre les lignes du tableau de la séance affichée, sans appel réseau
+(plan UC17, Q1). Le focus passe au titre de la séance après un choix, une zone polie annonce « Résultats de la séance du
+… ». États : chargement, erreur (message du dossier, référence de la requête, « Réessayer »), aucune séance, filtres sans
+résultat ; une erreur du détail laisse la liste et les filtres utilisables. Libellés absents de la spec :
+`resultat/presentation/libellesResultats.ts` **(à valider)**. Démo : `/demo/resultats` (développement).
+
 ### E11 – Correction des réponses libres (enseignant, ordinateur) · UC16
 
 - Énoncé et motifs acceptés (lecture seule).
@@ -320,6 +357,26 @@ n'est pas relu par REST. Démo sans back en développement : `/demo/question`.
 - « Ajouter un motif » : appliqué aux réponses de la séance.
 - Effet sur les scores : participants et scores modifiés, mis à jour à chaque décision.
 - « Enregistrer et recalculer » : recalcule scores et classements.
+
+En place pour l'UC16 sur `/cours/:idCours/resultats/:idSession/corrections/:idQuestion` : `EcranCorrection` branché par le
+hook `useCorrection`. Maquette : `docs/maquettes/E11.png` (figure 39). En-tête (logo, « Correction des réponses libres »,
+« ← Résultats »), énoncé en titre de niveau 2 qui reçoit le focus à l'ouverture, motifs de la question en pastilles
+(lecture seule), puis deux colonnes : tableau des groupes (réponse, nombre d'étudiants, statut **écrit**, « Valider » /
+« Refuser » en bascule `aria-pressed`, marque « À enregistrer » sur les choix pas encore envoyés) et panneau violet
+« Effet sur les scores ». **Rien n'est écrit avant « Enregistrer et recalculer »** : les choix sont locaux, un retour à
+l'état enregistré annule le choix local, et l'écran prévient avant de quitter la page s'il reste des choix. Le back ne
+donne l'effet qu'**après** l'enregistrement (ni simulation, ni route de recalcul) : avant, le panneau dit combien de
+décisions sont à enregistrer ; après, il montre le total de points gagnés ou perdus et la liste des participants
+modifiés (pseudonyme, ancien → nouveau score, jamais l'identité). Le champ « Motif à tester » (mode « Texte » ou
+« Expression régulière ») **teste** un motif sur les groupes à examiner et propose « Valider » pour ceux qu'il accepte,
+sans écraser un choix déjà fait ; le motif n'est pas ajouté à la question (verrouillée depuis la séance), les décisions
+enregistrées font foi. La réponse d'un étudiant est affichée comme texte seulement, coupée en CSS avec le texte complet
+en infobulle. Sur petit écran le tableau défile dans sa zone (région au clavier), pas la page. Erreurs : messages du
+dossier (409 « La correction se fait après la séance : clôturez-la d'abord. », 422 « Les réponses ont changé : rechargez la
+page. » avec « Recharger », etc.), référence de la requête, « Réessayer », « Retour aux résultats » ; les décisions locales
+sont conservées. Libellés absents de la spec : `resultat/presentation/libellesCorrection.ts` et
+`domain/erreursCorrection.ts` **(à valider)**, dont « Tester un motif » (la maquette dit « + Ajouter un motif »). Démo :
+`/demo/correction` (développement).
 
 ### États communs
 
@@ -357,6 +414,10 @@ un état vide (« Aucun cours pour l'instant », etc.).
 
 - Les messages d'erreur du back (`error`) sont déjà en français et sans donnée personnelle : les afficher tels quels.
 - Pour un `422`, afficher chaque message de `champs` sous le champ concerné.
+- Notification ponctuelle (succès d'une action, refus d'une action, envoi en cours) : pop-in `PopIn` dans
+  `ZonePopIns` (`shared/ui`), en haut à droite, hors du flux, pour ne pas décaler l'en-tête (QUIZZARD-64). Elle
+  disparaît seule après 6 s, sauf si elle porte une action (« Recharger ») ou signale un envoi en cours (retirée à la fin de l'envoi) ; bouton
+  « Fermer la notification ». Les erreurs qui empêchent l'écran de s'afficher restent dans la page.
 - Pas de donnée personnelle dans `console.log` ; pas de `console.log` oublié dans le code fusionné.
 
 ### Tests

@@ -38,20 +38,59 @@ describe('panneau de la question (éléments 5 à 8, 12, 15, 16)', () => {
 })
 
 describe('aperçu de la question (éléments 4 et 18)', () => {
-  it('affiche l\'en-tête, les lettres et la bonne réponse ; annonce les formats après un refus', () => {
-    const question = {
-      ...questionVide('QCM'),
-      enonce: 'Quelle structure ?',
-      propositions: [{ id: 1, libelle: 'Pile', correcte: false }, { id: 2, libelle: 'Table', correcte: true }],
-    }
-    const props = { titreQuiz: 'Quiz 1', numero: 1, total: 3, question, onChoisirImage: () => {}, onRetirerImage: () => {} }
-    const { rerender } = render(<ApercuQuestion {...props} imageRefusee={false} />)
+  const question = {
+    ...questionVide('QCM'),
+    enonce: 'Quelle structure ?',
+    propositions: [{ id: 1, libelle: 'Pile', correcte: false }, { id: 2, libelle: 'Table', correcte: true }],
+  }
+  const props = { titreQuiz: 'Quiz 1', numero: 1, total: 3, question, onChoisirImage: () => {}, onRetirerImage: () => {} }
+
+  it('affiche l\'en-tête, les lettres et la bonne réponse ; la durée seulement si elle est connue', () => {
+    const { rerender } = render(<ApercuQuestion {...props} />)
     expect(screen.getByText('Quiz 1 · Question 1 sur 3')).toBeVisible()
     expect(screen.getByText('Table').closest('li')).toHaveTextContent('B. TableBonne réponse')
     expect(screen.getByRole('button', { name: 'Retirer' })).toBeDisabled()
+    expect(screen.queryByText('30 s')).toBeNull()
+    rerender(<ApercuQuestion {...props} dureeSec={30} />)
+    expect(screen.getByText('30 s')).toBeVisible()
+  })
+
+  it('annonce l\'erreur de l\'image, et ce qui manque à une question incomplète', () => {
+    const { rerender } = render(<ApercuQuestion {...props} />)
     expect(screen.queryByRole('alert')).toBeNull()
-    rerender(<ApercuQuestion {...props} imageRefusee />)
-    expect(screen.getByRole('alert')).toHaveTextContent('PNG, JPEG ou WebP · 2 Mo maximum')
+    rerender(<ApercuQuestion {...props} erreurImage="L'image dépasse 2 Mo." />)
+    expect(screen.getByRole('alert')).toHaveTextContent('L\'image dépasse 2 Mo.')
+    rerender(<ApercuQuestion {...props} manques={['Cochez au moins une bonne réponse.']} />)
+    expect(screen.getByText('Question incomplète')).toBeVisible()
+    expect(screen.getByText('Cochez au moins une bonne réponse.')).toBeVisible()
+  })
+
+  it('image : aperçu, envoi en cours, fichier choisi et retrait', async () => {
+    const onChoisirImage = vi.fn()
+    const onRetirerImage = vi.fn()
+    const avecImage = { ...question, image: { idImage: 31, largeur: 10, hauteur: 5 } }
+    const { rerender } = render(
+      <ApercuQuestion {...props} question={avecImage} urlImage="blob:31" onChoisirImage={onChoisirImage} onRetirerImage={onRetirerImage} />,
+    )
+    expect(screen.getByRole('img', { name: 'Image de la question' })).toHaveAttribute('src', 'blob:31')
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer' }))
+    expect(onRetirerImage).toHaveBeenCalledTimes(1)
+    const fichier = new File(['abcd'], 'schema.png', { type: 'image/png' })
+    await userEvent.upload(document.querySelector('input[type="file"]') as HTMLInputElement, fichier)
+    expect(onChoisirImage).toHaveBeenCalledWith(fichier)
+
+    rerender(<ApercuQuestion {...props} question={avecImage} urlImage="blob:31" televersement />)
+    expect(screen.getByText('Envoi de l\'image…')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Remplacer' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Retirer' })).toBeDisabled()
+  })
+
+  it('question déjà jouée : le bandeau du dossier ; question enregistrée : annonce polie', () => {
+    const { rerender } = render(<ApercuQuestion {...props} />)
+    expect(screen.queryByText(/déjà été jouée/)).toBeNull()
+    rerender(<ApercuQuestion {...props} verrouillee enregistree />)
+    expect(screen.getByText('Cette question a déjà été jouée : vos modifications créeront une nouvelle version, les résultats passés restent inchangés.')).toBeVisible()
+    expect(screen.getByRole('status')).toHaveTextContent('Question enregistrée.')
   })
 })
 

@@ -28,11 +28,15 @@ function lirePage(valeur: unknown): PageInseree | null {
   if (!estEntier(idPage) || !estEntier(numeroPage) || !estEntier(ordre)) return null
   if (!TYPES_PAGE.includes(type as TypePage)) return null
   if (titreQuiz !== null && typeof titreQuiz !== 'string') return null
-  return {
-    idPage, numeroPage, ordre, type: type as TypePage, titreQuiz,
-    ...(estEntier(valeur.idQuiz) ? { idQuiz: valeur.idQuiz } : {}),
-    ...(estEntier(valeur.idQuestion) ? { idQuestion: valeur.idQuestion } : {}),
-  }
+  const page: PageInseree = { idPage, numeroPage, ordre, type: type as TypePage, titreQuiz }
+  return estEntier(valeur.idQuiz) ? { ...page, idQuiz: valeur.idQuiz } : page
+}
+
+/** `lirePage` plus la question de la page de quiz (`idQuestion`, UC4), absente d'une page de classement. */
+function lirePageAvecQuestion(valeur: unknown): PageInseree | null {
+  const page = lirePage(valeur)
+  if (page === null || !estObjet(valeur) || !estEntier(valeur.idQuestion)) return page
+  return { ...page, idQuestion: valeur.idQuestion }
 }
 
 function lireVersion(valeur: unknown): VersionCours | null {
@@ -63,7 +67,7 @@ export function convertirCours(valeur: unknown): Cours | null {
  * mal formé.
  */
 export function convertirPages(valeur: unknown): PageInseree[] | null {
-  return estListe(valeur, lirePage)
+  return estListe(valeur, lirePageAvecQuestion)
 }
 
 /**

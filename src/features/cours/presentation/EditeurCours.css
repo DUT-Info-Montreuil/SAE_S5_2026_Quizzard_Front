@@ -112,8 +112,12 @@ body:has(.editeur-cours) {
   box-shadow: none;
 }
 
+/* Non sélectionnable : grisé, sans arête (QUIZZARD-66) */
+.editeur-cours .bouton-action:disabled,
 .editeur-cours .bouton-secondaire:disabled {
-  color: color-mix(in srgb, var(--couleur-texte) 60%, var(--couleur-fond));
+  border-color: color-mix(in srgb, var(--couleur-texte) 15%, var(--couleur-fond));
+  background: color-mix(in srgb, var(--couleur-texte) 10%, var(--couleur-fond));
+  color: color-mix(in srgb, var(--couleur-texte) 55%, var(--couleur-fond));
   box-shadow: none;
   cursor: not-allowed;
 }
@@ -214,15 +218,6 @@ body:has(.editeur-cours) {
 .bandeau-lecture-seule {
   border-left: var(--arete) solid var(--couleur-alerte);
   background: color-mix(in srgb, var(--couleur-alerte) 22%, var(--couleur-carte));
-}
-
-.statut-insertion {
-  margin: 0 calc(var(--espace) * 1.5);
-  font-weight: 600;
-}
-
-.statut-insertion:empty {
-  display: none;
 }
 
 /* Corps : aperçu (élément 4) et emplacement des éléments 5 à 18 */
@@ -495,6 +490,7 @@ body:has(.editeur-cours) {
 
 .bouton-inserer:disabled {
   border-color: color-mix(in srgb, var(--couleur-texte) 30%, var(--couleur-fond));
+  background: color-mix(in srgb, var(--couleur-texte) 10%, var(--couleur-fond));
   color: color-mix(in srgb, var(--couleur-texte) 60%, var(--couleur-fond));
   cursor: not-allowed;
 }
