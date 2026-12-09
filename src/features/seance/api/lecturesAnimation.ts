@@ -2,9 +2,10 @@
 // Chaque donnée est vérifiée champ par champ ; mal formée, elle est refusée (`null`).
 
 import type {
-  ActionSeance, Correction, EcranProjete, EtatSeance, LigneClassementProjete, NombreParProposition, QuestionProjetee,
+  ActionSeance, ClassementSeance, Correction, EcranProjete, EtatSeance, LigneClassementProjete, NombreParProposition, QuestionProjetee,
   Repartition, SeanceLancee, TypeEcranProjete,
 } from '../domain/seanceAnimee.ts'
+import { NB_LIGNES_CLASSEMENT_PAR_DEFAUT } from '../domain/seanceAnimee.ts'
 import type { ElementARelier, Proposition } from '../domain/question.ts'
 import type { CanalAnimation } from './destinationsAnimation.ts'
 
@@ -149,18 +150,31 @@ function lireLigneClassement(v: unknown): LigneClassementProjete | null {
 }
 
 /**
- * EcranMessage (UC14) : `{idQuestion, typeEcran, rang, contenu}`. Seul le contenu du classement est lu : la bonne
- * réponse et la répartition sont déjà connues par `…/correction`.
+ * EcranMessage (UC14, docs/API.md du back §4) : `{idQuestion, position, type, rang, delaiApresClotureSec,
+ * parametres}`. Seul `parametres.nbLignes` sert ici (classement) ; `afficherPourcentages` ne change rien sur E5, où la
+ * répartition est déjà projetée.
  */
 export function lireEcran(v: unknown): EcranProjete | null {
   if (!estObjet(v)) return null
-  const { idQuestion, typeEcran, rang, contenu } = v
-  if (!estNombre(idQuestion) || !estNombre(rang) || !TYPES_ECRAN.includes(typeEcran as TypeEcranProjete)) return null
-  if (typeEcran !== 'CLASSEMENT') return { idQuestion, typeEcran: typeEcran as TypeEcranProjete, rang, classement: null }
-  if (!estObjet(contenu) || !estNombre(contenu.nombreParticipants)) return null
-  const lignes = lireListe(contenu.lignes, lireLigneClassement)
-  if (lignes === null) return null
-  return { idQuestion, typeEcran: 'CLASSEMENT', rang, classement: { lignes, nombreParticipants: contenu.nombreParticipants } }
+  const { idQuestion, position, type, rang, parametres } = v
+  if (!estNombre(idQuestion) || !estNombre(position) || !estNombre(rang)) return null
+  if (!TYPES_ECRAN.includes(type as TypeEcranProjete)) return null
+  const nbLignes = estObjet(parametres) && estNombre(parametres.nbLignes) && parametres.nbLignes > 0
+    ? parametres.nbLignes
+    : NB_LIGNES_CLASSEMENT_PAR_DEFAUT
+  return { idQuestion, position, typeEcran: type as TypeEcranProjete, rang, nbLignes }
+}
+
+/**
+ * Classement de la séance (UC12) : corps de `GET /api/sessions/{idSession}/classement` et de `…/classement`,
+ * `{titre, position, cumule, nombreParticipants, lignes: [{rang, pseudonyme, scoreTotal, evolution}]}`.
+ */
+export function lireClassementSeance(v: unknown): ClassementSeance | null {
+  if (!estObjet(v)) return null
+  const { position, nombreParticipants } = v
+  if (!estNombre(position) || !estNombre(nombreParticipants)) return null
+  const lignes = lireListe(v.lignes, lireLigneClassement)
+  return lignes && { position, nombreParticipants, lignes }
 }
 
 /** Convertit un message STOMP en action du réducteur ; `null` s'il est sans effet ou mal formé. */
@@ -198,6 +212,10 @@ export function convertirMessageAnimation(canal: CanalAnimation, corps: string, 
     case 'ecran': {
       const ecran = lireEcran(v)
       return ecran && { type: 'ECRAN_RECU', ecran }
+    }
+    case 'classement': {
+      const classement = lireClassementSeance(v)
+      return classement && { type: 'CLASSEMENT_RECU', classement }
     }
   }
 }
