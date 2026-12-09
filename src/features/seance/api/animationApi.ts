@@ -3,8 +3,8 @@
 import { requete } from '../../../shared/http/clientHttp.ts'
 import type { OptionsRequete } from '../../../shared/http/clientHttp.ts'
 import { ecartAvecServeur } from '../../../shared/lib/heureServeur.ts'
-import type { ClassementSeance, EtatSeance, SeanceLancee } from '../domain/seanceAnimee.ts'
-import { lireClassementSeance, lireEtatSeance, lireSeanceLancee } from './lecturesAnimation.ts'
+import type { EtatSeance, SeanceLancee } from '../domain/seanceAnimee.ts'
+import { lireEtatSeance, lireSeanceLancee } from './lecturesAnimation.ts'
 
 /** État de la séance, avec l'écart d'horloge et l'heure de réception qui calent le décompte. */
 export interface LectureSeance {
@@ -45,11 +45,3 @@ export const cloreQuestionCourante = (idSession: number) =>
 
 export const cloturerSeance = (idSession: number) =>
   lireSeance(`/api/sessions/${idSession}/cloture`, { methode: 'POST' })
-
-/** Classement de la séance à la dernière question close (UC12), relu quand `…/classement` n'est pas arrivé. */
-export async function consulterClassement(idSession: number, signal?: AbortSignal): Promise<ClassementSeance> {
-  const { donnees } = await requete<unknown>(`/api/sessions/${idSession}/classement`, { signal })
-  const classement = lireClassementSeance(donnees)
-  if (classement === null) throw new Error('Classement de la séance illisible')
-  return classement
-}

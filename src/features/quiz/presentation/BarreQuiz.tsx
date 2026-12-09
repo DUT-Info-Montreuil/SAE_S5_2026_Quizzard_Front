@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { Icone } from '../../../shared/ui/Icone.tsx'
 import type { DerouleQuiz } from '../domain/questionEditee.ts'
 import './EditeurQuiz.css'
@@ -12,8 +11,6 @@ interface BarreQuizProps {
   deroule: DerouleQuiz
   desactive?: boolean
   onChange(deroule: DerouleQuiz): void
-  /** Réglages ajoutés après « Mode » (durée par défaut du quiz, UC5). */
-  children?: ReactNode
 }
 
 function emplacement(avant: number | null, apres: number | null): string {
@@ -23,7 +20,7 @@ function emplacement(avant: number | null, apres: number | null): string {
 }
 
 /** Au-dessus de l'aperçu d'une page de quiz : emplacement, mode (élément 14) et cours en séance (élément 17). */
-export function BarreQuiz({ avant, apres, deroule, desactive = false, onChange, children }: BarreQuizProps) {
+export function BarreQuiz({ avant, apres, deroule, desactive = false, onChange }: BarreQuizProps) {
   return (
     <div className="barre-quiz">
       <span className="barre-quiz-pastille">
@@ -43,7 +40,6 @@ export function BarreQuiz({ avant, apres, deroule, desactive = false, onChange, 
         ]}
         onChange={(v) => onChange({ ...deroule, note: v === 'NOTE' })}
       />
-      {children}
       {/* TODO(UC13): mode d'affichage du cours en séance « (à valider) » avec le client (docs/DESIGN.md, E3). */}
       <Segments
         className="barre-quiz-choix"
