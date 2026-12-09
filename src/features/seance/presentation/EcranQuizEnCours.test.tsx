@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ClientTempsReel, EcouteursConnexion } from '../../../shared/tempsReel/ClientTempsReel.ts'
@@ -62,7 +62,7 @@ describe('E5 « Quiz en cours »', () => {
     expect(screen.getByRole('button', { name: 'Démarrer' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Clore' })).toBeDisabled()
     expect(stomp.destinations()).toEqual(
-      ['etat', 'question', 'correction', 'repartition', 'connectes'].map((c) => `/topic/sessions/code-acces/${c}`))
+      ['etat', 'question', 'correction', 'repartition', 'connectes', 'ecran', 'classement'].map((c) => `/topic/sessions/code-acces/${c}`))
     await stomp.recevoir('connectes', { nombre: 12 })
     expect(screen.getByText('12')).toBeVisible()
   })
@@ -108,6 +108,56 @@ describe('E5 « Quiz en cours »', () => {
     const { stomp } = await afficher(() => reponseJson(etatQuestionOuverteJson()))
     await stomp.recevoir('question', questionJson({ idQuestion: 13, position: 2, type: 'REPONSE_LIBRE', enonce: 'Libre ?' }))
     expect(screen.getByRole('heading', { name: 'Libre ?' })).toBeVisible()
+  })
+
+  // Messages réels du back (docs/API.md du back §4) : l'écran ne porte que ses réglages, les lignes arrivent par
+  // `…/classement`.
+  const ecranClassement = {
+    idQuestion: 12, position: 1, type: 'CLASSEMENT', rang: 2, delaiApresClotureSec: 5, parametres: { nbLignes: 2 },
+  }
+  const classementJson = {
+    titre: 'Quiz réseaux', position: 1, cumule: false, nombreParticipants: 9,
+    lignes: [
+      { rang: 1, pseudonyme: 'Renard', scoreTotal: 1800, evolution: 1 },
+      { rang: 2, pseudonyme: 'Hibou', scoreTotal: 1500, evolution: -2 },
+      { rang: 3, pseudonyme: 'Loutre', scoreTotal: 900, evolution: 0 },
+    ],
+  }
+
+  it('écrans intermédiaires (UC14) : classement après la clôture, avec l\'évolution, décompte du passage automatique', async () => {
+    const { stomp } = await afficher(() => reponseJson(etatQuestionOuverteJson()))
+    await stomp.recevoir('classement', classementJson)
+    // Question encore ouverte : rien n'est affiché.
+    await stomp.recevoir('ecran', ecranClassement)
+    expect(screen.queryByRole('heading', { name: 'Classement' })).toBeNull()
+
+    await stomp.recevoir('correction', correctionJson())
+    await stomp.recevoir('etat', { etat: 'EN_COURS', position: 1, idQuestion: 12, echeance: null, prochainPassage: new Date(Date.now() + 9_500).toISOString() })
+    expect(screen.getByRole('heading', { name: 'Classement' })).toBeVisible()
+    const lignes = screen.getAllByRole('listitem')
+    expect(lignes).toHaveLength(2) // nbLignes réglé par l'enseignant
+    expect(lignes[0]).toHaveTextContent('1Renard1 800▲ 1')
+    expect(within(lignes[0]).getByLabelText('1 place gagnée')).toBeVisible()
+    expect(within(lignes[1]).getByLabelText('2 places perdues')).toHaveTextContent('▼ 2')
+    expect(screen.getByText('9 participants')).toBeVisible()
+    expect(screen.getByRole('timer')).toHaveTextContent(/Question suivante dans (9|10) s/)
+
+    // Écran de rang inférieur arrivé en retard : ignoré ; question suivante : écrans et décompte effacés.
+    await stomp.recevoir('ecran', { ...ecranClassement, type: 'BONNE_REPONSE', rang: 1, parametres: {} })
+    expect(screen.getByRole('heading', { name: 'Classement' })).toBeVisible()
+    await stomp.recevoir('question', questionJson({ idQuestion: 13, position: 2 }))
+    expect(screen.queryByRole('heading', { name: 'Classement' })).toBeNull()
+    expect(screen.queryByText(/Question suivante dans/)).toBeNull()
+  })
+
+  it('écran « Classement » sans …/classement : classement relu par GET /api/sessions/{id}/classement', async () => {
+    const { stomp, requetes } = await afficher((r) => reponseJson(r === 'GET /api/sessions/7/classement'
+      ? classementJson
+      : etatQuestionOuverteJson()))
+    await stomp.recevoir('correction', correctionJson())
+    await stomp.recevoir('ecran', ecranClassement)
+    expect(await screen.findByText('Hibou')).toBeVisible()
+    expect(requetes).toContain('GET /api/sessions/7/classement')
   })
 
   it('clore la question affiche la correction renvoyée', async () => {

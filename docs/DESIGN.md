@@ -185,9 +185,14 @@ QCM • 30 s », « Classement · cumulé »). L'éditeur tient dans l'écran ; 
 Les éléments 5 à 10 et 12 à 18 sont des composants de la feature `quiz` (`PanneauQuestion`, `ApercuQuestion`,
 `BarreQuiz`, `BoutonEnregistrer`) et `BoutonReappliquer` (`cours`), assemblés dans `app` ; sur la route
 réelle, `app/EcranEditeurCours` (avec le hook `app/useQuestionsEditeur`) branche l'élément 11 (UC7), pour l'UC4 les éléments 4, 5, 6, 7, 10, 13 et 18
-(`ApercuContenu`, `PanneauContenu`, `CarteContenuQuestion`, `BoutonEnregistrer`) et pour l'UC13 le barème et la durée de la question
-(éléments 8 et 12, `CarteBareme`) ; le déroulé (14 à 17, UC14) et « Réappliquer » (UC6) restent des emplacements
-(`PanneauQuestion` et `BarreQuiz` les contiennent, non montés). Libellés absents de la maquette : marqués « provisoire » dans
+(`ApercuContenu`, `PanneauContenu`, `CarteContenuQuestion`, `BoutonEnregistrer`), pour l'UC13 le barème et la durée de la question
+(éléments 8 et 12, `CarteBareme`) et pour l'UC14 le déroulé (éléments 14 à 17, hook `useDeroule`) : quand une page de
+quiz est sélectionnée, `BarreQuiz` (mode, cours en séance) et `PanneauDeroule` (passage manuel ou automatique avec son
+délai, écrans de la question de la page avec leur délai, sous le barème) lisent `/api/quiz/{idQuiz}/deroule` ; le même
+« Enregistrer » de l'en-tête enregistre la question et le déroulé, chacun s'il est modifié. Les
+réglages valent pour tout le quiz, les écrans pour la question de la page. Les règles du back (délai de 3 à 60 s,
+écrans de 0 à 30 s croissants, délai automatique ≥ dernier écran + 3 s) sont vérifiées avant l'envoi ; le back fait
+foi. Un écran activé passe après les écrans actifs, 3 s après le dernier. « Réappliquer » (UC6) reste un emplacement. Libellés absents de la maquette : marqués « provisoire » dans
 `quiz/presentation/libellesQuiz.ts`. Écart avec la maquette : la bande numérote les pages par position dans le cours
 (formule de l'UC3), la maquette par numéro de page du PDF **(à trancher)**.
 
@@ -244,7 +249,10 @@ maquette E5 dans le dépôt : mise en page d'après ce paragraphe et le §2.1. A
 lien en grand avec « Démarrer » ; pendant une question, décompte (`Decompte` de l'UC9), énoncé, histogramme et accès en
 colonne ; en bas « Clore », « Suivant » (« Terminer » après la dernière question) et « Clore le quiz » (avec
 confirmation). Libellés absents de la spec : `seance/presentation/libellesAnimation.ts` **(à valider)**. Écrans
-intermédiaires (UC14) et image de la question (UC4) à venir.
+intermédiaires (UC14, `…/ecran`) : après la clôture, titre de l'écran au-dessus de la correction ; le classement
+(`nbLignes` premières lignes de `…/classement` : rang, pseudonyme, score, évolution ▲ / ▼ / =) remplace la question
+projetée ; `prochainPassage` de `…/etat` affiche « Question suivante dans N s ».
+Image de la question (UC4) à venir.
 
 - Énoncé en grand, dès l'ouverture de la question ; propositions avec leur lettre.
 - QR code (image générée par le back) et lien d'accès ; invalides après la clôture.
