@@ -2,8 +2,10 @@
 // Chaque donnée est vérifiée champ par champ ; mal formée, elle est refusée (`null`).
 
 import type {
-  ActionSeance, Correction, EtatSeance, NombreParProposition, QuestionProjetee, Repartition, SeanceLancee,
+  ActionSeance, ClassementSeance, Correction, EcranProjete, EtatSeance, LigneClassementProjete, NombreParProposition, QuestionProjetee,
+  Repartition, SeanceLancee, TypeEcranProjete,
 } from '../domain/seanceAnimee.ts'
+import { NB_LIGNES_CLASSEMENT_PAR_DEFAUT } from '../domain/seanceAnimee.ts'
 import type { ElementARelier, Proposition } from '../domain/question.ts'
 import type { CanalAnimation } from './destinationsAnimation.ts'
 
@@ -138,6 +140,43 @@ export function lireEtatSeance(v: unknown): EtatSeance | null {
   }
 }
 
+const TYPES_ECRAN: readonly TypeEcranProjete[] = ['BONNE_REPONSE', 'REPARTITION', 'CLASSEMENT']
+
+function lireLigneClassement(v: unknown): LigneClassementProjete | null {
+  if (!estObjet(v)) return null
+  const { rang, pseudonyme, scoreTotal, evolution } = v
+  if (!estNombre(rang) || !estTexte(pseudonyme) || !estNombre(scoreTotal)) return null
+  return { rang, pseudonyme, scoreTotal, evolution: estNombre(evolution) ? evolution : 0 }
+}
+
+/**
+ * EcranMessage (UC14, docs/API.md du back §4) : `{idQuestion, position, type, rang, delaiApresClotureSec,
+ * parametres}`. Seul `parametres.nbLignes` sert ici (classement) ; `afficherPourcentages` ne change rien sur E5, où la
+ * répartition est déjà projetée.
+ */
+export function lireEcran(v: unknown): EcranProjete | null {
+  if (!estObjet(v)) return null
+  const { idQuestion, position, type, rang, parametres } = v
+  if (!estNombre(idQuestion) || !estNombre(position) || !estNombre(rang)) return null
+  if (!TYPES_ECRAN.includes(type as TypeEcranProjete)) return null
+  const nbLignes = estObjet(parametres) && estNombre(parametres.nbLignes) && parametres.nbLignes > 0
+    ? parametres.nbLignes
+    : NB_LIGNES_CLASSEMENT_PAR_DEFAUT
+  return { idQuestion, position, typeEcran: type as TypeEcranProjete, rang, nbLignes }
+}
+
+/**
+ * Classement de la séance (UC12) : corps de `GET /api/sessions/{idSession}/classement` et de `…/classement`,
+ * `{titre, position, cumule, nombreParticipants, lignes: [{rang, pseudonyme, scoreTotal, evolution}]}`.
+ */
+export function lireClassementSeance(v: unknown): ClassementSeance | null {
+  if (!estObjet(v)) return null
+  const { position, nombreParticipants } = v
+  if (!estNombre(position) || !estNombre(nombreParticipants)) return null
+  const lignes = lireListe(v.lignes, lireLigneClassement)
+  return lignes && { position, nombreParticipants, lignes }
+}
+
 /** Convertit un message STOMP en action du réducteur ; `null` s'il est sans effet ou mal formé. */
 export function convertirMessageAnimation(canal: CanalAnimation, corps: string, recuA: number): ActionSeance | null {
   let v: unknown
@@ -149,8 +188,13 @@ export function convertirMessageAnimation(canal: CanalAnimation, corps: string, 
   if (!estObjet(v)) return null
   switch (canal) {
     case 'etat':
-      // Les autres changements d'état arrivent, complets, par `question` et `correction`.
-      return v.etat === 'CLOTUREE' ? { type: 'SEANCE_TERMINEE' } : null
+      // Les autres changements d'état arrivent, complets, par `question` et `correction`. `prochainPassage` (UC14) :
+      // échéance du passage automatique, ou `null` ; absent des messages d'un back sans UC14 (sans effet).
+      if (v.etat === 'CLOTUREE') return { type: 'SEANCE_TERMINEE' }
+      if (v.prochainPassage === null || estTexte(v.prochainPassage)) {
+        return { type: 'PASSAGE_PREVU', prochainPassage: v.prochainPassage }
+      }
+      return null
     case 'question': {
       const question = lireQuestion(v)
       return question && { type: 'QUESTION_DEMARREE', question, recuA }
@@ -165,5 +209,13 @@ export function convertirMessageAnimation(canal: CanalAnimation, corps: string, 
     }
     case 'connectes':
       return estNombre(v.nombre) ? { type: 'CONNECTES_RECUS', nombre: v.nombre } : null
+    case 'ecran': {
+      const ecran = lireEcran(v)
+      return ecran && { type: 'ECRAN_RECU', ecran }
+    }
+    case 'classement': {
+      const classement = lireClassementSeance(v)
+      return classement && { type: 'CLASSEMENT_RECU', classement }
+    }
   }
 }

@@ -10,7 +10,7 @@ import { tempsRestantMs } from '../../../shared/lib/heureServeur.ts'
 import { creerClientStomp } from '../../../shared/tempsReel/clientStomp.ts'
 import type { ClientTempsReel } from '../../../shared/tempsReel/ClientTempsReel.ts'
 import {
-  cloreQuestionCourante, cloturerSeance, consulterSeance, demarrerQuestionSuivante,
+  cloreQuestionCourante, cloturerSeance, consulterClassement, consulterSeance, demarrerQuestionSuivante,
 } from '../api/animationApi.ts'
 import type { LectureSeance } from '../api/animationApi.ts'
 import { destinationsAnimation } from '../api/destinationsAnimation.ts'
@@ -135,6 +135,21 @@ export function useSeanceEnDirect({
       setTempsReelConnecte(false)
     }
   }, [codeAcces, arret, creerClient, relire])
+
+  // Écran « Classement » (UC14) sans le classement de cette question (`…/classement` perdu ou en retard) : relu par
+  // REST, une fois par écran. Un échec laisse l'écran sur « Classement en cours de chargement ».
+  const ecranCourant = direct?.ecran ?? null
+  const classementManquant = ecranCourant !== null && ecranCourant.typeEcran === 'CLASSEMENT'
+    && (direct?.classement == null || direct.classement.position < ecranCourant.position)
+  const cleEcran = classementManquant ? `${ecranCourant.idQuestion}-${ecranCourant.rang}` : null
+  useEffect(() => {
+    if (cleEcran === null) return
+    const controleur = new AbortController()
+    consulterClassement(idSession, controleur.signal)
+      .then((classement) => dispatch({ type: 'CLASSEMENT_RECU', classement }))
+      .catch(() => undefined)
+    return () => controleur.abort()
+  }, [cleEcran, idSession])
 
   // Filet de sécurité : question toujours ouverte après son échéance (message de clôture perdu).
   const fin = direct?.fin ?? null

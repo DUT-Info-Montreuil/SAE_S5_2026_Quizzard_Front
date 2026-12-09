@@ -57,8 +57,27 @@ En place (dossier UC12, partie 4.9) : dernier rang gardé, rang absent avant la 
 En place (plan [docs/plans/UC7-lancer-quiz-seance.md](docs/plans/UC7-lancer-quiz-seance.md)). Reste :
 
 - Faire valider les libellés provisoires de E5 et du lancement (U1, U2) et la mise en page de E5 (aucune maquette).
-- Écrans intermédiaires (UC14, `…/ecran`), classement projeté E6 (UC11), image de la question (UC4), autorisation
-  « identité non vérifiée » après coup (UC15).
+- Classement projeté E6 (UC11), image de la question (UC4), autorisation « identité non vérifiée » après coup (UC15).
+
+## UC14 « Paramétrer le déroulé d'un quiz » (E3 éléments 14 à 17, E5)
+
+En place côté front, d'après le contrat du dossier UC14 (route `/api/quiz/{idQuiz}/deroule` pas encore livrée par le
+back). Reste :
+
+- Vérifier le front contre le back une fois la PR back UC14 fusionnée (forme de `champs` des 422, texte de
+  `DEROULE_INCOHERENT`) ; `/ecran` et `/classement` suivent déjà son `docs/API.md`.
+- Régler `nbLignes` du classement et `afficherPourcentages` de la répartition (envoyés avec leurs défauts : 5, vrai).
+- Délai proposé au passage en automatique (10 s) et libellés « provisoire » à valider.
+- `modeModifie` (mode noté changé) : lu mais non affiché.
+
+## UC5 « Définir la durée d'un quiz » (E3)
+
+Durée par défaut du quiz en place sur la route réelle, d'après le contrat du dossier UC5 (route `/api/quiz/{idQuiz}/duree`
+pas encore livrée par le back). Reste :
+
+- Vérifier le front contre le back une fois la route livrée (forme de `modifiable`, `champs` du 422).
+- Durée par question (`dureeSec`) : attend l'éditeur de questions (UC4).
+- Faire valider le libellé provisoire « Durée par défaut » et la saisie en secondes.
 
 ## UC4 « Choisir le type de question » (E3 éléments 4 à 7, 10, 13 et 18)
 

@@ -18,6 +18,8 @@ export interface PageInseree {
   idQuestion?: number
   /** Quiz de la page, quand le back le donne (pages de quiz) : proposé au lancement de la présentation (UC7). */
   idQuiz?: number
+  /** Question de la page, quand le back la donne (pages de quiz) : écrans intermédiaires de la page (UC14). */
+  idQuestion?: number
 }
 
 /** Emplacement d'insertion envoyé au back. */
