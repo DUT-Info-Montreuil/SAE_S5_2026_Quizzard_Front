@@ -21,7 +21,7 @@ function quizDeLaSelection(etat: EtatEditeur): number | null {
  * Éditeur E3 branché sur le back ; un 401 (état CONNEXION) mène à l'écran de connexion avec le retour (D5).
  * Élément 11 (UC7) : branché ici, la feature `cours` ne connaît pas la feature `seance`. Lancement ou reprise → E5.
  * Éléments 4, 5, 6, 7, 10, 13 et 18 (UC4) : le contenu des questions, de la feature `quiz`, est branché de la même façon
- * (`useQuestionsEditeur`). Barème, durée et déroulé (UC5, UC13, UC14) : pas encore.
+ * (`useQuestionsEditeur`), avec le barème et la durée des questions (éléments 8 et 12, UC13). Déroulé : UC14, pas encore.
  */
 export function EcranEditeurCours({ idCours, options, contenus }: {
   idCours: number
@@ -55,6 +55,7 @@ export function EcranEditeurCours({ idCours, options, contenus }: {
       actionsEntete={lancement ? <>{questions.enregistrer}{lancement}</> : undefined}
       apercuQuiz={questions.apercuQuiz}
       panneau={questions.panneau}
+      detailsPages={questions.detailsPages}
     />
   )
 }

@@ -1,7 +1,8 @@
 // Assemblage de E3 pour l'UC4 « Choisir le type de question » (plan UC4, B5) : relie l'éditeur de la feature `cours` et le
 // contenu des questions de la feature `quiz`, qui ne s'importent pas l'une l'autre (CLAUDE.md, règle 1). Rend à
 // `EcranEditeurCours` les éléments à placer dans E3 : aperçu de la question (4 et 18), panneau (5, 6, 7 et 13), bouton
-// « Enregistrer » (10) et l'état « quiz prêt » du bouton « Lancer » (11).
+// « Enregistrer » (10), l'état « quiz prêt » du bouton « Lancer » (11) et, pour l'UC13, le barème et la durée de chaque
+// question (éléments 12 et 8, aperçu, détail « QCM · 30 s » de la bande des pages).
 
 import type { ReactNode } from 'react'
 import type { EditeurCoursConnecte } from '../features/cours/application/useEditeurCours.ts'
@@ -11,6 +12,7 @@ import { useContenusQuestions } from '../features/quiz/application/useContenusQu
 import type { ApiContenus, UrlsObjet } from '../features/quiz/application/useContenusQuestions.ts'
 import { ApercuContenu } from '../features/quiz/presentation/ApercuContenu.tsx'
 import { BoutonEnregistrer } from '../features/quiz/presentation/BoutonEnregistrer.tsx'
+import { LIBELLES_QUIZ } from '../features/quiz/presentation/libellesQuiz.ts'
 import { PanneauContenu } from '../features/quiz/presentation/PanneauContenu.tsx'
 
 /** Options du contenu des questions ; injectables pour les tests et la démo. */
@@ -26,8 +28,10 @@ export interface QuestionsEditeur {
   enregistrer: ReactNode
   /** Éléments 4 et 18 pour la page de quiz sélectionnée ; `undefined` : l'encadré de l'UC3 reste. */
   apercuQuiz: ReactNode
-  /** Éléments 5, 6, 7 et 13 pour la page de quiz sélectionnée ; `undefined` : l'emplacement de l'UC3 reste. */
+  /** Éléments 5, 6, 7, 8, 12 et 13 pour la page de quiz sélectionnée ; `undefined` : l'emplacement de l'UC3 reste. */
   panneau: ReactNode
+  /** « QCM · 30 s » de chaque page de quiz dont la question est lue (bande des pages) ; `undefined` hors de l'état PRET. */
+  detailsPages: ReadonlyMap<number, string> | undefined
 }
 
 type PageQuestion = PageInseree & { idQuestion: number }
@@ -69,7 +73,9 @@ export function useQuestionsEditeur(
     onQuestionRemplacee: editeur.onRecharger,
   })
 
-  if (etat.nom !== 'PRET') return { quizPret: true, enregistrer: null, apercuQuiz: undefined, panneau: undefined }
+  if (etat.nom !== 'PRET') {
+    return { quizPret: true, enregistrer: null, apercuQuiz: undefined, panneau: undefined, detailsPages: undefined }
+  }
 
   // Quiz que « Lancer » lance : celui de la page sélectionnée, sinon l'unique quiz du cours. Une question connue
   // incomplète désactive le bouton ; une question pas encore lue ne bloque pas (le 422 du back fait foi, UC7).
@@ -77,23 +83,32 @@ export function useQuestionsEditeur(
   const quizPret = idQuizALancer === null
     || questions.quizPret(pagesQuestions.filter((p) => p.idQuiz === idQuizALancer).map((p) => p.idQuestion))
 
+  // Détail de la bande des pages : type et durée de la saisie en cours, pour les questions lues (UC13, D7).
+  const detailsPages = new Map<number, string>()
+  for (const page of pagesQuestions) {
+    const v = questions.vue(page.idQuestion)
+    if (v.statut === 'PRET') detailsPages.set(page.idPage, LIBELLES_QUIZ.detailPage(v.courant.type, v.dureeAffichee))
+  }
+
   const vue = idAffichee === null ? null : questions.vue(idAffichee)
   const enregistrer = (
     <BoutonEnregistrer
       modifie={vue?.statut === 'PRET' && vue.modifie}
       enCours={vue?.statut === 'PRET' && vue.envoi}
+      bloque={!(vue?.statut === 'PRET' && vue.peutEnregistrer)}
       alerterAvantDepart={questions.brouillonModifie}
       onEnregistrer={() => idAffichee !== null && questions.enregistrer(idAffichee)}
     />
   )
   if (pageAffichee === null || idAffichee === null || vue === null) {
-    return { quizPret, enregistrer, apercuQuiz: undefined, panneau: undefined }
+    return { quizPret, enregistrer, apercuQuiz: undefined, panneau: undefined, detailsPages }
   }
 
   const memeQuiz = pagesQuestions.filter((p) => p.idQuiz === pageAffichee.idQuiz)
   return {
     quizPret,
     enregistrer,
+    detailsPages,
     apercuQuiz: (
       <ApercuContenu
         vue={vue}
@@ -113,7 +128,7 @@ export function useQuestionsEditeur(
           onTesterMotif={questions.testerMotif}
           onRecharger={editeur.onRecharger}
         />
-        <p className="hors-perimetre">Éléments 8, 12 et 14 à 17 : hors périmètre UC4</p>
+        <p className="hors-perimetre">Éléments 14 à 17 : hors périmètre UC13</p>
       </div>
     ),
   }

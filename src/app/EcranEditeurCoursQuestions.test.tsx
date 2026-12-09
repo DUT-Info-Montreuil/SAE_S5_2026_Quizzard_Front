@@ -259,3 +259,110 @@ describe('E3 branché sur les questions (UC4)', () => {
     expect(screen.queryByText('Éléments 8, 12 et 14 à 17 : hors périmètre UC4')).toBeNull()
   })
 })
+
+describe('E3 branché sur le barème et la durée (UC13)', () => {
+  const ouvrirPage = async (indice = 0) => {
+    await screen.findByRole('button', { name: 'Lancer la présentation' })
+    await userEvent.click(pagesQuiz()[indice])
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Énoncé' })).not.toHaveValue(''))
+  }
+
+  it('barème et durée de la question dans le panneau ; la phrase de l\'aperçu vient du serveur', async () => {
+    monter()
+    await ouvrirPage()
+    expect(screen.getByRole('textbox', { name: 'Points maximum' })).toHaveValue(new Intl.NumberFormat('fr-FR').format(1000))
+    expect(screen.getByRole('switch', { name: 'Décroissance, moitié des points à la limite' })).toBeChecked()
+    expect(screen.getByRole('switch', { name: 'Points partiels' })).not.toBeChecked()
+    expect(screen.getByRole('textbox', { name: 'Durée maximale' })).toHaveValue('30')
+    expect(screen.getByText(/^Réponse juste : de 1.000 à 500 points, 30 s$/)).toBeVisible()
+    // La durée du quiz sert aux questions sans durée propre.
+    await userEvent.click(pagesQuiz()[2])
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Énoncé' })).toHaveValue('Quelle couche ?'))
+    expect(screen.getByRole('textbox', { name: 'Durée maximale' })).toHaveValue('')
+    expect(screen.getByRole('textbox', { name: 'Durée maximale' })).toHaveAttribute('placeholder', 'Durée du quiz (20 s)')
+  })
+
+  it('bande des pages : type et durée de chaque question lue', async () => {
+    monter()
+    await screen.findByRole('button', { name: 'Lancer la présentation' })
+    expect(await screen.findByText('QCM · 30 s')).toBeVisible()
+    expect(screen.getAllByText('QCM · 20 s')).toHaveLength(2)
+  })
+
+  it('barème seul modifié : « Enregistrer » envoie le barème, pas le contenu ; la phrase suit la réponse du serveur', async () => {
+    const { api } = monter()
+    await ouvrirPage()
+    const points = screen.getByRole('textbox', { name: 'Points maximum' })
+    await userEvent.clear(points)
+    await userEvent.type(points, '800')
+    await userEvent.click(screen.getByRole('switch', { name: 'Décroissance, moitié des points à la limite' }))
+    // Modifié : la phrase du serveur serait périmée, elle disparaît.
+    expect(screen.queryByText(/Réponse juste/)).toBeNull()
+    await userEvent.click(screen.getByRole('radio', { name: '45 s' }))
+    expect(screen.getByRole('textbox', { name: 'Durée maximale' })).toHaveValue('45')
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() => expect(api.enregistrerBareme).toHaveBeenCalledTimes(1))
+    expect(api.enregistrerBareme.mock.calls[0].slice(0, 2)).toEqual([20, {
+      pointsMax: 800, decroissanceTemps: false, pointsPartiels: false, dureeSec: 45,
+    }])
+    expect(api.enregistrerContenu).not.toHaveBeenCalled()
+    expect(await screen.findByText('Réponse juste : 800 points, 45 s')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled()
+  })
+
+  it('barème hors bornes : message du dossier sous le champ, « Enregistrer » désactivé', async () => {
+    const { api } = monter()
+    await ouvrirPage()
+    const points = screen.getByRole('textbox', { name: 'Points maximum' })
+    await userEvent.clear(points)
+    await userEvent.type(points, '3000')
+    expect(screen.getByText('Les points maximum vont de 0 à 2 000.')).toBeVisible()
+    expect(points).toHaveAccessibleDescription('Les points maximum vont de 0 à 2 000.')
+    const duree = screen.getByRole('textbox', { name: 'Durée maximale' })
+    await userEvent.clear(duree)
+    await userEvent.type(duree, '5')
+    expect(screen.getByText('La durée va de 10 s à 10 min.')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled()
+    expect(api.enregistrerBareme).not.toHaveBeenCalled()
+  })
+
+  it('refus du serveur : message du dossier dans le panneau et sous le champ', async () => {
+    const api = fausseApiContenus({
+      enregistrerBareme: vi.fn(async () => {
+        throw new ErreurHttp(422, { error: 'x', request_id: 'req-4', code: 'DUREE_INVALIDE', champs: { dureeSec: 'x' } })
+      }),
+    })
+    monter(fausseApiEditeur(), api)
+    await ouvrirPage()
+    await userEvent.click(screen.getByRole('radio', { name: '45 s' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    const alerte = await screen.findByRole('alert')
+    expect(alerte).toHaveTextContent('La durée va de 10 s à 10 min.')
+    expect(alerte).toHaveTextContent('Référence req-4')
+    expect(screen.getByRole('textbox', { name: 'Durée maximale' })).toHaveAccessibleDescription('La durée va de 10 s à 10 min.')
+    expect(screen.getByRole('textbox', { name: 'Durée maximale' })).toHaveValue('45')
+  })
+
+  it('quiz en séance : barème figé avec le message du dossier', async () => {
+    const api = fausseApiContenus({ lireBareme: vi.fn(async (id: number) => bareme(id, { modifiable: false })) })
+    monter(fausseApiEditeur(), api)
+    await ouvrirPage()
+    expect(screen.getByText('Ce quiz est en cours de séance : réessayez après sa clôture.')).toBeVisible()
+    expect(screen.getByRole('textbox', { name: 'Points maximum' })).toHaveAttribute('readonly')
+    expect(screen.getByRole('switch', { name: 'Points partiels' })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: '45 s' })).toBeDisabled()
+  })
+
+  it('réponse libre : points partiels désactivés avec leur explication', async () => {
+    monter()
+    await ouvrirPage()
+    await userEvent.click(screen.getByRole('switch', { name: 'Points partiels' }))
+    expect(screen.getByRole('switch', { name: 'Points partiels' })).toBeChecked()
+    await userEvent.click(screen.getByRole('radio', { name: 'Réponse libre' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Changer de type' }))
+    const partiels = screen.getByRole('switch', { name: 'Points partiels' })
+    expect(partiels).toBeDisabled()
+    expect(partiels).not.toBeChecked()
+    expect(partiels).toHaveAccessibleDescription('Sans objet pour une réponse libre : tout ou rien.')
+  })
+})
