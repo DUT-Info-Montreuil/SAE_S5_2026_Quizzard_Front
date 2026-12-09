@@ -404,6 +404,8 @@ un état vide (« Aucun cours pour l'instant », etc.).
 ### Erreurs et messages
 
 - Les messages d'erreur du back (`error`) sont déjà en français et sans donnée personnelle : les afficher tels quels.
+- Une seule apostrophe dans les textes : la droite (`'`), jamais la courbe (`’`), même quand le dossier de conception
+  en met une (QUIZZARD-65). La règle ESLint `no-restricted-syntax` de `eslint.config.js` refuse `’` dans le code.
 - Pour un `422`, afficher chaque message de `champs` sous le champ concerné.
 - Notification ponctuelle (succès d'une action, refus d'une action, envoi en cours) : pop-in `PopIn` dans
   `ZonePopIns` (`shared/ui`), en haut à droite, hors du flux, pour ne pas décaler l'en-tête (QUIZZARD-64). Elle

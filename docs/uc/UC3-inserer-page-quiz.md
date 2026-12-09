@@ -221,7 +221,7 @@ Le repère de texte est extrait par le navigateur avec PDF.js : les 300 derniers
 300 premiers de la page 1 si numeroPage vaut 0), espaces normalisés ; il est absent si la page n'a pas de texte (page
 scannée). Il sert à recalculer l'emplacement quand une nouvelle version du PDF est importée (UC6).
 
-**Valeurs par défaut.** À l’insertion, le nouveau quiz et la nouvelle question reçoivent les valeurs suivantes.
+**Valeurs par défaut.** À l'insertion, le nouveau quiz et la nouvelle question reçoivent les valeurs suivantes.
 
 Nouveau quiz : titre « Quiz n » (n = nombre de quiz du cours + 1), non noté, durée par défaut 20 s (valeur proposée,
 dans les bornes de l'élément 8 de E3), passage manuel à la question suivante, affichage du cours PROJETE_SEUL.
