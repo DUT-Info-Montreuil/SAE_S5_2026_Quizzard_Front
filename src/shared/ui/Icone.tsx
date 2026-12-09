@@ -4,7 +4,7 @@
  */
 export type NomIcone =
   | 'liste' | 'lien' | 'texte' | 'eclair' | 'cadenas' | 'image' | 'horloge' | 'document' | 'lecture'
-  | 'poignee' | 'coche' | 'trophee' | 'plus' | 'croix' | 'personnes' | 'ouvrir'
+  | 'poignee' | 'coche' | 'trophee' | 'plus' | 'croix' | 'personnes' | 'ouvrir' | 'crayon' | 'telecharger' | 'drapeau'
 
 const TRACES: Record<NomIcone, string[]> = {
   liste: ['M9 6h11', 'M9 12h11', 'M9 18h11', 'M4.5 6h.01', 'M4.5 12h.01', 'M4.5 18h.01'],
@@ -28,6 +28,10 @@ const TRACES: Record<NomIcone, string[]> = {
     'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M3 20a6 6 0 0 1 12 0', 'M16 5a3 3 0 0 1 0 6', 'M18 14a5 5 0 0 1 3 6',
   ],
   ouvrir: ['M6 5l8 7-8 7z', 'M18 5v14'],
+  // E10 « Résultats » (UC17) : boutons des éléments 4 et 5, et participant à identité non vérifiée.
+  crayon: ['M4 20h4L19 9l-4-4L4 16z', 'M13 7l4 4'],
+  telecharger: ['M12 4v11', 'M7 11l5 5 5-5', 'M5 20h14'],
+  drapeau: ['M6 21V4', 'M6 5h11l-2 4 2 4H6'],
 }
 
 export function Icone({ nom, taille = 16, className }: { nom: NomIcone, taille?: number, className?: string }) {
