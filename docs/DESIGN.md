@@ -347,6 +347,10 @@ un état vide (« Aucun cours pour l'instant », etc.).
 
 - Les messages d'erreur du back (`error`) sont déjà en français et sans donnée personnelle : les afficher tels quels.
 - Pour un `422`, afficher chaque message de `champs` sous le champ concerné.
+- Notification ponctuelle (succès d'une action, refus d'une action, envoi en cours) : pop-in `PopIn` dans
+  `ZonePopIns` (`shared/ui`), en haut à droite, hors du flux, pour ne pas décaler l'en-tête (QUIZZARD-64). Elle
+  disparaît seule après 6 s, sauf si elle porte une action (« Recharger ») ou signale un envoi en cours (retirée à la fin de l'envoi) ; bouton
+  « Fermer la notification ». Les erreurs qui empêchent l'écran de s'afficher restent dans la page.
 - Pas de donnée personnelle dans `console.log` ; pas de `console.log` oublié dans le code fusionné.
 
 ### Tests
