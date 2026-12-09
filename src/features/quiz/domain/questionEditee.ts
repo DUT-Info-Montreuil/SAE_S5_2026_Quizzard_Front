@@ -42,14 +42,26 @@ export interface EcranIntermediaireEdite {
   actif: boolean
   /** Délai après la clôture, en secondes (0 : à la clôture). */
   delaiSec: number
+  /** Paramètres de l'écran (UC14) : `nbLignes` pour CLASSEMENT, `afficherPourcentages` pour REPARTITION. */
+  parametres?: ParametresEcran
 }
 
-/** Déroulé du quiz (éléments 14 à 17). */
+export interface ParametresEcran {
+  nbLignes?: number
+  afficherPourcentages?: boolean
+}
+
+/**
+ * Déroulé du quiz (éléments 14 à 17) vu depuis une question : réglages du quiz et écrans de cette question.
+ * L'ordre de `ecrans` est l'ordre d'affichage (rang 1, 2, 3 des écrans actifs).
+ */
 export interface DerouleQuiz {
   note: boolean
   /** Élément 17, mode d'affichage du cours en séance (à valider avec le client). */
   coursSurTelephones: boolean
   passage: 'MANUEL' | 'AUTO'
+  /** Délai de passage automatique après la clôture (3 à 60 s, UC14) ; ignoré en manuel. */
+  delaiPassageAutoSec: number
   ecrans: EcranIntermediaireEdite[]
 }
 
@@ -65,10 +77,13 @@ export const DEROULE_PAR_DEFAUT: DerouleQuiz = {
   note: false,
   coursSurTelephones: false,
   passage: 'MANUEL',
+  // TODO(UC14): délai proposé à l'activation du passage automatique, non fixé par la spec (provisoire).
+  delaiPassageAutoSec: 10,
+  // Défauts UC14 : bonne réponse à 0 s, répartition à +3 s (pourcentages affichés), classement de 5 lignes.
   ecrans: [
     { type: 'BONNE_REPONSE', actif: true, delaiSec: 0 },
-    { type: 'REPARTITION', actif: true, delaiSec: 3 },
-    { type: 'CLASSEMENT', actif: false, delaiSec: 0 },
+    { type: 'REPARTITION', actif: true, delaiSec: 3, parametres: { afficherPourcentages: true } },
+    { type: 'CLASSEMENT', actif: false, delaiSec: 0, parametres: { nbLignes: 5 } },
   ],
 }
 
@@ -173,9 +188,31 @@ export function reduireQuestion(q: QuestionEditee, action: ActionQuestion): Ques
   }
 }
 
-/** Active ou désactive un écran intermédiaire (élément 16). */
+/** Écart proposé entre deux écrans, et délai maximal d'un écran après la clôture (UC14). */
+export const ECART_ECRANS_SEC = 3
+export const DELAI_ECRAN_MAX_SEC = 30
+
+/**
+ * Active ou désactive un écran intermédiaire (élément 16). Un écran activé passe après les écrans actifs, avec un
+ * délai de 3 s de plus que le dernier (30 s au plus), pour garder des délais croissants avec le rang (UC14).
+ */
 export function basculerEcran(deroule: DerouleQuiz, type: TypeEcranIntermediaire): DerouleQuiz {
-  return { ...deroule, ecrans: deroule.ecrans.map((e) => e.type === type ? { ...e, actif: !e.actif } : e) }
+  const ecran = deroule.ecrans.find((e) => e.type === type)
+  if (!ecran) return deroule
+  if (ecran.actif) {
+    return { ...deroule, ecrans: deroule.ecrans.map((e) => e.type === type ? { ...e, actif: false } : e) }
+  }
+  const actifs = deroule.ecrans.filter((e) => e.actif)
+  const inactifs = deroule.ecrans.filter((e) => !e.actif && e.type !== type)
+  const dernier = actifs.at(-1)
+  const delaiSec = dernier === undefined ? 0 : Math.min(dernier.delaiSec + ECART_ECRANS_SEC, DELAI_ECRAN_MAX_SEC)
+  return { ...deroule, ecrans: [...actifs, { ...ecran, actif: true, delaiSec }, ...inactifs] }
+}
+
+/** Change le délai d'un écran (élément 16) ; une valeur non entière est ignorée. */
+export function changerDelaiEcran(deroule: DerouleQuiz, type: TypeEcranIntermediaire, delaiSec: number): DerouleQuiz {
+  if (!Number.isInteger(delaiSec)) return deroule
+  return { ...deroule, ecrans: deroule.ecrans.map((e) => e.type === type ? { ...e, delaiSec } : e) }
 }
 
 /** Types d'image acceptés et taille maximale (élément 18, maquette : « PNG, JPEG ou WebP · 2 Mo maximum »). */
