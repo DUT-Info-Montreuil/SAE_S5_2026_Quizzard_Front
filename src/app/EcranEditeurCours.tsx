@@ -7,9 +7,10 @@ import { useDeroule } from '../features/quiz/application/useDeroule.ts'
 import type { ApiDeroule, DerouleConnecte } from '../features/quiz/application/useDeroule.ts'
 import { avecDerouleDeQuestion, CHAMP_DELAI_PASSAGE, champEcrans, derouleDeQuestion } from '../features/quiz/domain/deroule.ts'
 import { BarreQuiz } from '../features/quiz/presentation/BarreQuiz.tsx'
-import { BoutonEnregistrer } from '../features/quiz/presentation/BoutonEnregistrer.tsx'
 import { PanneauDeroule } from '../features/quiz/presentation/PanneauDeroule.tsx'
 import { BoutonLancerPresentation } from '../features/seance/presentation/BoutonLancerPresentation.tsx'
+import { useQuestionsEditeur } from './useQuestionsEditeur.tsx'
+import type { OptionsContenusEditeur } from './useQuestionsEditeur.tsx'
 
 const routeEditeur = (idCours: number) => `/cours/${idCours}/editeur`
 const routeConnexion = (retour: string) => `/connexion?retour=${encodeURIComponent(retour)}`
@@ -30,13 +31,13 @@ function quizDeLaSelection(etat: EtatEditeur): number | null {
 // TODO(UC14): textes absents de la spec (provisoires).
 const LIBELLES_DEROULE = {
   chargement: 'Lecture du déroulé…',
-  horsPerimetre: 'Éléments 5 à 8, 12 et 18 : à venir (UC4).',
 }
 
 /**
  * Éléments 14 à 17 de E3 (UC14) pour la page de quiz sélectionnée : barre au-dessus de l'aperçu (mode, cours en
- * séance) et panneau (passage, écrans de la question de la page, « Enregistrer »). Branchés ici : la feature `cours`
- * ne connaît pas la feature `quiz`.
+ * séance) et carte « Après la question » (passage, écrans de la question de la page), placée sous le contenu et le
+ * barème de la question. « Enregistrer » (élément 10, en-tête) enregistre aussi le déroulé. Branchés ici : la feature
+ * `cours` ne connaît pas la feature `quiz`.
  */
 function zonesDeroule(d: DerouleConnecte, idQuestion: number | null, avant: number | null, apres: number | null, coursArchive: boolean) {
   const desactive = coursArchive || d.lectureSeule || d.enregistrement || d.statut !== 'PRET'
@@ -46,25 +47,19 @@ function zonesDeroule(d: DerouleConnecte, idQuestion: number | null, avant: numb
     <BarreQuiz avant={avant} apres={apres} deroule={vue} desactive={desactive} onChange={modifierVue} />
   )
   const panneau = (
-    <div className="panneau-question">
+    <>
       {d.statut === 'CHARGEMENT' && <p role="status">{LIBELLES_DEROULE.chargement}</p>}
       {d.statut === 'PRET' && (
-        <>
-          <PanneauDeroule
-            deroule={vue}
-            lectureSeule={desactive}
-            erreurPassage={d.champs[CHAMP_DELAI_PASSAGE]}
-            erreurEcrans={idQuestion === null ? undefined : d.champs[champEcrans(idQuestion)]}
-            onDeroule={modifierVue}
-          />
-          {!coursArchive && !d.lectureSeule && (
-            <BoutonEnregistrer modifie={d.modifie} enCours={d.enregistrement} onEnregistrer={d.enregistrer} />
-          )}
-        </>
+        <PanneauDeroule
+          deroule={vue}
+          lectureSeule={desactive}
+          erreurPassage={d.champs[CHAMP_DELAI_PASSAGE]}
+          erreurEcrans={idQuestion === null ? undefined : d.champs[champEcrans(idQuestion)]}
+          onDeroule={modifierVue}
+        />
       )}
       <p role={d.statut === 'ERREUR' || d.lectureSeule ? 'alert' : 'status'}>{d.message ?? ''}</p>
-      <p className="hors-perimetre">{LIBELLES_DEROULE.horsPerimetre}</p>
-    </div>
+    </>
   )
   return { barre: barre || undefined, panneau }
 }
@@ -72,10 +67,15 @@ function zonesDeroule(d: DerouleConnecte, idQuestion: number | null, avant: numb
 /**
  * Éditeur E3 branché sur le back ; un 401 (état CONNEXION) mène à l'écran de connexion avec le retour (D5).
  * Élément 11 (UC7) : branché ici, la feature `cours` ne connaît pas la feature `seance`. Lancement ou reprise → E5.
+ * Éléments 4, 5, 6, 7, 10, 13 et 18 (UC4) : le contenu des questions, de la feature `quiz`, est branché de la même façon
+ * (`useQuestionsEditeur`), avec le barème et la durée des questions (éléments 8 et 12, UC13) et le déroulé du quiz
+ * (éléments 14 à 17, UC14).
  */
-export function EcranEditeurCours({ idCours, options, apiDeroule }: {
+export function EcranEditeurCours({ idCours, options, contenus, apiDeroule }: {
   idCours: number
   options?: OptionsEditeurCours
+  /** API du contenu des questions : injectables pour les tests et la démo. */
+  contenus?: OptionsContenusEditeur
   /** Faux back du déroulé (tests) ; le vrai par défaut. */
   apiDeroule?: ApiDeroule
 }) {
@@ -84,22 +84,7 @@ export function EcranEditeurCours({ idCours, options, apiDeroule }: {
   const deroule = useDeroule(pageQuiz?.idQuiz ?? null, apiDeroule)
   const navigate = useNavigate()
   const retour = routeEditeur(idCours)
-
-  if (editeur.etat.nom === 'CONNEXION') return <Navigate to={routeConnexion(retour)} replace />
-
   const { etat } = editeur
-  // Cours archivé (lecture seule) : le back refuse le lancement (404), le bouton n'est pas proposé.
-  const lancement = etat.nom === 'PRET' && (
-    <BoutonLancerPresentation
-      quiz={etat.quiz}
-      idQuizPropose={quizDeLaSelection(etat)}
-      // TODO(UC7): l'éditeur ne connaît pas encore les questions (UC4) : impossible de savoir si une question est
-      // incomplète (plan UC7, question Q2). En attendant, le bouton reste actif et le 422 QUIZ_INCOMPLET fait foi.
-      quizPret
-      onSeance={(idSession) => navigate(`/seances/${idSession}`, { state: { retour } })}
-      onNonConnecte={() => navigate(routeConnexion(retour))}
-    />
-  )
 
   // Emplacement de la page de quiz : entre la page du PDF qui la précède et la suivante (absentes au bord).
   const zones = pageQuiz === null || (etat.nom !== 'PRET' && etat.nom !== 'LECTURE_SEULE')
@@ -111,13 +96,37 @@ export function EcranEditeurCours({ idCours, options, apiDeroule }: {
       pageQuiz.numeroPage < etat.nbPages ? pageQuiz.numeroPage + 1 : null,
       etat.nom === 'LECTURE_SEULE',
     )
+  const derouleModifiable = zones !== null && deroule.statut === 'PRET' && !deroule.lectureSeule
+  const questions = useQuestionsEditeur(editeur, () => navigate(routeConnexion(retour)), contenus, zones && {
+    panneau: zones.panneau,
+    modifie: derouleModifiable && deroule.modifie,
+    enCours: deroule.enregistrement,
+    enregistrer: deroule.enregistrer,
+  })
+
+  if (etat.nom === 'CONNEXION') return <Navigate to={routeConnexion(retour)} replace />
+
+  // Cours archivé (lecture seule) : le back refuse le lancement (404), le bouton n'est pas proposé.
+  const lancement = etat.nom === 'PRET' && (
+    <BoutonLancerPresentation
+      quiz={etat.quiz}
+      idQuizPropose={quizDeLaSelection(etat)}
+      // Une question connue incomplète désactive le bouton ; sinon le 422 QUIZ_INCOMPLET du back fait foi (plan UC7, Q2).
+      quizPret={questions.quizPret}
+      onSeance={(idSession) => navigate(`/seances/${idSession}`, { state: { retour } })}
+      onNonConnecte={() => navigate(routeConnexion(retour))}
+    />
+  )
 
   return (
     <EditeurCours
       {...editeur}
-      actionsEntete={lancement || undefined}
+      actionsEntete={lancement ? <>{questions.enregistrer}{lancement}</> : undefined}
       barreQuiz={zones?.barre}
-      panneau={zones?.panneau}
+      apercuQuiz={questions.apercuQuiz}
+      // Cours archivé : le contenu des questions n'est pas lu (état PRET seulement), le déroulé reste consultable.
+      panneau={questions.panneau ?? (zones && <div className="panneau-question">{zones.panneau}</div>)}
+      detailsPages={questions.detailsPages}
     />
   )
 }

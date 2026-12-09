@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Icone } from '../../../shared/ui/Icone.tsx'
 import { LogoIut } from '../../../shared/ui/LogoIut.tsx'
+import { PopIn, ZonePopIns } from '../../../shared/ui/PopIn.tsx'
 import { useMesCours } from '../application/useMesCours.ts'
 import type { CoursListe } from '../domain/cours.ts'
 import { FormulaireImport } from './FormulaireImport.tsx'
@@ -49,14 +50,16 @@ export function EcranMesCours({ compte, onNonConnecte }: EcranMesCoursProps) {
           )}
         </div>
 
-        <div role="status">
+        <ZonePopIns>
           {importe !== null && (
-            <p className="succes">
-              ✓ Cours « {importe.titre} » importé en version {importe.numeroVersion} ({importe.nbPages}{' '}
-              {importe.nbPages > 1 ? 'pages' : 'page'}).
-            </p>
+            <PopIn ton="succes" onFermer={() => setImporte(null)}>
+              <p>
+                ✓ Cours « {importe.titre} » importé en version {importe.numeroVersion} ({importe.nbPages}{' '}
+                {importe.nbPages > 1 ? 'pages' : 'page'}).
+              </p>
+            </PopIn>
           )}
-        </div>
+        </ZonePopIns>
 
         <FormulaireImport
           key={cleImport}

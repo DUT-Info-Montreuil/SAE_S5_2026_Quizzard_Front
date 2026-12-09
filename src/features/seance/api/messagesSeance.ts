@@ -5,7 +5,7 @@
 
 import { estEnDeveloppement } from '../../../shared/config/config.ts'
 import type { ActionReponse } from '../domain/machineReponse.ts'
-import type { ElementARelier, Proposition, Question, ResultatQuestion } from '../domain/question.ts'
+import type { ElementARelier, Proposition, Question, RangConnu, ResultatQuestion } from '../domain/question.ts'
 import type { CanalSeance } from './destinationsSeance.ts'
 
 type Objet = Record<string, unknown>
@@ -73,14 +73,15 @@ function lireQuestion(valeur: unknown): Question | null {
 
 function lireResultat(valeur: unknown): ResultatQuestion | null {
   if (!estObjet(valeur)) return null
-  const { points, scoreTotal, rang, nombreParticipants, evolution, bonneReponse } = valeur
+  const { position, points, scoreTotal, rang, nombreParticipants, evolution, bonneReponse } = valeur
   if (
     !estNombre(points) || !estNombre(scoreTotal) || !estNombre(rang) || !estNombre(nombreParticipants) ||
-    !estNombre(evolution)
+    !estNombre(evolution) || (position !== undefined && !estNombre(position))
   ) {
     return null
   }
   const resultat: ResultatQuestion = { points, scoreTotal, rang, nombreParticipants, evolution }
+  if (position !== undefined) resultat.position = position
   if (bonneReponse === undefined) return resultat
   const libelles = estListe(bonneReponse, (l) => (typeof l === 'string' ? l : null))
   return libelles === null ? null : { ...resultat, bonneReponse: libelles }
@@ -154,4 +155,21 @@ export function convertirResynchronisation(donnees: unknown): Resynchronisation 
   }
   const question = lireQuestion(donnees.question)
   return question === null ? null : { question, dejaRepondu: dejaRepondu === true }
+}
+
+/**
+ * Lit le corps de `GET /api/public/sessions/{codeAcces}/classement/moi` (dossier UC12, MonRangResponse :
+ * position, rang ou `null` avant la première clôture, nombreParticipants, evolution, points, scoreTotal) ;
+ * `null` s'il est mal formé.
+ */
+export function convertirMonRang(donnees: unknown): RangConnu | null {
+  if (!estObjet(donnees)) return null
+  const { position, rang, nombreParticipants, evolution, points, scoreTotal } = donnees
+  if (
+    !estNombre(position) || (rang !== null && !estNombre(rang)) || !estNombre(nombreParticipants) ||
+    !estNombre(evolution) || !estNombre(points) || !estNombre(scoreTotal)
+  ) {
+    return null
+  }
+  return { position, rang, nombreParticipants, evolution, points, scoreTotal }
 }

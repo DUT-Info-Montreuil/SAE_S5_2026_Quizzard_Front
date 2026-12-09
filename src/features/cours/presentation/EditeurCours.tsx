@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Emplacement } from '../domain/cours.ts'
+import type { ErreurEditeur } from '../domain/erreursEditeur.ts'
 import { ERREURS_INSERTION } from '../domain/erreursEditeur.ts'
 import { emplacementsActifs, insertionPossible } from '../domain/machineEditeur.ts'
 import type { EtatEditeur, Selection } from '../domain/machineEditeur.ts'
+import { DUREE_POP_IN_MS, PopIn, ZonePopIns } from '../../../shared/ui/PopIn.tsx'
 import { ApercuPage } from './ApercuPage.tsx'
 import { BandeauErreur } from './BandeauErreur.tsx'
 import { DialogueChoixQuiz } from './DialogueChoixQuiz.tsx'
@@ -52,6 +54,8 @@ export function EditeurCours(props: Props) {
   // termine (annulée, réussie ou refusée), une fois les boutons réactivés ; pendant l'envoi il est désactivé et ne
   // peut pas le recevoir. Disparu (page retirée) : le focus n'est pas déplacé.
   const [boutonOuvrant, setBoutonOuvrant] = useState<HTMLElement | null>(null)
+  // Erreur fermée (× ou délai) : masquée jusqu'à la suivante, qui est un nouvel objet.
+  const [erreurFermee, setErreurFermee] = useState<ErreurEditeur | null>(null)
   const nomInsertion = etat.nom === 'PRET' ? etat.insertion.nom : null
   useEffect(() => {
     if (nomInsertion === 'AUCUNE' && boutonOuvrant?.isConnected) boutonOuvrant.focus()
@@ -71,6 +75,7 @@ export function EditeurCours(props: Props) {
 
   const pret = etat.nom === 'PRET' ? etat : null
   const envoi = pret?.insertion.nom === 'ENVOI'
+  const erreurAffichee = pret?.erreur && pret.erreur !== erreurFermee ? pret.erreur : null
   const deplacementEnCours = pret?.insertion.nom === 'CHOIX_DEPLACEMENT'
 
   return (
@@ -80,8 +85,21 @@ export function EditeurCours(props: Props) {
         // TODO(UC3): texte du mode lecture seule absent de la spec. Valeur provisoire : message de COURS_ARCHIVE.
         <p className="bandeau-lecture-seule">{ERREURS_INSERTION.COURS_ARCHIVE.message}</p>
       )}
-      {pret?.erreur && <BandeauErreur erreur={pret.erreur} onRecharger={props.onRecharger} />}
-      <p className="statut-insertion" role="status">{envoi ? LIBELLES.insertionEnCours : ''}</p>
+      <ZonePopIns>
+        {erreurAffichee && (
+          <PopIn
+            ton="erreur"
+            dureeMs={erreurAffichee.action === 'RECHARGER' ? null : DUREE_POP_IN_MS}
+            onFermer={() => setErreurFermee(erreurAffichee)}
+          >
+            <p>{erreurAffichee.message}</p>
+            {erreurAffichee.action === 'RECHARGER' && (
+              <button type="button" className="bouton-secondaire" onClick={props.onRecharger}>{LIBELLES.recharger}</button>
+            )}
+          </PopIn>
+        )}
+        {envoi && <PopIn ton="info" dureeMs={null}><p>{LIBELLES.insertionEnCours}</p></PopIn>}
+      </ZonePopIns>
       <main className="editeur-cours-corps">
         <div className="editeur-cours-centre">
           {props.barreQuiz}

@@ -26,6 +26,10 @@ function preparerDemo() {
       return { resultat: 'ACCEPTEE', ecartMs: 0 }
     },
     // Écart 0 : décompte calé sur l'échéance du scénario. La question n'est rendue que tant qu'elle est ouverte.
+    // Rang de démo (UC12) : rien n'est encore clos à l'arrivée.
+    async lireMonRang() {
+      return { position: 0, rang: null, nombreParticipants: 24, evolution: 0, points: 0, scoreTotal: 0 }
+    },
     async lireEtat() {
       const ouverte = question !== null && Date.now() < question.echeance
       const etat = convertirResynchronisation({ question: ouverte ? question : null, dejaRepondu: repondu })

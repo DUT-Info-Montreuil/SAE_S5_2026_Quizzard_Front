@@ -14,10 +14,10 @@ export interface PageInseree {
   type: TypePage
   /** Titre du quiz de la page ; `null` pour une page de classement. */
   titreQuiz: string | null
+  /** Question de la page de quiz, quand le back la donne : son contenu s'édite dans E3 (UC4). */
+  idQuestion?: number
   /** Quiz de la page, quand le back le donne (pages de quiz) : proposé au lancement de la présentation (UC7). */
   idQuiz?: number
-  /** Question de la page, quand le back la donne (pages de quiz) : écrans intermédiaires de la page (UC14). */
-  idQuestion?: number
 }
 
 /** Emplacement d'insertion envoyé au back. */

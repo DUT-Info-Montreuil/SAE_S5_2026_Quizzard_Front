@@ -1,0 +1,311 @@
+/* Écran E10 « Résultats de la séance » (UC17). Règles limitées à .ecran-resultats ; couleurs : variables de tokens.css
+   uniquement (docs/DESIGN.md). Écran d'ordinateur de l'enseignant : pas de contrainte de projection. */
+body:has(.ecran-resultats) { margin: 0; background: var(--couleur-fond); }
+
+.ecran-resultats {
+  --texte-doux: color-mix(in srgb, var(--couleur-texte) 70%, var(--couleur-carte));
+  --lavande: color-mix(in srgb, var(--couleur-structure) 30%, var(--couleur-carte));
+  --pastille: color-mix(in srgb, var(--couleur-structure) 12%, var(--couleur-carte));
+  --largeur-rang: 4.5rem;
+  --largeur-identite: 15rem;
+
+  box-sizing: border-box;
+  min-height: 100dvh;
+  color: var(--couleur-texte);
+  font-family: var(--police);
+  font-size: var(--taille-texte);
+
+  & *, & *::before, & *::after { box-sizing: border-box; }
+  & h1, & h2, & p, & dl, & dd { margin: 0; }
+
+  & .visuellement-cache {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  & :focus-visible { outline: 3px solid var(--couleur-structure); outline-offset: 2px; }
+
+  /* ---------- En-tête et filtres (élément 1) ---------- */
+  & .resultats-entete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espace);
+    padding: 10px var(--espace);
+    border-bottom: var(--bordure);
+    background: var(--couleur-carte);
+  }
+
+  & .resultats-retour { color: var(--couleur-structure); font-weight: 600; text-decoration: none; }
+  & .resultats-retour:hover { text-decoration: underline; }
+  & .resultats-titre-page { flex: 1 1 16rem; min-width: 12rem; font-size: 1.25rem; font-weight: 700; overflow-wrap: anywhere; }
+
+  & .resultats-etiquette {
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--couleur-alerte) 30%, var(--couleur-carte));
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  & .resultats-filtres { display: flex; flex-wrap: wrap; gap: var(--espace-petit); margin-left: auto; }
+
+  & .resultats-filtres select,
+  & .resultats-filtres input {
+    min-height: var(--hauteur-touche-min);
+    padding: 0 var(--espace-petit);
+    border: var(--bordure);
+    border-radius: var(--rayon);
+    background: var(--couleur-carte);
+    color: var(--couleur-texte);
+    font: inherit;
+  }
+
+  & .resultats-filtres input { width: 11rem; }
+  & .resultats-choix-seance { max-width: 24rem; font-weight: 600; }
+
+  /* ---------- Corps ---------- */
+  & .resultats-corps {
+    display: grid;
+    gap: var(--espace);
+    max-width: 1500px;
+    margin: 0 auto;
+    padding: 24px var(--espace) 48px;
+  }
+
+  & .resultats-corps > section { display: grid; gap: var(--espace); }
+
+  & .resultats-vide { padding: var(--espace); color: var(--texte-doux); font-weight: 600; }
+
+  & .resultats-erreur {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espace);
+    padding: 12px var(--espace);
+    border-left: var(--arete) solid var(--couleur-action);
+    border-radius: var(--rayon);
+    background: color-mix(in srgb, var(--couleur-action) 10%, var(--couleur-carte));
+    font-weight: 600;
+  }
+
+  & .resultats-erreur .resultats-reference { font-weight: 400; }
+
+  & .resultats-erreur button,
+  & .resultats-erreur a {
+    min-height: var(--hauteur-touche-min);
+    padding: 0 var(--espace);
+    border: var(--bordure);
+    border-radius: var(--rayon);
+    background: var(--couleur-carte);
+    color: var(--couleur-texte);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+  }
+
+  & .resultats-bandeau {
+    padding: 12px var(--espace);
+    border-left: var(--arete) solid var(--couleur-alerte);
+    border-radius: var(--rayon);
+    background: color-mix(in srgb, var(--couleur-alerte) 22%, var(--couleur-carte));
+    font-weight: 600;
+  }
+
+  /* ---------- Titre de la séance et éléments 4 et 5 ---------- */
+  & .resultats-titre-seance { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--espace); }
+  & .resultats-titre-seance h2 { font-size: 2rem; font-weight: 800; }
+  & .resultats-titre-seance h2:focus { outline: none; }
+  & .resultats-titre-seance h2:focus-visible { outline: 3px solid var(--couleur-structure); outline-offset: 4px; }
+  & .resultats-resume { margin-top: 4px; color: var(--texte-doux); font-weight: 600; }
+
+  & .resultats-actions { display: flex; flex-wrap: wrap; gap: var(--espace-petit); }
+
+  & .resultats-actions button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--espace-petit);
+    min-height: var(--hauteur-touche-min);
+    padding: 0 var(--espace);
+    border-radius: var(--rayon);
+    font: inherit;
+    font-weight: 700;
+  }
+
+  & .bouton-corriger {
+    border: 2px solid var(--couleur-alerte);
+    background: color-mix(in srgb, var(--couleur-alerte) 18%, var(--couleur-carte));
+    color: var(--couleur-texte);
+  }
+
+  & .bouton-exporter { border: 2px solid var(--couleur-structure); background: var(--couleur-structure); color: var(--couleur-action-texte); }
+  & .resultats-actions button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  /* ---------- Cartes de synthèse ---------- */
+  & .cartes-synthese { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--espace); }
+
+  & .carte-synthese {
+    display: grid;
+    gap: var(--espace-petit);
+    padding: var(--espace) calc(var(--espace) * 1.25);
+    border: var(--bordure);
+    border-radius: calc(var(--rayon) * 2);
+    background: var(--couleur-carte);
+  }
+
+  & .carte-synthese dt { color: var(--texte-doux); font-size: 0.875rem; font-weight: 600; }
+  & .carte-synthese dd { font-size: 2.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+  /* ---------- Élément 2 : résultats par question ---------- */
+  & .resultats-tableau-questions table { width: 100%; border-collapse: separate; border-spacing: 0 8px; table-layout: fixed; }
+
+  & .resultats-tableau-questions td,
+  & .resultats-tableau-questions th[scope='row'] {
+    padding: 12px var(--espace);
+    border-block: var(--bordure);
+    background: var(--couleur-carte);
+    text-align: left;
+    vertical-align: middle;
+    font-weight: 400;
+  }
+
+  & .resultats-tableau-questions tr > :first-child { border-left: var(--bordure); border-radius: calc(var(--rayon) * 1.5) 0 0 calc(var(--rayon) * 1.5); }
+  & .resultats-tableau-questions tr > :last-child { border-right: var(--bordure); border-radius: 0 calc(var(--rayon) * 1.5) calc(var(--rayon) * 1.5) 0; }
+
+  & .col-question { width: 42%; }
+  & .col-repartition { width: 32%; }
+  & .col-taux { width: 13%; }
+  & .col-temps { width: 13%; }
+  & .question-bloc { display: flex; align-items: center; gap: var(--espace); min-width: 0; }
+  & .question-numero {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--rayon);
+    background: var(--pastille);
+    color: var(--couleur-structure);
+    font-weight: 800;
+  }
+
+  & .question-texte { display: grid; flex: 1; min-width: 0; }
+  & .question-enonce { overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+  & .question-type { color: var(--texte-doux); font-size: 0.875rem; }
+
+  & .question-taux { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  & .question-temps { color: var(--texte-doux); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+
+  & .repartition { display: grid; gap: 6px; }
+  & .repartition-barre { display: flex; height: 14px; overflow: hidden; border-radius: 999px; background: var(--lavande); }
+  & .repartition-segment { display: block; height: 100%; }
+  & .repartition-vide { color: var(--texte-doux); font-size: 0.875rem; }
+
+  & .repartition-legende {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px var(--espace);
+    margin: 0;
+    padding: 0;
+    color: var(--texte-doux);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    list-style: none;
+  }
+
+  & .repartition-legende li { display: inline-flex; align-items: center; gap: 6px; }
+  & .repartition-pastille { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+
+  & .segment-reponse-a { background: var(--couleur-reponse-a); }
+  & .segment-reponse-b { background: var(--couleur-reponse-b); }
+  & .segment-reponse-c { background: var(--couleur-reponse-c); }
+  & .segment-reponse-d { background: var(--couleur-reponse-d); }
+  & .segment-accepte { background: var(--couleur-succes); }
+  & .segment-a-examiner { background: var(--couleur-alerte); }
+  & .segment-refuse { background: var(--lavande); }
+  & .segment-neutre { background: color-mix(in srgb, var(--couleur-texte) 35%, var(--couleur-carte)); }
+
+  /* ---------- Élément 3 : résultats par participant ---------- */
+  & .resultats-participants { display: grid; gap: var(--espace-petit); }
+  & .resultats-participants-compte { color: var(--texte-doux); font-weight: 600; }
+
+  & .resultats-participants-zone {
+    max-height: 70dvh;
+    overflow: auto;
+    border: var(--bordure);
+    border-radius: calc(var(--rayon) * 2);
+    background: var(--couleur-carte);
+  }
+
+  & .resultats-participants table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+
+  & .resultats-participants th,
+  & .resultats-participants td { padding: 12px var(--espace); border-bottom: var(--bordure); background: var(--couleur-carte); text-align: left; white-space: nowrap; }
+
+  & .resultats-participants thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    color: var(--texte-doux);
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+
+  & .resultats-participants tbody th { font-weight: 800; }
+  & .resultats-participants .col-points,
+  & .resultats-participants .col-total { text-align: right; }
+  & .resultats-participants .col-total { font-weight: 800; }
+
+  /* Colonnes d'identification collantes : rang, identité (quiz noté), pseudo. */
+  & .resultats-participants .col-rang { position: sticky; left: 0; z-index: 1; width: var(--largeur-rang); min-width: var(--largeur-rang); }
+  & .resultats-participants .col-identite { position: sticky; left: var(--largeur-rang); z-index: 1; min-width: var(--largeur-identite); }
+  & .resultats-participants .col-pseudo { position: sticky; left: var(--largeur-rang); z-index: 1; min-width: 11rem; }
+  & .resultats-participants [data-note='true'] .col-pseudo { left: calc(var(--largeur-rang) + var(--largeur-identite)); }
+  & .resultats-participants thead .col-rang,
+  & .resultats-participants thead .col-identite,
+  & .resultats-participants thead .col-pseudo { z-index: 3; }
+
+  & .etiquette-non-verifiee {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: var(--espace-petit);
+    padding: 2px 8px;
+    border: 1px solid color-mix(in srgb, var(--couleur-alerte) 70%, var(--couleur-texte));
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--couleur-alerte) 25%, var(--couleur-carte));
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+
+  & .resultats-participants .resultats-vide { position: sticky; left: 0; }
+}
+
+@media (max-width: 900px) {
+  .ecran-resultats .resultats-filtres { margin-left: 0; }
+  .ecran-resultats .col-question { width: 46%; }
+  .ecran-resultats .col-repartition { width: 30%; }
+}
+
+/* UC16 : lien « Corriger » d'une question à réponse libre vers E11 */
+.ecran-resultats .question-corriger {
+  margin-left: var(--espace-petit);
+  padding: 0 var(--espace-petit);
+  border: 0;
+  background: transparent;
+  color: var(--couleur-structure);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
