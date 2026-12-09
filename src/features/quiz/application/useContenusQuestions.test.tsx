@@ -1,6 +1,8 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ErreurHttp } from '../../../shared/http/ErreurHttp.ts'
+import { BAREME_PAR_DEFAUT } from '../domain/bareme.ts'
+import type { BaremeEnregistre } from '../domain/bareme.ts'
 import { contenuDepuisServeur } from '../domain/contenuQuestion.ts'
 import type { ContenuEnregistre } from '../domain/contenuQuestion.ts'
 import { useContenusQuestions } from './useContenusQuestions.ts'
@@ -24,6 +26,15 @@ const enregistre = (idQuestion: number, surcharge: Partial<ContenuEnregistre> = 
   ...surcharge,
 })
 
+const baremeServeur = (idQuestion: number, surcharge: Partial<BaremeEnregistre> = {}): BaremeEnregistre => ({
+  idQuestion,
+  bareme: BAREME_PAR_DEFAUT,
+  dureeEffectiveSec: 20,
+  pointsMinimumJuste: 500,
+  modifiable: true,
+  ...surcharge,
+})
+
 const erreurHttp = (statut: number, code?: string, error = 'Message du back', champs?: Record<string, string>) =>
   new ErreurHttp(statut, { error, request_id: 'req-1', code, champs })
 
@@ -31,6 +42,11 @@ function fausseApi(surcharge: Partial<ApiContenus> = {}) {
   const api = {
     lireContenu: vi.fn(async (id: number) => enregistre(id)),
     enregistrerContenu: vi.fn<ApiContenus['enregistrerContenu']>(async (id) => enregistre(id)),
+    lireBareme: vi.fn<ApiContenus['lireBareme']>(async (id) => baremeServeur(id)),
+    enregistrerBareme: vi.fn<ApiContenus['enregistrerBareme']>(async (id, corps) => baremeServeur(id, {
+      bareme: { pointsMax: corps.pointsMax, decroissance: corps.decroissanceTemps, pointsPartiels: corps.pointsPartiels, dureeSec: corps.dureeSec },
+      dureeEffectiveSec: corps.dureeSec ?? 20,
+    })),
     televerserImage: vi.fn(async () => ({ idImage: 31, largeur: 10, hauteur: 5, typeMime: 'image/png', tailleOctets: 4 })),
     lireImage: vi.fn<ApiContenus['lireImage']>(async () => new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0]).buffer),
     testerMotif: vi.fn<ApiContenus['testerMotif']>(async () => true),
@@ -76,7 +92,9 @@ describe('lecture', () => {
     expect(rendu.result.current.vue(1).statut).toBe('CHARGEMENT')
     await attendrePret(rendu, 1, 2)
     expect(rendu.api.lireContenu.mock.calls.map(([id]) => id).sort()).toEqual([1, 2])
+    expect(rendu.api.lireBareme.mock.calls.map(([id]) => id).sort()).toEqual([1, 2])
     expect(pret(rendu.result.current, 1).courant.enonce).toBe('Question 1')
+    expect(pret(rendu.result.current, 1).courant).toMatchObject({ pointsMax: 1000, decroissance: true, pointsPartiels: false, dureeSec: null })
     rendu.rerender({ ...rendu.options, idQuestionAffichee: 2 })
     expect(rendu.api.lireContenu).toHaveBeenCalledTimes(2)
   })
@@ -407,5 +425,201 @@ describe('test d\'un motif', () => {
     const non = monter(fausseApi({ testerMotif: vi.fn(async () => { throw erreurHttp(401) }) }))
     await expect(non.result.current.testerMotif('a', 'SIMPLE', 'a')).resolves.toMatchObject({ ok: false })
     expect(non.onNonConnecte).toHaveBeenCalled()
+  })
+})
+
+describe('barème et durée (UC13)', () => {
+  const modifierBareme = (rendu: ReturnType<typeof monter>, action: Parameters<ContenusQuestions['modifier']>[1], id = 1) =>
+    act(() => rendu.result.current.modifier(id, action))
+
+  it('la question n\'est prête que quand le contenu et le barème sont lus ; un barème qui échoue donne l\'erreur de lecture', async () => {
+    const api = fausseApi({ lireBareme: vi.fn(async (id: number) => { if (id === 1) throw erreurHttp(500, 'ERREUR_SERVEUR'); return baremeServeur(id) }) })
+    const rendu = monter(api)
+    await attendrePret(rendu, 2)
+    await waitFor(() => expect(rendu.result.current.vue(1)).toMatchObject({ statut: 'ERREUR' }))
+  })
+
+  it('vue : barème du serveur, durée affichée, pas de message ni de modification au départ', async () => {
+    const api = fausseApi({ lireBareme: vi.fn(async (id: number) => baremeServeur(id, { dureeEffectiveSec: 25 })) })
+    const rendu = monter(api)
+    await attendrePret(rendu, 1)
+    const vue = pret(rendu.result.current, 1)
+    expect(vue).toMatchObject({ baremeModifie: false, erreursBareme: {}, dureeAffichee: 25, modifie: false, peutEnregistrer: false })
+    expect(vue.bareme).toMatchObject({ dureeEffectiveSec: 25, pointsMinimumJuste: 500, modifiable: true })
+  })
+
+  it('barème seul modifié : un seul PUT .../bareme, avec les quatre valeurs ; la question redevient non modifiée', async () => {
+    const rendu = monter()
+    await attendrePret(rendu, 1, 2)
+    modifierBareme(rendu, { type: 'POINTS_MAX', valeur: 800 })
+    modifierBareme(rendu, { type: 'BASCULER_DECROISSANCE' })
+    modifierBareme(rendu, { type: 'DUREE', valeur: 45 })
+    expect(pret(rendu.result.current, 1)).toMatchObject({ baremeModifie: true, modifie: true, peutEnregistrer: true, dureeAffichee: 45 })
+    act(() => rendu.result.current.enregistrer(1))
+    await waitFor(() => expect(pret(rendu.result.current, 1).enregistree).toBe(true))
+    expect(rendu.api.enregistrerContenu).not.toHaveBeenCalled()
+    expect(rendu.api.enregistrerBareme).toHaveBeenCalledTimes(1)
+    expect(rendu.api.enregistrerBareme.mock.calls[0].slice(0, 2)).toEqual([1, {
+      pointsMax: 800, decroissanceTemps: false, pointsPartiels: false, dureeSec: 45,
+    }])
+    expect(pret(rendu.result.current, 1)).toMatchObject({ baremeModifie: false, modifie: false, envoi: false })
+    expect(pret(rendu.result.current, 1).bareme.dureeEffectiveSec).toBe(45)
+  })
+
+  it('contenu et barème modifiés : le contenu d\'abord, puis le barème, sur la même question', async () => {
+    const ordre: string[] = []
+    const api = fausseApi({
+      enregistrerContenu: vi.fn(async (id: number) => { ordre.push('contenu'); return enregistre(id) }),
+      enregistrerBareme: vi.fn(async (id: number) => { ordre.push('bareme'); return baremeServeur(id) }),
+    })
+    const rendu = monter(api)
+    await attendrePret(rendu, 1, 2)
+    modifierBareme(rendu, { type: 'POINTS_MAX', valeur: 800 })
+    act(() => rendu.result.current.modifier(1, { type: 'ENONCE', valeur: 'Autre ?' }))
+    act(() => rendu.result.current.enregistrer(1))
+    await waitFor(() => expect(pret(rendu.result.current, 1).enregistree).toBe(true))
+    expect(ordre).toEqual(['contenu', 'bareme'])
+  })
+
+  it('question jouée remplacée par une copie : le barème part sur la copie, puis l\'éditeur relit le cours', async () => {
+    const api = fausseApi({ enregistrerContenu: vi.fn(async () => enregistre(41, { idQuestionRemplacee: 1 })) })
+    const rendu = monter(api)
+    await attendrePret(rendu, 1, 2)
+    modifierBareme(rendu, { type: 'POINTS_MAX', valeur: 800 })
+    act(() => rendu.result.current.modifier(1, { type: 'ENONCE', valeur: 'Autre ?' }))
+    act(() => rendu.result.current.enregistrer(1))
+    await waitFor(() => expect(rendu.onQuestionRemplacee).toHaveBeenCalledTimes(1))
+    expect(api.enregistrerBareme.mock.calls[0][0]).toBe(41)
+  })
+
+  it('barème refusé après la copie d\'une question jouée : l\'éditeur relit quand même', async () => {
+    const api = fausseApi({
+      enregistrerContenu: vi.fn(async () => enregistre(41, { idQuestionRemplacee: 1 })),
+      enregistrerBareme: vi.fn(async () => { throw erreurHttp(500, 'ERREUR_SERVEUR') }),
+    })
+    const rendu = monter(api)
+    await attendrePret(rendu, 1, 2)
+    modifierBareme(rendu, { type: 'POINTS_MAX', valeur: 800 })
+    act(() => rendu.result.current.modifier(1, { type: 'ENONCE', valeur: 'Autre ?' }))
+    act(() => rendu.result.current.enregistrer(1))
+    await waitFor(() => expect(rendu.onQuestionRemplacee).toHaveBeenCalledTimes(1))
+  })
+
+  it('contenu refusé : le barème n\'est pas envoyé', async () => {
+    const api = fausseApi({ enregistrerContenu: vi.fn(async () => { throw erreurHttp(409, 'QUIZ_EN_SEANCE') }) })
+    const rendu = monter(api)
+    await attendrePret(rendu, 1, 2)
+    modifierBareme(rendu, { type: 'POINTS_MAX', valeur: 800 })
+    act(() => rendu.result.current.modifier(1, { type: 'ENONCE', valeur: 'Autre ?' }))
+    act(() => rendu.result.current.enregistrer(1))
+    await waitFor(() => expect(pret(rendu.result.current, 1).erreur?.message).toBe('Ce quiz est en cours de séance : réessayez après sa clôture.'))
+    expect(api.enregistrerBareme).not.toHaveBeenCalled()
+    expect(pret(rendu.result.current, 1)).toMatchObject({ baremeModifie: true, modifie: true })
+  })
+
+  it('barème refusé après un contenu enregistré : message sous le champ, contenu enregistré, barème conservé', async () => {
+    const api = fausseApi({
+      enregistrerBareme: vi.fn(async () => {
+        throw erreurHttp(422, 'BAREME_INVALIDE', 'x', { pointsMax: 'x' })
+      }),
+    })
+    const rendu = monter(api)
+    await attendrePret(rendu, 1, 2)
+    modifierBareme(rendu, { type: 'POINTS_MAX', valeur: 800 })
+    act(() => rendu.result.current.modifier(1, { type: 'ENONCE', valeur: 'Autre ?' }))
+    act(() => rendu.result.current.enregistrer(1))
+    await waitFor(() => expect(pret(rendu.result.current, 1).erreur).not.toBeNull())
+    const vue = pret(rendu.result.current, 1)
+    expect(vue.erreur?.message).toBe('Les points maximum vont de 0 à 2 000.')
+    expect(vue.erreur?.parLigne).toEqual({})
+    expect(vue.erreursBareme).toEqual({ pointsMax: 'Les points maximum vont de 0 à 2 000.' })
+    // Le contenu est enregistré, le barème reste à enregistrer.
+    expect(vue).toMatchObject({ modifie: true, baremeModifie: true, envoi: false })
+    expect(vue.courant.pointsMax).toBe(800)
+    expect(api.enregistrerContenu).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    [409, 'QUIZ_EN_SEANCE', undefined, 'Ce quiz est en cours de séance : réessayez après sa clôture.'],
+    [422, 'DUREE_INVALIDE', { dureeSec: 'x' }, 'La durée va de 10 s à 10 min.'],
+    [422, 'BAREME_INVALIDE', { pointsPartiels: 'x' }, 'Pas de points partiels pour une réponse libre.'],
+    [404, 'QUESTION_INTROUVABLE', undefined, 'Question introuvable : rechargez l\'éditeur.'],
+    [500, 'ERREUR_SERVEUR', undefined, 'L\'enregistrement a échoué, réessayez.'],
+  ] as const)('barème : %i %s → message du dossier, brouillon conservé', async (statut, code, champs, message) => {
+    const api = fausseApi({ enregistrerBareme: vi.fn(async () => { throw erreurHttp(statut, code, 'x', champs as Record<string, string> | undefined) }) })
+    const rendu = monter(api)
+    await attendrePret(rendu, 1, 2)
+    modifierBareme(rendu, { type: 'DUREE', valeur: 30 })
+    act(() => rendu.result.current.enregistrer(1))
+    await waitFor(() => expect(pret(rendu.result.current, 1).erreur?.message).toBe(message))
+    expect(pret(rendu.result.current, 1)).toMatchObject({ baremeModifie: true, envoi: false })
+    expect(api.enregistrerContenu).not.toHaveBeenCalled()
+  })
+
+  it('barème hors bornes : message du navigateur sous le champ, rien n\'est envoyé', async () => {
+    const rendu = monter()
+    await attendrePret(rendu, 1, 2)
+    modifierBareme(rendu, { type: 'POINTS_MAX', valeur: 2500 })
+    modifierBareme(rendu, { type: 'DUREE', valeur: 5 })
+    const vue = pret(rendu.result.current, 1)
+    expect(vue.erreursBareme).toEqual({ pointsMax: 'Les points maximum vont de 0 à 2 000.', dureeSec: 'La durée va de 10 s à 10 min.' })
+    expect(vue.peutEnregistrer).toBe(false)
+    act(() => rendu.result.current.enregistrer(1))
+    expect(rendu.api.enregistrerBareme).not.toHaveBeenCalled()
+    modifierBareme(rendu, { type: 'POINTS_MAX', valeur: 2000 })
+    modifierBareme(rendu, { type: 'DUREE', valeur: 10 })
+    expect(pret(rendu.result.current, 1)).toMatchObject({ erreursBareme: {}, peutEnregistrer: true })
+  })
+
+  it('quiz en séance : barème figé, « Enregistrer » impossible pour le barème', async () => {
+    const api = fausseApi({ lireBareme: vi.fn(async (id: number) => baremeServeur(id, { modifiable: false })) })
+    const rendu = monter(api)
+    await attendrePret(rendu, 1, 2)
+    modifierBareme(rendu, { type: 'POINTS_MAX', valeur: 800 })
+    const vue = pret(rendu.result.current, 1)
+    expect(vue).toMatchObject({ baremeModifie: false, peutEnregistrer: false })
+    expect(vue.bareme.modifiable).toBe(false)
+    expect(vue.courant.pointsMax).toBe(1000)
+  })
+
+  it('réponse libre : les points partiels envoyés sont toujours faux', async () => {
+    const libre = enregistre(1, { contenu: contenuDepuisServeur({
+      type: 'REPONSE_LIBRE', enonce: 'Q', propositions: [], paires: [], motifs: [{ motif: 'a', modeMotif: 'SIMPLE' }], image: null,
+    }) })
+    const rendu = monter(fausseApi({ lireContenu: vi.fn(async () => libre) }), { idsQuestions: [1] })
+    await attendrePret(rendu, 1)
+    modifierBareme(rendu, { type: 'BASCULER_POINTS_PARTIELS' })
+    expect(pret(rendu.result.current, 1).courant.pointsPartiels).toBe(false)
+    modifierBareme(rendu, { type: 'POINTS_MAX', valeur: 500 })
+    act(() => rendu.result.current.enregistrer(1))
+    await waitFor(() => expect(rendu.api.enregistrerBareme).toHaveBeenCalledTimes(1))
+    expect(rendu.api.enregistrerBareme.mock.calls[0][1]).toMatchObject({ pointsPartiels: false })
+  })
+
+  it('un double clic n\'envoie qu\'un barème ; la saisie est figée pendant l\'envoi', async () => {
+    let finir: (b: BaremeEnregistre) => void = () => undefined
+    const api = fausseApi({ enregistrerBareme: vi.fn(() => new Promise<BaremeEnregistre>((r) => { finir = r })) })
+    const rendu = monter(api)
+    await attendrePret(rendu, 1, 2)
+    modifierBareme(rendu, { type: 'POINTS_MAX', valeur: 800 })
+    act(() => {
+      rendu.result.current.enregistrer(1)
+      rendu.result.current.enregistrer(1)
+    })
+    expect(api.enregistrerBareme).toHaveBeenCalledTimes(1)
+    modifierBareme(rendu, { type: 'POINTS_MAX', valeur: 900 })
+    expect(pret(rendu.result.current, 1).courant.pointsMax).toBe(800)
+    await act(async () => finir(baremeServeur(1, { bareme: { ...BAREME_PAR_DEFAUT, pointsMax: 800 } })))
+    expect(pret(rendu.result.current, 1).envoi).toBe(false)
+  })
+
+  it('le barème modifié compte pour l\'alerte de fermeture et reste gardé quand on change de page', async () => {
+    const rendu = monter()
+    await attendrePret(rendu, 1, 2)
+    modifierBareme(rendu, { type: 'POINTS_MAX', valeur: 800 })
+    expect(rendu.result.current.brouillonModifie).toBe(true)
+    rendu.rerender({ ...rendu.options, idQuestionAffichee: 2 })
+    expect(pret(rendu.result.current, 1).courant.pointsMax).toBe(800)
+    expect(pret(rendu.result.current, 2)).toMatchObject({ baremeModifie: false })
   })
 })

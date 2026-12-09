@@ -7,6 +7,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ApiEditeurCours } from '../features/cours/application/useEditeurCours.ts'
 import type { Cours, PageInseree } from '../features/cours/domain/cours.ts'
 import type { ApiContenus } from '../features/quiz/application/useContenusQuestions.ts'
+import { BAREME_PAR_DEFAUT } from '../features/quiz/domain/bareme.ts'
+import type { BaremeEnregistre } from '../features/quiz/domain/bareme.ts'
 import { contenuDepuisServeur } from '../features/quiz/domain/contenuQuestion.ts'
 import type { ContenuEnregistre } from '../features/quiz/domain/contenuQuestion.ts'
 import { ErreurHttp } from '../shared/http/ErreurHttp.ts'
@@ -44,6 +46,22 @@ const CONTENUS: Record<number, ContenuEnregistre> = {
   22: qcm(22, 'Quelle couche ?'),
 }
 
+const bareme = (idQuestion: number, surcharge: Partial<BaremeEnregistre> = {}): BaremeEnregistre => ({
+  idQuestion,
+  bareme: BAREME_PAR_DEFAUT,
+  dureeEffectiveSec: 20,
+  pointsMinimumJuste: 500,
+  modifiable: true,
+  ...surcharge,
+})
+
+// Question 20 : durée propre de 30 s ; les autres reprennent la durée du quiz (20 s).
+const BAREMES: Record<number, BaremeEnregistre> = {
+  20: bareme(20, { bareme: { ...BAREME_PAR_DEFAUT, dureeSec: 30 }, dureeEffectiveSec: 30 }),
+  21: bareme(21),
+  22: bareme(22),
+}
+
 function fausseApiEditeur(cours: Cours = COURS) {
   const api = {
     lireCours: async () => cours,
@@ -62,6 +80,12 @@ function fausseApiContenus(surcharge: Partial<ApiContenus> = {}) {
   const base = {
     lireContenu: vi.fn<ApiContenus['lireContenu']>(async (id) => CONTENUS[id]),
     enregistrerContenu: vi.fn<ApiContenus['enregistrerContenu']>(async (id) => CONTENUS[id]),
+    lireBareme: vi.fn<ApiContenus['lireBareme']>(async (id) => BAREMES[id]),
+    enregistrerBareme: vi.fn<ApiContenus['enregistrerBareme']>(async (id, corps) => bareme(id, {
+      bareme: { pointsMax: corps.pointsMax, decroissance: corps.decroissanceTemps, pointsPartiels: corps.pointsPartiels, dureeSec: corps.dureeSec },
+      dureeEffectiveSec: corps.dureeSec ?? 20,
+      pointsMinimumJuste: corps.decroissanceTemps ? corps.pointsMax / 2 : corps.pointsMax,
+    })),
     televerserImage: vi.fn<ApiContenus['televerserImage']>(),
     lireImage: vi.fn<ApiContenus['lireImage']>(),
     testerMotif: vi.fn<ApiContenus['testerMotif']>(),
