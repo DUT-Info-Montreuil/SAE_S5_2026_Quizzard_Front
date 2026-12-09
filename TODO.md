@@ -9,14 +9,29 @@ En place (plan [`docs/plans/UC17-consulter-resultats-seance.md`](docs/plans/UC17
 B7), en lecture seule : historique des séances d'un cours avec filtres, résultats par question et par participant, cartes
 de synthèse. Reste :
 
-- UC16 : activer « Réponses libres à corriger » (écran E11, côté front) ; UC18 : activer « Exporter en CSV »
-  (`GET /api/sessions/{idSession}/export.csv`). Les deux boutons de E10 sont désactivés (« À venir »).
+- UC18 : activer « Exporter en CSV » (`GET /api/sessions/{idSession}/export.csv`) ; le bouton est désactivé (« À venir »).
+  « Réponses libres à corriger » est actif depuis l'UC16 (voir ci-dessous).
 - Back : détail des réponses d'un participant (A11 de `docs/API.md`, K5 du plan) ; le tableau n'affiche que les points de
   chaque question.
 - Faire valider les libellés provisoires (U1 : états, bandeau « non utilisable pour l'évaluation », infobulles, filtres),
   la façon de filtrer « Étudiant… » (Q1 : lignes du tableau, ou séances où l'étudiant a participé, ce que le back ne
   permet pas pour l'instant) et le filtre « Date » (Q4 : liste des jours).
 - Conservation d'une séance notée : 24 mois (cahier §4.4) ou 12 mois (`docs/DATABASE.md` du back) : à aligner (Q3, hors UC17).
+
+## UC16 « Corriger les réponses libres » (E11)
+
+En place (plan [`docs/plans/UC16-corriger-reponses-libres.md`](docs/plans/UC16-corriger-reponses-libres.md), blocs B0 à B8) :
+groupes de réponses identiques, « Valider » / « Refuser » locaux, test d'un motif, « Enregistrer et recalculer », effet sur
+les scores ; accès depuis E10 (bouton et lien « Corriger » de chaque question à réponse libre). Reste à faire valider :
+
+- Effet sur les scores (élément 5 de la maquette « mis à jour à chaque décision ») : le back ne le donne qu'**après**
+  l'enregistrement ; demander une simulation (ou un calcul côté front avec le barème) si l'équipe la veut (Q1).
+- « Ajouter un motif » (maquette) alors que le back ne fait que **tester** un motif (Q2) ; libellé « Tester un motif »
+  provisoire.
+- Accès depuis E10 : un seul bouton pour toute la séance alors que E11 corrige **une** question (Q3) ; le lien « Corriger »
+  par question est provisoire.
+- Libellés provisoires (statuts, colonnes, erreurs de lecture et de test, messages de test d'un motif) et absence de garde
+  de navigation interne à l'application quand il reste des choix (seule la fermeture de la page est gardée) (Q4, Q5).
 
 ## UC8 « Rejoindre un quiz » (E7, quiz non noté)
 

@@ -79,6 +79,22 @@ export interface ResultatsSeance {
   participants: ParticipantResultat[]
 }
 
+// ---- Correction des réponses libres (UC16)
+
+/** Réponses encore à examiner pour une question (clé `A_EXAMINER` de sa répartition) ; 0 hors réponse libre. */
+export function reponsesAExaminer(question: QuestionResultat): number {
+  return question.repartition.find((segment) => segment.cle === 'A_EXAMINER')?.nombre ?? 0
+}
+
+/**
+ * Question que le bouton « Réponses libres à corriger » ouvre : la première (dans l'ordre de la séance) qui a des réponses à
+ * examiner ; à défaut la première question à réponse libre ; `null` sans question à réponse libre (plan UC16, D2).
+ */
+export function premiereQuestionACorriger(questions: readonly QuestionResultat[]): QuestionResultat | null {
+  const libres = questions.filter((q) => q.type === 'REPONSE_LIBRE')
+  return libres.find((q) => reponsesAExaminer(q) > 0) ?? libres[0] ?? null
+}
+
 // ---- Historique et filtres (élément 1)
 
 export type FiltreNote = 'TOUTES' | 'NOTEES' | 'NON_NOTEES'

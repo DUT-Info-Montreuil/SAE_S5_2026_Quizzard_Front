@@ -13,9 +13,14 @@ const LIBELLE_TYPE: Record<TypeQuestion, string> = {
  * Résultats par question (élément 2, lecture seule) : une ligne par question avec son numéro, son énoncé (une ligne, le
  * texte complet en `title`), son type, la barre de répartition, le taux de réussite et le temps moyen. Un tableau, pour
  * que les lecteurs d'écran annoncent les colonnes ; la mise en page en lignes arrondies est faite en CSS. Taux ou temps
- * absents (aucun participant, aucune réponse) : un tiret.
+ * absents (aucun participant, aucune réponse) : un tiret. Une question à réponse libre porte « Corriger » quand E11 est branchée
+ * (UC16, plan UC16, D2).
  */
-export function TableauQuestions({ questions }: { questions: readonly QuestionResultat[] }) {
+export function TableauQuestions({ questions, onCorriger }: {
+  questions: readonly QuestionResultat[]
+  /** Ouvre E11 sur cette question (UC16) ; absent : aucun lien. */
+  onCorriger?: (idQuestion: number) => void
+}) {
   return (
     <div className="resultats-tableau-questions">
       <table>
@@ -45,6 +50,11 @@ export function TableauQuestions({ questions }: { questions: readonly QuestionRe
                     <span className="visuellement-cache">{L.question(q.position)} : </span>
                     <span className="question-enonce" title={q.enonce}>{q.enonce}</span>
                     <span className="question-type">{LIBELLE_TYPE[q.type]}</span>
+                    {onCorriger !== undefined && q.type === 'REPONSE_LIBRE' && (
+                      <button type="button" className="question-corriger" aria-label={L.corrigerQuestion(q.position)} onClick={() => onCorriger(q.idQuestion)}>
+                        {L.corriger}
+                      </button>
+                    )}
                   </span>
                 </div>
               </th>

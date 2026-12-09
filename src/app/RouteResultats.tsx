@@ -3,9 +3,7 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 import { lireCours } from '../features/cours/api/coursApi.ts'
 import { MESSAGE_COURS_INTROUVABLE } from '../features/resultat/domain/erreursResultat.ts'
 import { EcranResultats } from '../features/resultat/presentation/EcranResultats.tsx'
-
-const identifiantValide = (texte: string | null): number | null =>
-  texte !== null && /^[1-9]\d*$/.test(texte) && Number.isSafeInteger(Number(texte)) ? Number(texte) : null
+import { identifiantValide } from './identifiantRoute.ts'
 
 /**
  * Titre et état du cours, pour l'en-tête de E10 : `resultat` n'importe rien de `cours`, l'assemblage les lui donne (plan
@@ -59,6 +57,8 @@ export function RouteResultats() {
       archive={cours?.archive ?? false}
       idSeanceInitiale={identifiantValide(recherche.get('seance'))}
       onNonConnecte={() => navigate(`/connexion?retour=${encodeURIComponent(pathname + search)}`)}
+      // E11 « Correction des réponses libres » (UC16) : `resultat` ne connaît pas les routes de l'application.
+      onCorriger={(idSession, idQuestion) => navigate(`/cours/${id}/resultats/${idSession}/corrections/${idQuestion}`)}
     />
   )
 }

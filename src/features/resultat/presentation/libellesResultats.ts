@@ -41,6 +41,9 @@ export const LIBELLES_RESULTATS = {
   reponsesACorriger: (nombre: number) => `${nombre} réponse${nombre > 1 ? 's' : ''} libre${nombre > 1 ? 's' : ''} à corriger`,
   exporterCsv: 'Exporter en CSV',
   aVenirUc16: 'À venir (UC16)',
+  // UC16 : lien de chaque question à réponse libre vers E11 (provisoire, plan UC16, Q3)
+  corriger: 'Corriger', // provisoire
+  corrigerQuestion: (numero: number) => `Corriger les réponses de la question ${numero}`, // provisoire
   aVenirUc18: 'À venir (UC18)',
   // Cartes de synthèse
   syntheseTitre: 'Synthèse de la séance',
