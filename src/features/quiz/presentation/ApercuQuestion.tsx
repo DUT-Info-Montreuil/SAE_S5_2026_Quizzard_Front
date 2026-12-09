@@ -12,6 +12,8 @@ interface ApercuQuestionProps {
   question: ContenuEdite
   /** Durée en secondes (élément 8, UC5) ; absente tant que la durée n'est pas lue : rien n'est affiché. */
   dureeSec?: number
+  /** « Réponse juste : de 1 000 à 500 points, 20 s » : calculée par le serveur (UC13), jamais ici ; `null` : rien. */
+  reponseJuste?: string | null
   /** Aperçu de l'image (URL d'objet) ; `null` sans image ou tant qu'il n'est pas lu. */
   urlImage?: string | null
   /** Message sous l'image : fichier refusé, envoi échoué ou image introuvable (annoncé comme une alerte). */
@@ -37,7 +39,7 @@ const lettre = (i: number) => String.fromCharCode(65 + i)
  * interprété, CLAUDE.md règle 8).
  */
 export function ApercuQuestion({
-  titreQuiz, numero, total, question, dureeSec, urlImage = null, erreurImage = null, televersement = false,
+  titreQuiz, numero, total, question, dureeSec, reponseJuste = null, urlImage = null, erreurImage = null, televersement = false,
   manques = [], verrouillee = false, enregistree = false, lectureSeule = false, onChoisirImage, onRetirerImage,
 }: ApercuQuestionProps) {
   const fichier = useRef<HTMLInputElement>(null)
@@ -56,6 +58,8 @@ export function ApercuQuestion({
           </span>
         )}
       </div>
+
+      {reponseJuste !== null && <p className="apercu-question-bareme">{reponseJuste}</p>}
 
       {verrouillee && <p className="bandeau-question bandeau-question-jouee">{L.questionJouee}</p>}
 
