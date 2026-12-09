@@ -23,9 +23,9 @@ jobs:
   verifier:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -50,7 +50,7 @@ jobs:
     outputs:
       version: ${{ steps.v.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Version develop-<commit>
         id: v
@@ -58,7 +58,7 @@ jobs:
 
       # 1. Construire l'image en local, sans la publier
       - name: Construction de l'image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           load: true
@@ -99,7 +99,7 @@ jobs:
             "${{ env.IMAGE }}:${{ steps.v.outputs.version }}"
 
       # 3. Publication, seulement si la barrière est passée
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
