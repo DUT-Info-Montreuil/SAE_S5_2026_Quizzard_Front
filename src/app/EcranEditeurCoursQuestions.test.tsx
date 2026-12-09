@@ -71,6 +71,7 @@ function fausseApiEditeur(cours: Cours = COURS) {
     insererPageQuiz: vi.fn(),
     retirerPage: vi.fn(),
     deplacerPage: vi.fn(),
+    archiverQuestion: vi.fn<ApiEditeurCours['archiverQuestion']>(async () => ({ resultat: 'REUSSIE', pages: null })),
   }
   // Insertion, retrait et déplacement ne servent pas ici : le type complet de l'API (qui s'enrichit, UC11) reste accepté.
   return api as typeof api & ApiEditeurCours
@@ -366,3 +367,39 @@ describe('E3 branché sur le barème et la durée (UC13)', () => {
     expect(partiels).toHaveAccessibleDescription('Sans objet pour une réponse libre : tout ou rien.')
   })
 })
+
+describe('E3 : supprimer la question d\'une page de quiz (QUIZZARD-143)', () => {
+  const ouvrir = async (indice = 0) => {
+    await screen.findByRole('button', { name: 'Lancer la présentation' })
+    await userEvent.click(pagesQuiz()[indice])
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Énoncé' })).not.toHaveValue(''))
+  }
+
+  it('« Supprimer la question » sous l\'aperçu, à côté de « Retirer » ; confirmé : DELETE, pages relues, éditeur vidé', async () => {
+    const apiEditeur = fausseApiEditeur()
+    const { api } = monter(apiEditeur)
+    await ouvrir(0)
+    const actions = screen.getByRole('group', { name: 'Actions sur la page de quiz' })
+    expect(within(actions).getByRole('button', { name: 'Retirer' })).toBeInTheDocument()
+    apiEditeur.lirePagesInserees.mockResolvedValueOnce(PAGES.slice(1))
+    await userEvent.click(within(actions).getByRole('button', { name: 'Supprimer la question' }))
+    const dialogue = screen.getByRole('dialog', { hidden: true })
+    await userEvent.click(within(dialogue).getByRole('button', { name: 'Supprimer', hidden: true }))
+
+    await waitFor(() => expect(pagesQuiz()).toHaveLength(2))
+    expect(apiEditeur.archiverQuestion).toHaveBeenCalledWith(20, expect.any(AbortSignal))
+    expect(screen.queryByRole('textbox', { name: 'Énoncé' })).toBeNull()
+    // La question supprimée n'est jamais relue (le back répondrait 404).
+    expect(api.lireContenu.mock.calls.filter(([id]) => id === 20)).toHaveLength(1)
+  })
+
+  it('quiz en séance (barème non modifiable) : bouton grisé, aucun appel', async () => {
+    const api = fausseApiContenus({ lireBareme: vi.fn(async (id: number) => bareme(id, { modifiable: false })) })
+    const apiEditeur = fausseApiEditeur()
+    monter(apiEditeur, api)
+    await ouvrir(0)
+    expect(screen.getByRole('button', { name: 'Supprimer la question' })).toBeDisabled()
+    expect(apiEditeur.archiverQuestion).not.toHaveBeenCalled()
+  })
+})
+

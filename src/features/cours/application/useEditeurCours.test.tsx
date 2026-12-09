@@ -41,6 +41,7 @@ function apiParDefaut() {
     insererPageQuiz: vi.fn<ApiEditeurCours['insererPageQuiz']>(async () => ({ resultat: 'REUSSIE', reponse: REPONSE })),
     retirerPage: vi.fn<ApiEditeurCours['retirerPage']>(async () => ({ resultat: 'REUSSIE', pages: null })),
     deplacerPage: vi.fn<ApiEditeurCours['deplacerPage']>(async () => ({ resultat: 'REUSSIE', pages: [] })),
+    archiverQuestion: vi.fn<ApiEditeurCours['archiverQuestion']>(async () => ({ resultat: 'REUSSIE', pages: null })),
   }
 }
 
@@ -257,5 +258,72 @@ describe('retrait et déplacement', () => {
     act(() => editeur().onDeplacerVers({ numeroPage: 2, ordre: 1 }))
     expect(donnees(editeur).insertion.nom).toBe('AUCUNE')
     expect(api.deplacerPage).not.toHaveBeenCalled()
+  })
+})
+
+describe('suppression de la question d\'une page de quiz (QUIZZARD-143)', () => {
+  const PAGE_QUESTION: PageInseree = { ...PAGES[0], idQuiz: 40, idQuestion: 70 }
+  const avecQuestion = (surcharges: Partial<FausseApi> = {}) =>
+    fausseApi({ lirePagesInserees: vi.fn<ApiEditeurCours['lirePagesInserees']>(async () => [PAGE_QUESTION]), ...surcharges })
+  const choisirEtConfirmer = (editeur: () => EditeurCoursConnecte) => {
+    act(() => editeur().onSelectionner({ genre: 'PAGE_INSEREE', idPage: 1, titreQuiz: 'Quiz 1' }))
+    act(() => editeur().onDemanderSuppression())
+    act(() => editeur().onConfirmerSuppression())
+  }
+
+  it('confirmée : DELETE de la question, pages relues après le 204, page du PDF sélectionnée', async () => {
+    const api = avecQuestion()
+    const { editeur } = monter(api)
+    await attendrePret(editeur)
+    api.lirePagesInserees.mockResolvedValueOnce([])
+    choisirEtConfirmer(editeur)
+    await waitFor(() => expect(donnees(editeur).insertion.nom).toBe('AUCUNE'))
+
+    expect(api.archiverQuestion).toHaveBeenCalledOnce()
+    expect(api.archiverQuestion).toHaveBeenCalledWith(70, expect.any(AbortSignal))
+    expect(api.retirerPage).not.toHaveBeenCalled()
+    expect(api.lirePagesInserees).toHaveBeenCalledTimes(2)
+    expect(donnees(editeur)).toMatchObject({ pages: [], selection: { genre: 'PAGE_PDF', numeroPage: 2 } })
+  })
+
+  it('confirmation répétée pendant la requête : un seul DELETE', async () => {
+    let terminer: () => void = () => undefined
+    const api = avecQuestion({
+      archiverQuestion: vi.fn<ApiEditeurCours['archiverQuestion']>(() => new Promise((fin) => {
+        terminer = () => fin({ resultat: 'REUSSIE', pages: null })
+      })),
+    })
+    const { editeur } = monter(api)
+    await attendrePret(editeur)
+    choisirEtConfirmer(editeur)
+    act(() => editeur().onConfirmerSuppression())
+    await act(async () => terminer())
+    await waitFor(() => expect(donnees(editeur).insertion.nom).toBe('AUCUNE'))
+    expect(api.archiverQuestion).toHaveBeenCalledOnce()
+  })
+
+  it('404 QUESTION_INTROUVABLE : message reçu et pages relues ; 409 : message, pages gardées sans relecture', async () => {
+    const introuvable = new ErreurHttp(404, { error: 'Question introuvable : rechargez l\'éditeur.', request_id: 'r', code: 'QUESTION_INTROUVABLE' })
+    const api = avecQuestion({
+      archiverQuestion: vi.fn<ApiEditeurCours['archiverQuestion']>(async () => ({ resultat: 'REFUSEE', erreur: introuvable })),
+    })
+    const { editeur } = monter(api)
+    await attendrePret(editeur)
+    api.lirePagesInserees.mockResolvedValueOnce([])
+    choisirEtConfirmer(editeur)
+    await waitFor(() => expect(donnees(editeur).erreur?.message).toBe('Question introuvable : rechargez l\'éditeur.'))
+    expect(donnees(editeur).pages).toEqual([])
+    expect(api.lirePagesInserees).toHaveBeenCalledTimes(2)
+
+    const enSeance = new ErreurHttp(409, { error: 'Ce quiz est en cours de séance : réessayez après sa clôture.', request_id: 'r', code: 'QUIZ_EN_SEANCE' })
+    const api409 = avecQuestion({
+      archiverQuestion: vi.fn<ApiEditeurCours['archiverQuestion']>(async () => ({ resultat: 'REFUSEE', erreur: enSeance })),
+    })
+    const deuxieme = monter(api409)
+    await attendrePret(deuxieme.editeur)
+    choisirEtConfirmer(deuxieme.editeur)
+    await waitFor(() => expect(donnees(deuxieme.editeur).erreur?.message).toBe('Ce quiz est en cours de séance : réessayez après sa clôture.'))
+    expect(donnees(deuxieme.editeur).pages).toEqual([PAGE_QUESTION])
+    expect(api409.lirePagesInserees).toHaveBeenCalledOnce()
   })
 })

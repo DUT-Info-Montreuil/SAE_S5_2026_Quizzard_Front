@@ -234,3 +234,14 @@ describe('lectures dérivées', () => {
     expect(completudeAffichee(pret(saisie, 2)).manques).toContain('Saisissez l\'énoncé de la question.')
   })
 })
+
+describe('questions qui quittent le cours (QUIZZARD-143)', () => {
+  it('GARDER oublie les questions absentes, brouillon compris ; rien à oublier : même état', () => {
+    const etat = appliquer(charger(20), charger(21), modifier(21, { type: 'ENONCE', valeur: 'Brouillon' }))
+    const apres = reduireContenus(etat, { type: 'GARDER', idsQuestions: [20] })
+    expect(Object.keys(apres.entrees)).toEqual(['20'])
+    expect(brouillonModifie(apres)).toBe(false)
+    expect(reduireContenus(apres, { type: 'GARDER', idsQuestions: [20, 22] })).toBe(apres)
+  })
+})
+

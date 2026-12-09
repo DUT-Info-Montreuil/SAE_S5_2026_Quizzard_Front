@@ -138,7 +138,7 @@ const attente = (ms: number, signal?: AbortSignal) => new Promise<void>((resoudr
 const erreur = (statut: number, code: string, error: string, champs?: Record<string, string>) =>
   new ErreurHttp(statut, { error, request_id: 'demo-0001', code, champs })
 
-type Operation = 'LIRE' | 'ENREGISTRER' | 'ENREGISTRER_BAREME' | 'TELEVERSER' | 'LIRE_IMAGE' | 'TESTER'
+type Operation = 'LIRE' | 'ENREGISTRER' | 'ENREGISTRER_BAREME' | 'TELEVERSER' | 'LIRE_IMAGE' | 'TESTER' | 'SUPPRIMER'
 
 /** Durée par défaut du quiz (UC5) : celle des questions sans durée propre. */
 const DUREE_DU_QUIZ = 20
@@ -151,10 +151,10 @@ function creerApis(serveur: Serveur, comportement: () => Comportement) {
       case 'Session expirée (401)': throw new ErreurHttp(401, { error: 'Vous devez être connecté.', request_id: 'demo-0001' })
       case 'Erreur serveur (500)': throw erreur(500, 'ERREUR_SERVEUR', 'Erreur interne.')
       case 'Quiz en séance (409 à l\'enregistrement)':
-        if (operation === 'ENREGISTRER' || operation === 'ENREGISTRER_BAREME') throw erreur(409, 'QUIZ_EN_SEANCE', 'Ce quiz est en cours de séance.')
-        break
       case 'Quiz en séance (barème figé)':
-        if (operation === 'ENREGISTRER' || operation === 'ENREGISTRER_BAREME') throw erreur(409, 'QUIZ_EN_SEANCE', 'Ce quiz est en cours de séance.')
+        if (operation === 'ENREGISTRER' || operation === 'ENREGISTRER_BAREME' || operation === 'SUPPRIMER') {
+          throw erreur(409, 'QUIZ_EN_SEANCE', 'Ce quiz est en cours de séance : réessayez après sa clôture.')
+        }
         break
       case 'Barème refusé (422 au barème)':
         if (operation === 'ENREGISTRER_BAREME') {
@@ -272,7 +272,7 @@ function creerApis(serveur: Serveur, comportement: () => Comportement) {
     },
   }
 
-  // Insertion, retrait et déplacement ne servent pas ici : le type complet de l'API (qui s'enrichit, UC11) reste accepté.
+  // Insertion, retrait et déplacement ne servent pas ici (suppression de la question : QUIZZARD-143) : le type complet de l'API (qui s'enrichit, UC11) reste accepté.
   const editeur: Omit<ApiEditeurCours, 'insererPageClassement'> = {
     lireCours: async () => COURS,
     lirePagesInserees: async () => {
@@ -284,6 +284,22 @@ function creerApis(serveur: Serveur, comportement: () => Comportement) {
     insererPageQuiz: async () => ({ resultat: 'ECHEC_RESEAU' }),
     retirerPage: async () => ({ resultat: 'ECHEC_RESEAU' }),
     deplacerPage: async () => ({ resultat: 'ECHEC_RESEAU' }),
+    // QUIZZARD-143 : la question est archivée et sa page retirée ; le quiz reste.
+    archiverQuestion: async (idQuestion, signal) => {
+      try {
+        await simuler('SUPPRIMER', signal)
+        if (!(idQuestion in serveur.questions)) {
+          throw erreur(404, 'QUESTION_INTROUVABLE', 'Question introuvable : rechargez l\'éditeur.')
+        }
+        delete serveur.questions[idQuestion]
+        serveur.pages = serveur.pages.filter((p) => p.idQuestion !== idQuestion)
+        return { resultat: 'REUSSIE', pages: null }
+      } catch (refus) {
+        if (refus instanceof ErreurHttp) return { resultat: 'REFUSEE', erreur: refus }
+        if (signal?.aborted) throw refus
+        return { resultat: 'ECHEC_RESEAU' }
+      }
+    },
   }
   return { contenus, editeur: editeur as ApiEditeurCours }
 }
