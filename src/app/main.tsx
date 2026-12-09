@@ -5,7 +5,6 @@ import '../shared/styles/tokens.css'
 import '../shared/styles/police.css'
 import '../index.css'
 import { ConnexionProvisoire } from './ConnexionProvisoire.tsx'
-import { PageAVenir } from './PageAVenir.tsx'
 import { RouteMesCours } from './RouteMesCours.tsx'
 import { RouteQuestion } from './RouteQuestion.tsx'
 import { RouteRejoindre } from './RouteRejoindre.tsx'
@@ -28,7 +27,7 @@ const routeur = createBrowserRouter([
     path: '/cours/:idCours/resultats/:idSession/corrections/:idQuestion',
     lazy: async () => ({ Component: (await import('./RouteCorrection.tsx')).RouteCorrection }),
   },
-  { path: '/classements', element: <PageAVenir titre="Mes classements" /> },
+  { path: '/classements', lazy: async () => ({ Component: (await import('./RouteMesClassements.tsx')).RouteMesClassements }) },
   // E5 « Quiz en cours » (enseignant, projeté), en `lazy` comme l'éditeur.
   { path: '/seances/:idSession', lazy: async () => ({ Component: (await import('./RouteSeance.tsx')).RouteSeance }) },
   // Démo sans back, en développement seulement : absente du build de production.

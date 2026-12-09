@@ -43,6 +43,17 @@ En place (plan [`docs/plans/UC8-rejoindre-quiz.md`](docs/plans/UC8-rejoindre-qui
 - Questions à l'équipe et à l'enseignant : messages de panne réseau et de stockage indisponible (U1, U2, U5), texte
   de la mention E7-5 (U3), titre « Choisis ton pseudo pour rejoindre » (U4).
 - E7-4, connexion avec le compte IUT pour un quiz noté (UC15).
+## UC10 « Créer un classement » (E4)
+
+En place côté front, d'après le contrat du dossier UC10 (`/api/classements` pas encore livrée par le back). Reste :
+
+- Vérifier le front contre le back une fois la route livrée.
+- Détail d'un classement existant, renommer, relier ou délier des quiz (`PUT` / `DELETE`, UC12), « Intégrer au cours »
+  (UC11).
+- Nombre de participants par quiz (maquette E4) : absent du contrat.
+- Remplacer les appels par cours par une route `GET /api/quiz` si la lecture devient lente (dossier UC10).
+- Faire valider les libellés « provisoire » de `classement/presentation/libellesMesClassements.ts`.
+
 ## UC12 « Consulter le classement » (E9, étudiant)
 
 En place (dossier UC12, partie 4.9) : dernier rang gardé, rang absent avant la première question close, relecture par
