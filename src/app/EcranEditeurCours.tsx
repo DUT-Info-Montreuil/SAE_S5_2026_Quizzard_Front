@@ -13,6 +13,8 @@ import { BoutonEnregistrer } from '../features/quiz/presentation/BoutonEnregistr
 import { ChampDureeQuiz } from '../features/quiz/presentation/ChampDureeQuiz.tsx'
 import { PanneauDeroule } from '../features/quiz/presentation/PanneauDeroule.tsx'
 import { BoutonLancerPresentation } from '../features/seance/presentation/BoutonLancerPresentation.tsx'
+import { useQuestionsEditeur } from './useQuestionsEditeur.tsx'
+import type { OptionsContenusEditeur } from './useQuestionsEditeur.tsx'
 
 const routeEditeur = (idCours: number) => `/cours/${idCours}/editeur`
 const routeConnexion = (retour: string) => `/connexion?retour=${encodeURIComponent(retour)}`
@@ -94,14 +96,14 @@ function zonesDeroule(
 /**
  * Éditeur E3 branché sur le back ; un 401 (état CONNEXION) mène à l'écran de connexion avec le retour (D5).
  * Élément 11 (UC7) : branché ici, la feature `cours` ne connaît pas la feature `seance`. Lancement ou reprise → E5.
+ * Éléments 4, 5, 6, 7, 10, 13 et 18 (UC4) : le contenu des questions, de la feature `quiz`, est branché de la même façon
+ * (`useQuestionsEditeur`), avec le barème et la durée des questions (éléments 8 et 12, UC13). Déroulé : UC14, pas encore.
  */
-export function EcranEditeurCours({ idCours, options, apiDeroule, apiDuree }: {
+export function EcranEditeurCours({ idCours, options, contenus }: {
   idCours: number
   options?: OptionsEditeurCours
-  /** Faux back du déroulé (tests) ; le vrai par défaut. */
-  apiDeroule?: ApiDeroule
-  /** Faux back de la durée du quiz (tests) ; le vrai par défaut. */
-  apiDuree?: ApiDureeQuiz
+  /** API du contenu des questions : injectables pour les tests et la démo. */
+  contenus?: OptionsContenusEditeur
 }) {
   const editeur = useEditeurCours(idCours, options)
   const pageQuiz = pageQuizDeLaSelection(editeur.etat)
@@ -109,6 +111,7 @@ export function EcranEditeurCours({ idCours, options, apiDeroule, apiDuree }: {
   const duree = useDureeQuiz(pageQuiz?.idQuiz ?? null, apiDuree)
   const navigate = useNavigate()
   const retour = routeEditeur(idCours)
+  const questions = useQuestionsEditeur(editeur, () => navigate(routeConnexion(retour)), contenus)
 
   if (editeur.etat.nom === 'CONNEXION') return <Navigate to={routeConnexion(retour)} replace />
 
@@ -118,32 +121,20 @@ export function EcranEditeurCours({ idCours, options, apiDeroule, apiDuree }: {
     <BoutonLancerPresentation
       quiz={etat.quiz}
       idQuizPropose={quizDeLaSelection(etat)}
-      // TODO(UC7): l'éditeur ne connaît pas encore les questions (UC4) : impossible de savoir si une question est
-      // incomplète (plan UC7, question Q2). En attendant, le bouton reste actif et le 422 QUIZ_INCOMPLET fait foi.
-      quizPret
+      // Une question connue incomplète désactive le bouton ; sinon le 422 QUIZ_INCOMPLET du back fait foi (plan UC7, Q2).
+      quizPret={questions.quizPret}
       onSeance={(idSession) => navigate(`/seances/${idSession}`, { state: { retour } })}
       onNonConnecte={() => navigate(routeConnexion(retour))}
     />
   )
 
-  // Emplacement de la page de quiz : entre la page du PDF qui la précède et la suivante (absentes au bord).
-  const zones = pageQuiz === null || (etat.nom !== 'PRET' && etat.nom !== 'LECTURE_SEULE')
-    ? null
-    : zonesDeroule(
-      deroule,
-      duree,
-      pageQuiz.idQuestion ?? null,
-      pageQuiz.numeroPage >= 1 ? pageQuiz.numeroPage : null,
-      pageQuiz.numeroPage < etat.nbPages ? pageQuiz.numeroPage + 1 : null,
-      etat.nom === 'LECTURE_SEULE',
-    )
-
   return (
     <EditeurCours
       {...editeur}
-      actionsEntete={lancement || undefined}
-      barreQuiz={zones?.barre}
-      panneau={zones?.panneau}
+      actionsEntete={lancement ? <>{questions.enregistrer}{lancement}</> : undefined}
+      apercuQuiz={questions.apercuQuiz}
+      panneau={questions.panneau}
+      detailsPages={questions.detailsPages}
     />
   )
 }
