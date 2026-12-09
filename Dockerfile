@@ -2,7 +2,7 @@
 # Front et back sont derrière le même nginx (même origine) : VITE_API_URL est vide,
 # donc chemins relatifs pour l'API et /ws déduit de l'origine de la page (src/shared/config/config.ts).
 
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
