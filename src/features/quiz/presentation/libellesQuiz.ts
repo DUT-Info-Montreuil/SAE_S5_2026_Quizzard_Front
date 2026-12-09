@@ -5,6 +5,9 @@
 
 import type { ModeMotif, TypeEcranIntermediaire, TypeQuestion } from '../domain/questionEditee.ts'
 
+const FORMAT_POINTS = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })
+const LIBELLES_TYPES = { QCM: 'QCM', POINTS_A_RELIER: 'Relier', REPONSE_LIBRE: 'Libre' } satisfies Record<TypeQuestion, string>
+
 export const LIBELLES_QUIZ = {
   // Barre du quiz (éléments 14 et 17)
   pageQuiz: 'Page quiz',
@@ -40,7 +43,7 @@ export const LIBELLES_QUIZ = {
 
   // Question (éléments 5 à 7)
   typeQuestion: 'Type de question',
-  types: { QCM: 'QCM', POINTS_A_RELIER: 'Relier', REPONSE_LIBRE: 'Libre' } satisfies Record<TypeQuestion, string>,
+  types: LIBELLES_TYPES,
   typesLongs: {
     QCM: 'QCM', POINTS_A_RELIER: 'Points à relier', REPONSE_LIBRE: 'Réponse libre',
   } satisfies Record<TypeQuestion, string>,
@@ -80,6 +83,21 @@ export const LIBELLES_QUIZ = {
   decroissance: 'Décroissance, moitié des points à la limite',
   pointsPartiels: 'Points partiels',
   dureeMax: 'Durée maximale',
+  // UC13 : « Durée du quiz (30 s) » est le libellé de l'UC5 (dossier) ; sans valeur connue, texte provisoire.
+  dureeDuQuiz: (secondes: number | null) => secondes === null ? 'Durée du quiz' : `Durée du quiz (${secondes} s)`,
+  secondes: 's',
+  dureesProposees: 'Durées proposées', // provisoire
+  pointsPartielsSansObjet: 'Sans objet pour une réponse libre : tout ou rien.', // provisoire
+  // Aperçu (élément 4) : la phrase du dossier UC13, valeurs du serveur ; sans décroissance, texte provisoire.
+  reponseJuste: (pointsMax: number, pointsMinimumJuste: number, dureeSec: number) => {
+    const points = (n: number) => `${FORMAT_POINTS.format(n)} ${n > 1 ? 'points' : 'point'}`
+    return pointsMinimumJuste === pointsMax
+      ? `Réponse juste : ${points(pointsMax)}, ${dureeSec} s`
+      : `Réponse juste : de ${FORMAT_POINTS.format(pointsMax)} à ${points(pointsMinimumJuste)}, ${dureeSec} s`
+  },
+  // Bande des pages (élément 2) : « QCM · 30 s » ; sans durée connue, le type seul.
+  detailPage: (type: TypeQuestion, dureeSec: number | null) =>
+    dureeSec === null ? LIBELLES_TYPES[type] : `${LIBELLES_TYPES[type]} · ${dureeSec} s`,
 
   // Après la question (éléments 15 et 16)
   apresQuestion: 'Après la question',

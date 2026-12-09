@@ -1,24 +1,31 @@
-// Contenu des questions d'un cours dans E3, UC4 « Choisir le type de question » (plan UC4, B3 ; D4, D5, D8, D9, D10, D12,
-// D14).
-// - Lecture : le contenu de TOUTES les questions des pages de quiz est lu une fois (au plus une vingtaine de `GET`) pour
-//   connaître la complétude de chaque quiz sans visiter chaque page (D12). Lecture annulable ; une lecture qui échoue
-//   garde son erreur (« Réessayer »), sans bloquer le reste.
-// - Brouillons (D5) : le contenu édité de chaque question est gardé tant que l'éditeur est actif ; quand `actif` passe
-//   à faux (rechargement, lecture seule), tout est oublié et les requêtes en cours sont annulées.
-// - Enregistrement (D4) : un `PUT` tout ou rien, verrou synchrone contre le double clic, jamais de renvoi automatique.
-//   Question remplacée (verrouillée, D10) : `onQuestionRemplacee` fait relire le cours par l'éditeur.
+// Contenu et barème des questions d'un cours dans E3, UC4 « Choisir le type de question » (plan UC4, B3 ; D4, D5, D8,
+// D9, D10, D12, D14) et UC13 « Paramétrer le barème d'une question » (plan UC13, D1, D2, D5, D8).
+// - Lecture : le contenu ET le barème de TOUTES les questions des pages de quiz sont lus une fois, en parallèle (au plus
+//   une vingtaine de pages) pour connaître la complétude de chaque quiz et le détail de la bande des pages sans visiter
+//   chaque page (D12). Lecture annulable ; une lecture qui échoue garde son erreur (« Réessayer »), sans bloquer le reste.
+// - Brouillons (D5) : le contenu et le barème édités de chaque question sont gardés tant que l'éditeur est actif ; quand
+//   `actif` passe à faux (rechargement, lecture seule), tout est oublié et les requêtes en cours sont annulées.
+// - Enregistrement (D4, UC13 D2) : un seul bouton ; le contenu (`PUT .../contenu`) puis, s'il a changé, le barème
+//   (`PUT .../bareme`), chacun tout ou rien, au premier refus on s'arrête ; verrou synchrone contre le double clic, jamais
+//   de renvoi automatique. Question remplacée (verrouillée, D10) : le barème part sur la copie, puis
+//   `onQuestionRemplacee` fait relire le cours par l'éditeur.
 // - Image (D8) : téléversée aussitôt, aperçu par URL d'objet (libérée à l'oubli et au démontage). Test d'un motif (D9).
 // Les réponses tardives d'une époque précédente sont ignorées. Aucune donnée saisie dans la console.
 
 import { useEffect, useReducer, useRef, useState } from 'react'
+import { enregistrerBareme, lireBareme } from '../api/baremeApi.ts'
 import { enregistrerContenu, lireContenu, lireImage, televerserImage, testerMotif } from '../api/contenuApi.ts'
-import { contenuModifie, preparerEnvoi } from '../domain/contenuQuestion.ts'
-import type { ActionContenu, Completude, ContenuEdite, ModeMotif } from '../domain/contenuQuestion.ts'
+import { controlerBareme, corpsBareme, dureeAffichee, erreursBaremeDuServeur } from '../domain/bareme.ts'
+import type { BaremeEnregistre, ErreursBareme } from '../domain/bareme.ts'
+import { preparerEnvoi } from '../domain/contenuQuestion.ts'
+import type { Completude, ModeMotif } from '../domain/contenuQuestion.ts'
 import { lireErreurContenu, MESSAGES_CONTENU, repartirChamps } from '../domain/erreursContenu.ts'
 import type { ErreurContenu } from '../domain/erreursContenu.ts'
 import { refusImage, typeImageDepuisOctets } from '../domain/imageQuestion.ts'
+import type { ActionQuestion, QuestionEditee } from '../domain/questionEditee.ts'
 import {
-  brouillonModifie, completudeAffichee, estModifiee, ETAT_CONTENUS_INITIAL, quizPret, reduireContenus,
+  baremeEnvoyable, baremeEstModifie, brouillonModifie, completudeAffichee, contenuEstModifie, estModifiee,
+  ETAT_CONTENUS_INITIAL, quizPret, reduireContenus,
 } from './etatContenus.ts'
 import type { ApercuImage, ErreurEnregistrement } from './etatContenus.ts'
 
@@ -26,6 +33,8 @@ import type { ApercuImage, ErreurEnregistrement } from './etatContenus.ts'
 export interface ApiContenus {
   lireContenu: typeof lireContenu
   enregistrerContenu: typeof enregistrerContenu
+  lireBareme: typeof lireBareme
+  enregistrerBareme: typeof enregistrerBareme
   televerserImage: typeof televerserImage
   lireImage: typeof lireImage
   testerMotif: typeof testerMotif
@@ -37,7 +46,9 @@ export interface UrlsObjet {
   liberer(url: string): void
 }
 
-const API_CONTENUS: ApiContenus = { lireContenu, enregistrerContenu, televerserImage, lireImage, testerMotif }
+const API_CONTENUS: ApiContenus = {
+  lireContenu, enregistrerContenu, lireBareme, enregistrerBareme, televerserImage, lireImage, testerMotif,
+}
 const URLS_NAVIGATEUR: UrlsObjet = {
   creer: (blob) => URL.createObjectURL(blob),
   liberer: (url) => URL.revokeObjectURL(url),
@@ -64,10 +75,21 @@ export type VueQuestion =
   | { statut: 'ERREUR', erreur: ErreurContenu }
   | {
     statut: 'PRET'
-    courant: ContenuEdite
+    courant: QuestionEditee
     verrouillee: boolean
     completude: Completude
+    /** Barème et durée du serveur : `modifiable`, `dureeEffectiveSec`, `pointsMinimumJuste` (UC13, D6). */
+    bareme: BaremeEnregistre
+    /** Le barème en cours d'édition diffère de celui du serveur : la phrase de l'aperçu serait périmée. */
+    baremeModifie: boolean
+    /** Messages sous les champs du barème : contrôle du navigateur, puis refus du serveur (UC13, D5). */
+    erreursBareme: ErreursBareme
+    /** Durée de la saisie en cours, ou celle du quiz si elle est connue (UC13, D4) ; `null` sinon. */
+    dureeAffichee: number | null
+    /** Le contenu ou le barème a changé. */
     modifie: boolean
+    /** « Enregistrer » est possible : modifié, barème dans les bornes, quiz hors séance, aucun envoi en cours. */
+    peutEnregistrer: boolean
     envoi: boolean
     televersement: boolean
     enregistree: boolean
@@ -85,7 +107,7 @@ export interface ContenusQuestions {
   quizPret(idsQuestions: readonly number[]): boolean
   /** Vrai si un brouillon n'est pas enregistré : l'alerte du navigateur à la fermeture de l'onglet (D5). */
   brouillonModifie: boolean
-  modifier(idQuestion: number, action: ActionContenu): void
+  modifier(idQuestion: number, action: ActionQuestion): void
   enregistrer(idQuestion: number): void
   choisirImage(idQuestion: number, fichier: File): void
   testerMotif(motif: string, modeMotif: ModeMotif, exemple: string): Promise<ResultatTestMotif>
@@ -147,11 +169,12 @@ export function useContenusQuestions(options: OptionsContenusQuestions): Contenu
       lecturesEnCours.current.set(idQuestion, controleur)
       const { signal } = controleur
       const epoqueDemande = epoque
-      api.lireContenu(idQuestion, signal).then(
-        (enregistre) => {
+      // Contenu (UC4) et barème (UC13) en parallèle : la question n'est prête que quand les deux sont lus.
+      Promise.all([api.lireContenu(idQuestion, signal), api.lireBareme(idQuestion, signal)]).then(
+        ([enregistre, bareme]) => {
           if (signal.aborted) return
           lecturesEnCours.current.delete(idQuestion)
-          envoyer({ type: 'CHARGEE', epoque: epoqueDemande, enregistre })
+          envoyer({ type: 'CHARGEE', epoque: epoqueDemande, enregistre, bareme })
         },
         (erreur: unknown) => {
           if (signal.aborted) return
@@ -199,18 +222,41 @@ export function useContenusQuestions(options: OptionsContenusQuestions): Contenu
   async function enregistrer(idQuestion: number) {
     const entree = etat.entrees[idQuestion]
     if (entree?.statut !== 'PRET' || entree.envoi || entree.televersement || envoisEnCours.current.has(idQuestion)) return
-    if (!contenuModifie(entree.courant, entree.enregistre.contenu)) return
+    const contenuChange = contenuEstModifie(entree)
+    const baremeChange = baremeEstModifie(entree)
+    if (!contenuChange && !baremeChange) return
+    // Un barème hors bornes ne part pas : son message est affiché sous le champ (le serveur ferait foi).
+    if (baremeChange && !baremeEnvoyable(entree)) return
     envoisEnCours.current.add(idQuestion)
     const controleur = new AbortController()
     operations.current.add(controleur)
     const { signal } = controleur
     const { corps, lignes } = preparerEnvoi(entree.courant)
     envoyer({ type: 'ENVOI_DEBUT', idQuestion })
+    // Le contenu d'abord : une question jouée est copiée (le barème part sur la copie), et un changement de type
+    // règle déjà les points partiels. Étape en cours, pour savoir où placer un message d'erreur.
+    let etape: 'CONTENU' | 'BAREME' = 'CONTENU'
+    let idCible = idQuestion
+    let remplacee = false
     try {
-      const enregistre = await api.enregistrerContenu(idQuestion, corps, signal)
-      if (signal.aborted) return
-      envoyer({ type: 'ENREGISTREE', idQuestion, enregistre })
-      if (enregistre.idQuestionRemplacee !== null) rappels.current.onQuestionRemplacee()
+      if (contenuChange) {
+        const enregistre = await api.enregistrerContenu(idQuestion, corps, signal)
+        if (signal.aborted) return
+        envoyer({ type: 'CONTENU_ENREGISTRE', idQuestion, enregistre })
+        if (enregistre.idQuestionRemplacee !== null) {
+          remplacee = true
+          idCible = enregistre.idQuestion
+        }
+      }
+      if (baremeChange) {
+        etape = 'BAREME'
+        const bareme = await api.enregistrerBareme(idCible, corpsBareme(entree.courant, entree.courant.type), signal)
+        if (signal.aborted) return
+        // Question remplacée : le barème de la copie n'est pas gardé ici, l'éditeur relit tout.
+        if (!remplacee) envoyer({ type: 'BAREME_ENREGISTRE', idQuestion, bareme })
+      }
+      envoyer({ type: 'ENREGISTREMENT_TERMINE', idQuestion })
+      if (remplacee) rappels.current.onQuestionRemplacee()
     } catch (erreur) {
       if (signal.aborted) return
       const decision = lireErreurContenu(erreur, 'ENREGISTRER')
@@ -219,11 +265,12 @@ export function useContenusQuestions(options: OptionsContenusQuestions): Contenu
         return
       }
       const { message, requestId, action, champs } = decision.erreur
-      envoyer({
-        type: 'ENREGISTREMENT_REFUSE',
-        idQuestion,
-        erreur: { ...repartirChamps(champs, lignes), message, requestId, action },
-      })
+      const placement = etape === 'CONTENU'
+        ? { ...repartirChamps(champs, lignes), champsBareme: {} }
+        : { parLigne: {}, generales: [], champsBareme: erreursBaremeDuServeur(champs) }
+      envoyer({ type: 'ENREGISTREMENT_REFUSE', idQuestion, erreur: { ...placement, message, requestId, action } })
+      // Le contenu a créé une copie mais le barème est refusé : les pages portent déjà la copie, l'éditeur relit (plan UC13, Q3).
+      if (remplacee) rappels.current.onQuestionRemplacee()
     } finally {
       operations.current.delete(controleur)
       envoisEnCours.current.delete(idQuestion)
@@ -284,12 +331,20 @@ export function useContenusQuestions(options: OptionsContenusQuestions): Contenu
       if (entree === undefined) return { statut: 'CHARGEMENT' }
       if (entree.statut === 'ERREUR') return { statut: 'ERREUR', erreur: entree.erreur }
       const idImage = entree.courant.image?.idImage
+      const modifie = estModifiee(entree)
       return {
         statut: 'PRET',
         courant: entree.courant,
         verrouillee: entree.enregistre.verrouillee,
         completude: completudeAffichee(entree),
-        modifie: estModifiee(entree),
+        bareme: entree.bareme,
+        baremeModifie: baremeEstModifie(entree),
+        // Les messages du serveur (422) priment sur ceux du navigateur : ils disent ce que le serveur a refusé.
+        erreursBareme: { ...controlerBareme(entree.courant), ...entree.erreur?.champsBareme },
+        dureeAffichee: dureeAffichee(entree.courant, entree.bareme),
+        modifie,
+        peutEnregistrer: modifie && baremeEnvoyable(entree) && !entree.envoi && !entree.televersement
+          && (entree.bareme.modifiable || !baremeEstModifie(entree)),
         envoi: entree.envoi,
         televersement: entree.televersement,
         enregistree: entree.enregistree,

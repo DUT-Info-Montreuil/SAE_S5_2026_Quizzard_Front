@@ -1,16 +1,22 @@
-// État des contenus de question ouverts dans E3 (plan UC4, D4, D5, D8). Reducer pur : le hook `useContenusQuestions` fait
-// les appels et envoie les actions. Une entrée par question : le contenu du serveur, le brouillon de l'enseignant (gardé
-// quand il change de page) et l'état des opérations en cours.
+// État des questions ouvertes dans E3 (plan UC4, D4, D5, D8 ; plan UC13, D1 et D2). Reducer pur : le hook
+// `useContenusQuestions` fait les appels et envoie les actions. Une entrée par question : le contenu et le barème du
+// serveur, le brouillon de l'enseignant (gardé quand il change de page) et l'état des opérations en cours.
 
-import { completude, contenuModifie, reduireContenu } from '../domain/contenuQuestion.ts'
-import type { ActionContenu, Completude, ContenuEdite, ContenuEnregistre, ImageQuestion } from '../domain/contenuQuestion.ts'
+import { baremeModifie, baremeValide } from '../domain/bareme.ts'
+import type { BaremeEnregistre, ErreursBareme } from '../domain/bareme.ts'
+import { completude, contenuModifie } from '../domain/contenuQuestion.ts'
+import type { Completude, ContenuEnregistre, ImageQuestion } from '../domain/contenuQuestion.ts'
 import type { ActionErreurContenu, ErreurContenu, ErreursParLigne } from '../domain/erreursContenu.ts'
+import { reduireQuestion } from '../domain/questionEditee.ts'
+import type { ActionQuestion, QuestionEditee } from '../domain/questionEditee.ts'
 
-/** Erreur d'un enregistrement : message du dossier, avec les messages à placer sous les lignes fautives. */
+/** Erreur d'un enregistrement : message du dossier, avec les messages à placer sous les champs fautifs. */
 export interface ErreurEnregistrement extends ErreursParLigne {
   message: string
   requestId: string | null
   action: ActionErreurContenu
+  /** Messages d'un `422` du barème, sous les champs « points maximum », « points partiels » et « durée ». */
+  champsBareme: ErreursBareme
 }
 
 export type EntreeContenu =
@@ -19,7 +25,10 @@ export type EntreeContenu =
     statut: 'PRET'
     /** Dernier contenu connu du serveur : `verrouillee`, `complete` et `manques` font foi pour lui. */
     enregistre: ContenuEnregistre
-    courant: ContenuEdite
+    /** Dernier barème connu du serveur : `modifiable`, `dureeEffectiveSec` et `pointsMinimumJuste` en viennent. */
+    bareme: BaremeEnregistre
+    /** Ce que l'enseignant édite : le contenu (UC4) et le barème (UC13). */
+    courant: QuestionEditee
     envoi: boolean
     televersement: boolean
     /** Question enregistrée depuis la dernière modification (annonce « Question enregistrée. »). */
@@ -43,12 +52,14 @@ export const ETAT_CONTENUS_INITIAL: EtatContenus = { entrees: {}, apercus: {}, e
 
 export type ActionContenus =
   | { type: 'OUBLIER' }
-  | { type: 'CHARGEE', epoque: number, enregistre: ContenuEnregistre }
+  | { type: 'CHARGEE', epoque: number, enregistre: ContenuEnregistre, bareme: BaremeEnregistre }
   | { type: 'LECTURE_ECHOUEE', epoque: number, idQuestion: number, erreur: ErreurContenu }
   | { type: 'RELIRE', idQuestion: number }
-  | { type: 'MODIFIER', idQuestion: number, action: ActionContenu }
+  | { type: 'MODIFIER', idQuestion: number, action: ActionQuestion }
   | { type: 'ENVOI_DEBUT', idQuestion: number }
-  | { type: 'ENREGISTREE', idQuestion: number, enregistre: ContenuEnregistre }
+  | { type: 'CONTENU_ENREGISTRE', idQuestion: number, enregistre: ContenuEnregistre }
+  | { type: 'BAREME_ENREGISTRE', idQuestion: number, bareme: BaremeEnregistre }
+  | { type: 'ENREGISTREMENT_TERMINE', idQuestion: number }
   | { type: 'ENREGISTREMENT_REFUSE', idQuestion: number, erreur: ErreurEnregistrement }
   | { type: 'TELEVERSEMENT_DEBUT', idQuestion: number }
   | { type: 'IMAGE_TELEVERSEE', idQuestion: number, image: ImageQuestion, url: string }
@@ -66,6 +77,14 @@ function avecEntree(etat: EtatContenus, idQuestion: number, entree: EntreeConten
   return { ...etat, entrees: { ...etat.entrees, [idQuestion]: entree } }
 }
 
+/** Les actions qui changent le barème : sans effet quand le quiz est en séance (`modifiable` faux). */
+const ACTIONS_BAREME: readonly ActionQuestion['type'][] = ['POINTS_MAX', 'BASCULER_DECROISSANCE', 'BASCULER_POINTS_PARTIELS', 'DUREE']
+
+/** Brouillon d'une question à la lecture : le contenu et le barème du serveur. */
+function brouillonDepuis(enregistre: ContenuEnregistre, bareme: BaremeEnregistre): QuestionEditee {
+  return { ...enregistre.contenu, ...bareme.bareme }
+}
+
 export function reduireContenus(etat: EtatContenus, action: ActionContenus): EtatContenus {
   switch (action.type) {
     case 'OUBLIER':
@@ -77,7 +96,8 @@ export function reduireContenus(etat: EtatContenus, action: ActionContenus): Eta
       return avecEntree(etat, idQuestion, {
         statut: 'PRET',
         enregistre: action.enregistre,
-        courant: action.enregistre.contenu,
+        bareme: action.bareme,
+        courant: brouillonDepuis(action.enregistre, action.bareme),
         envoi: false,
         televersement: false,
         enregistree: false,
@@ -99,9 +119,10 @@ export function reduireContenus(etat: EtatContenus, action: ActionContenus): Eta
       const entree = entreePrete(etat, action.idQuestion)
       // Rien ne change pendant un envoi : le contenu envoyé et celui affiché restent les mêmes.
       if (entree === null || entree.envoi || entree.televersement) return etat
+      if (!entree.bareme.modifiable && ACTIONS_BAREME.includes(action.action.type)) return etat
       return avecEntree(etat, action.idQuestion, {
         ...entree,
-        courant: reduireContenu(entree.courant, action.action),
+        courant: reduireQuestion(entree.courant, action.action),
         enregistree: false,
         erreur: null,
         erreurImage: null,
@@ -113,19 +134,33 @@ export function reduireContenus(etat: EtatContenus, action: ActionContenus): Eta
       return entree === null ? etat : avecEntree(etat, action.idQuestion, { ...entree, envoi: true, enregistree: false, erreur: null })
     }
 
-    case 'ENREGISTREE': {
+    case 'CONTENU_ENREGISTRE': {
+      const entree = entreePrete(etat, action.idQuestion)
+      if (entree === null) return etat
+      // Le contenu du serveur remplace celui du brouillon ; le barème en cours d'édition n'est pas touché.
+      const { pointsMax, decroissance, pointsPartiels, dureeSec } = entree.courant
+      return avecEntree(etat, action.idQuestion, {
+        ...entree,
+        enregistre: action.enregistre,
+        courant: { ...action.enregistre.contenu, pointsMax, decroissance, pointsPartiels, dureeSec },
+        televersement: false,
+        erreurImage: null,
+      })
+    }
+
+    case 'BAREME_ENREGISTRE': {
       const entree = entreePrete(etat, action.idQuestion)
       if (entree === null) return etat
       return avecEntree(etat, action.idQuestion, {
-        statut: 'PRET',
-        enregistre: action.enregistre,
-        courant: action.enregistre.contenu,
-        envoi: false,
-        televersement: false,
-        enregistree: true,
-        erreur: null,
-        erreurImage: null,
+        ...entree,
+        bareme: action.bareme,
+        courant: { ...entree.courant, ...action.bareme.bareme },
       })
+    }
+
+    case 'ENREGISTREMENT_TERMINE': {
+      const entree = entreePrete(etat, action.idQuestion)
+      return entree === null ? etat : avecEntree(etat, action.idQuestion, { ...entree, envoi: false, enregistree: true, erreur: null })
     }
 
     case 'ENREGISTREMENT_REFUSE': {
@@ -144,7 +179,7 @@ export function reduireContenus(etat: EtatContenus, action: ActionContenus): Eta
       return {
         ...avecEntree(etat, action.idQuestion, {
           ...entree,
-          courant: reduireContenu(entree.courant, { type: 'IMAGE', valeur: action.image }),
+          courant: reduireQuestion(entree.courant, { type: 'IMAGE', valeur: action.image }),
           televersement: false,
           enregistree: false,
           erreur: null,
@@ -166,13 +201,22 @@ export function reduireContenus(etat: EtatContenus, action: ActionContenus): Eta
 
 // ---- Lectures dérivées
 
+export const contenuEstModifie = (entree: EntreePrete) => contenuModifie(entree.courant, entree.enregistre.contenu)
+
+export const baremeEstModifie = (entree: EntreePrete) =>
+  baremeModifie(entree.courant, entree.bareme.bareme, entree.courant.type)
+
+/** Une saisie à enregistrer : le contenu ou le barème diffère de celui du serveur. */
 export function estModifiee(entree: EntreeContenu): boolean {
-  return entree.statut === 'PRET' && contenuModifie(entree.courant, entree.enregistre.contenu)
+  return entree.statut === 'PRET' && (contenuEstModifie(entree) || baremeEstModifie(entree))
 }
+
+/** On n'enregistre pas un barème hors bornes : le message s'affiche sous le champ (le serveur ferait foi). */
+export const baremeEnvoyable = (entree: EntreePrete) => baremeValide(entree.courant)
 
 /** Complétude affichée : celle du back pour le contenu enregistré, celle du front pour une saisie non enregistrée. */
 export function completudeAffichee(entree: EntreePrete): Completude {
-  return estModifiee(entree)
+  return contenuEstModifie(entree)
     ? completude(entree.courant)
     : { complete: entree.enregistre.complete, manques: entree.enregistre.manques }
 }

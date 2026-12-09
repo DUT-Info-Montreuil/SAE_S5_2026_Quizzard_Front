@@ -1,4 +1,4 @@
-// DÉMO de l'édition du contenu d'une question dans E3 (plan UC4, D16), sans back ni PDF :
+// DÉMO de l'édition du contenu et du barème d'une question dans E3 (plan UC4, D16 ; plan UC13, D10), sans back ni PDF :
 // http://localhost:5173/demo/contenu-question, en développement seulement (route absente du build de production).
 // L'écran est le vrai `EcranEditeurCours` : seules les API sont fausses. Cours de 6 pages avec cinq pages de quiz
 // (QCM avec image, QCM incomplet, points à relier, réponse libre, question déjà jouée). Un sélecteur change le
@@ -10,6 +10,8 @@ import { useState } from 'react'
 import type { ApiEditeurCours } from '../../features/cours/application/useEditeurCours.ts'
 import type { Cours, PageInseree } from '../../features/cours/domain/cours.ts'
 import type { ApiContenus } from '../../features/quiz/application/useContenusQuestions.ts'
+import { BAREME_PAR_DEFAUT, DUREE_MAX, DUREE_MIN, POINTS_MAX_MAX } from '../../features/quiz/domain/bareme.ts'
+import type { BaremeEdite, BaremeEnregistre } from '../../features/quiz/domain/bareme.ts'
 import { completude, contenuDepuisServeur } from '../../features/quiz/domain/contenuQuestion.ts'
 import type { ContenuEnregistre, ContenuServeur } from '../../features/quiz/domain/contenuQuestion.ts'
 import { ErreurHttp } from '../../shared/http/ErreurHttp.ts'
@@ -22,6 +24,8 @@ const COURS: Cours = { idCours: 1, titre: 'CM 1 Programmation avancée', archive
 
 const COMPORTEMENTS = [
   'Normal',
+  'Quiz en séance (barème figé)',
+  'Barème refusé (422 au barème)',
   'Quiz en séance (409 à l\'enregistrement)',
   'Contenu invalide (422 à l\'enregistrement)',
   'Motif invalide (422 au test)',
@@ -91,7 +95,15 @@ function creerServeur() {
     { idPage: 4, numeroPage: 4, ordre: 0, type: 'QUIZ', titreQuiz: 'Quiz 2', idQuiz: 2, idQuestion: 23 },
     { idPage: 5, numeroPage: 5, ordre: 0, type: 'QUIZ', titreQuiz: 'Quiz 3', idQuiz: 3, idQuestion: 24 },
   ]
-  return { questions, pages, images: {} as Record<number, ImageServeur>, prochainId: 100 }
+  // Barèmes : la question 20 a une durée propre de 30 s, les autres reprennent la durée du quiz.
+  const baremes: Record<number, BaremeEdite> = {
+    20: { ...BAREME_PAR_DEFAUT, dureeSec: 30 },
+    21: BAREME_PAR_DEFAUT,
+    22: { ...BAREME_PAR_DEFAUT, pointsMax: 500, pointsPartiels: true },
+    23: { ...BAREME_PAR_DEFAUT, decroissance: false },
+    24: BAREME_PAR_DEFAUT,
+  }
+  return { questions, baremes, pages, images: {} as Record<number, ImageServeur>, prochainId: 100 }
 }
 type Serveur = ReturnType<typeof creerServeur>
 
@@ -126,7 +138,10 @@ const attente = (ms: number, signal?: AbortSignal) => new Promise<void>((resoudr
 const erreur = (statut: number, code: string, error: string, champs?: Record<string, string>) =>
   new ErreurHttp(statut, { error, request_id: 'demo-0001', code, champs })
 
-type Operation = 'LIRE' | 'ENREGISTRER' | 'TELEVERSER' | 'LIRE_IMAGE' | 'TESTER'
+type Operation = 'LIRE' | 'ENREGISTRER' | 'ENREGISTRER_BAREME' | 'TELEVERSER' | 'LIRE_IMAGE' | 'TESTER'
+
+/** Durée par défaut du quiz (UC5) : celle des questions sans durée propre. */
+const DUREE_DU_QUIZ = 20
 
 function creerApis(serveur: Serveur, comportement: () => Comportement) {
   async function simuler(operation: Operation, signal?: AbortSignal) {
@@ -136,7 +151,15 @@ function creerApis(serveur: Serveur, comportement: () => Comportement) {
       case 'Session expirée (401)': throw new ErreurHttp(401, { error: 'Vous devez être connecté.', request_id: 'demo-0001' })
       case 'Erreur serveur (500)': throw erreur(500, 'ERREUR_SERVEUR', 'Erreur interne.')
       case 'Quiz en séance (409 à l\'enregistrement)':
-        if (operation === 'ENREGISTRER') throw erreur(409, 'QUIZ_EN_SEANCE', 'Ce quiz est en cours de séance.')
+        if (operation === 'ENREGISTRER' || operation === 'ENREGISTRER_BAREME') throw erreur(409, 'QUIZ_EN_SEANCE', 'Ce quiz est en cours de séance.')
+        break
+      case 'Quiz en séance (barème figé)':
+        if (operation === 'ENREGISTRER' || operation === 'ENREGISTRER_BAREME') throw erreur(409, 'QUIZ_EN_SEANCE', 'Ce quiz est en cours de séance.')
+        break
+      case 'Barème refusé (422 au barème)':
+        if (operation === 'ENREGISTRER_BAREME') {
+          throw erreur(422, 'BAREME_INVALIDE', 'Les points maximum vont de 0 à 2 000.', { pointsMax: 'Les points maximum vont de 0 à 2 000.' })
+        }
         break
       case 'Contenu invalide (422 à l\'enregistrement)':
         if (operation === 'ENREGISTRER') {
@@ -161,7 +184,38 @@ function creerApis(serveur: Serveur, comportement: () => Comportement) {
     return { idQuestion, idQuestionRemplacee, verrouillee, contenu: edite, complete, manques, pointsPartielsDesactives: false }
   }
 
+  const reponseBareme = (idQuestion: number): BaremeEnregistre => {
+    const bareme = serveur.baremes[idQuestion]
+    return {
+      idQuestion,
+      bareme,
+      dureeEffectiveSec: bareme.dureeSec ?? DUREE_DU_QUIZ,
+      pointsMinimumJuste: bareme.decroissance ? bareme.pointsMax / 2 : bareme.pointsMax,
+      modifiable: comportement() !== 'Quiz en séance (barème figé)',
+    }
+  }
+
   const contenus: ApiContenus = {
+    lireBareme: async (idQuestion, signal) => {
+      await simuler('LIRE', signal)
+      if (!(idQuestion in serveur.baremes)) throw erreur(404, 'QUESTION_INTROUVABLE', 'Question introuvable.')
+      return reponseBareme(idQuestion)
+    },
+    enregistrerBareme: async (idQuestion, corps, signal) => {
+      await simuler('ENREGISTRER_BAREME', signal)
+      if (!(idQuestion in serveur.baremes)) throw erreur(404, 'QUESTION_INTROUVABLE', 'Question introuvable.')
+      // Mêmes bornes que le vrai serveur (dossier UC13).
+      if (corps.pointsMax < 0 || corps.pointsMax > POINTS_MAX_MAX) {
+        throw erreur(422, 'BAREME_INVALIDE', 'Les points maximum vont de 0 à 2 000.', { pointsMax: 'Les points maximum vont de 0 à 2 000.' })
+      }
+      if (corps.dureeSec !== null && (corps.dureeSec < DUREE_MIN || corps.dureeSec > DUREE_MAX)) {
+        throw erreur(422, 'DUREE_INVALIDE', 'La durée va de 10 s à 10 min.', { dureeSec: 'La durée va de 10 s à 10 min.' })
+      }
+      serveur.baremes[idQuestion] = {
+        pointsMax: corps.pointsMax, decroissance: corps.decroissanceTemps, pointsPartiels: corps.pointsPartiels, dureeSec: corps.dureeSec,
+      }
+      return reponseBareme(idQuestion)
+    },
     lireContenu: async (idQuestion, signal) => {
       await simuler('LIRE', signal)
       if (!(idQuestion in serveur.questions)) throw erreur(404, 'QUESTION_INTROUVABLE', 'Question introuvable.')
@@ -187,6 +241,7 @@ function creerApis(serveur: Serveur, comportement: () => Comportement) {
       // Question déjà jouée : copie non verrouillée, qui prend la place de l'ancienne dans la page.
       const nouvelId = serveur.prochainId++
       serveur.questions[nouvelId] = { verrouillee: false, contenu }
+      serveur.baremes[nouvelId] = serveur.baremes[idQuestion]
       serveur.pages = serveur.pages.map((p) => p.idQuestion === idQuestion ? { ...p, idQuestion: nouvelId } : p)
       return reponse(nouvelId, idQuestion)
     },

@@ -1,5 +1,6 @@
 import type { VueQuestion } from '../application/useContenusQuestions.ts'
-import type { ActionContenu } from '../domain/contenuQuestion.ts'
+import type { ActionQuestion } from '../domain/questionEditee.ts'
+import { CarteBareme } from './CarteBareme.tsx'
 import { CarteContenuQuestion } from './CarteContenuQuestion.tsx'
 import './EditeurQuiz.css'
 import { LIBELLES_QUIZ as L } from './libellesQuiz.ts'
@@ -7,15 +8,16 @@ import type { TestMotif } from './LigneMotif.tsx'
 
 interface PanneauContenuProps {
   vue: VueQuestion
-  onAction(action: ActionContenu): void
+  /** Action sur le contenu (UC4) ou sur le barème (UC13). */
+  onAction(action: ActionQuestion): void
   onTesterMotif: TestMotif
   /** « Question introuvable : rechargez l'éditeur. » : relit le cours. */
   onRecharger(): void
 }
 
 /**
- * Panneau de droite de E3 pour une page de quiz, périmètre UC4 : la carte « contenu » (éléments 5, 6, 7 et 13) et, après un
- * enregistrement refusé, le message du dossier. Rien tant que la question n'est pas lue : l'aperçu (élément 4) porte
+ * Panneau de droite de E3 pour une page de quiz : la carte « contenu » (éléments 5, 6, 7 et 13, UC4), la carte « Barème »
+ * (éléments 12 et 8, UC13) et, après un enregistrement refusé, le message du dossier. Rien tant que la question n'est pas lue : l'aperçu (élément 4) porte
  * le chargement et l'erreur de lecture. Fragment : l'assemblage le place dans la colonne `.panneau-question`.
  */
 export function PanneauContenu({ vue, onAction, onTesterMotif, onRecharger }: PanneauContenuProps) {
@@ -39,6 +41,13 @@ export function PanneauContenu({ vue, onAction, onTesterMotif, onRecharger }: Pa
         erreursLignes={erreur?.parLigne}
         onAction={onAction}
         onTesterMotif={onTesterMotif}
+      />
+      <CarteBareme
+        question={vue.courant}
+        bareme={vue.bareme}
+        desactive={vue.envoi}
+        erreurs={vue.erreursBareme}
+        onAction={onAction}
       />
     </>
   )

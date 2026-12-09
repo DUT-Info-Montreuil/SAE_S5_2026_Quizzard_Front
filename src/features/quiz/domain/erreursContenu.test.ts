@@ -20,6 +20,7 @@ describe('erreurs de l\'enregistrement du contenu (messages du dossier UC4, mot 
     [404, 'QUESTION_INTROUVABLE', 'Question introuvable : rechargez l\'éditeur.'],
     [404, 'IMAGE_INTROUVABLE', 'Image introuvable : ajoutez-la à nouveau.'],
     [409, 'QUIZ_EN_SEANCE', 'Ce quiz est en cours de séance : réessayez après sa clôture.'],
+    [422, 'DUREE_INVALIDE', 'La durée va de 10 s à 10 min.'],
     [409, 'IMAGE_DEJA_RATTACHEE', 'Cette image illustre déjà une autre question.'],
     [422, 'MOTIF_INVALIDE', 'Ce motif n\'est pas une expression régulière valide.'],
     [500, 'ERREUR_SERVEUR', 'L\'enregistrement a échoué, réessayez.'],
@@ -30,6 +31,14 @@ describe('erreurs de l\'enregistrement du contenu (messages du dossier UC4, mot 
   it('CONTENU_INVALIDE : le message du back, propre à la règle', () => {
     expect(message(erreur(422, 'CONTENU_INVALIDE', '10 propositions au plus.'), 'ENREGISTRER').message)
       .toBe('10 propositions au plus.')
+  })
+
+  it('BAREME_INVALIDE : deux messages du dossier, selon le champ fautif', () => {
+    expect(message(erreur(422, 'BAREME_INVALIDE', 'x', { pointsMax: 'x' }), 'ENREGISTRER').message)
+      .toBe('Les points maximum vont de 0 à 2 000.')
+    expect(message(erreur(422, 'BAREME_INVALIDE', 'x', { pointsPartiels: 'x' }), 'ENREGISTRER').message)
+      .toBe('Pas de points partiels pour une réponse libre.')
+    expect(message(erreur(422, 'BAREME_INVALIDE'), 'ENREGISTRER').message).toBe('Les points maximum vont de 0 à 2 000.')
   })
 
   it('le message ne vient jamais du back pour un code connu', () => {

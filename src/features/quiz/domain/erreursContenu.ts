@@ -37,6 +37,10 @@ export const MESSAGES_CONTENU = {
   imageIllisible: 'L\'image est illisible.',
   enregistrementEchoue: 'L\'enregistrement a échoué, réessayez.',
   envoiImageEchoue: 'L\'envoi de l\'image a échoué, réessayez.',
+  // Barème et durée (dossier UC13).
+  pointsMaxHorsBornes: 'Les points maximum vont de 0 à 2 000.',
+  pasDePointsPartiels: 'Pas de points partiels pour une réponse libre.',
+  dureeHorsBornes: 'La durée va de 10 s à 10 min.',
   // Absents du dossier : textes provisoires (plan UC4, question Q2).
   lectureEchouee: 'Le contenu de la question n\'a pas pu être chargé, réessayez.',
   lectureImageEchouee: 'L\'image n\'a pas pu être chargée, réessayez.',
@@ -61,10 +65,15 @@ const MESSAGES_PAR_CODE: Readonly<Record<string, string>> = {
   IMAGE_TROP_VOLUMINEUSE: MESSAGES_CONTENU.imageTropVolumineuse,
   IMAGE_TYPE_INVALIDE: MESSAGES_CONTENU.imageTypeInvalide,
   IMAGE_ILLISIBLE: MESSAGES_CONTENU.imageIllisible,
+  DUREE_INVALIDE: MESSAGES_CONTENU.dureeHorsBornes,
 }
 
 function messageDe(erreur: ErreurHttp, operation: OperationContenu): string {
   if (erreur.code === 'CONTENU_INVALIDE') return erreur.error ?? MESSAGES_CONTENU.valeursInvalides
+  // Un même code, deux messages du dossier : le champ fautif (`champs`) dit lequel.
+  if (erreur.code === 'BAREME_INVALIDE') {
+    return erreur.champs?.pointsPartiels === undefined ? MESSAGES_CONTENU.pointsMaxHorsBornes : MESSAGES_CONTENU.pasDePointsPartiels
+  }
   if (erreur.code !== undefined && erreur.code in MESSAGES_PAR_CODE) return MESSAGES_PAR_CODE[erreur.code]
   if (erreur.statut === 403) return MESSAGES_CONTENU.actionNonAutorisee
   if (erreur.statut === 400) {
