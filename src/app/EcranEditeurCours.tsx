@@ -4,6 +4,7 @@ import type { OptionsEditeurCours } from '../features/cours/application/useEdite
 import type { EtatEditeur } from '../features/cours/domain/machineEditeur.ts'
 import { EditeurCours } from '../features/cours/presentation/EditeurCours.tsx'
 import { BoutonLancerPresentation } from '../features/seance/presentation/BoutonLancerPresentation.tsx'
+import { LienRetourMesCours } from './LienRetourMesCours.tsx'
 import { useQuestionsEditeur } from './useQuestionsEditeur.tsx'
 import type { OptionsContenusEditeur } from './useQuestionsEditeur.tsx'
 
@@ -52,6 +53,7 @@ export function EcranEditeurCours({ idCours, options, contenus }: {
   return (
     <EditeurCours
       {...editeur}
+      retour={<LienRetourMesCours />}
       actionsEntete={lancement ? <>{questions.enregistrer}{lancement}</> : undefined}
       apercuQuiz={questions.apercuQuiz}
       panneau={questions.panneau}

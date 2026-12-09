@@ -1,6 +1,7 @@
 // Écran E3 (éléments 1 à 4) : UC3, tableau des éléments de E3 ; plan UC3, D11, D12, D16 ; charte, §1 (couleur jamais
 // seule porteuse du sens). L'état vient du reducer du domaine ; faux rendu de pages, aucun PDF.js.
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DUREE_POP_IN_MS } from '../../../shared/ui/PopIn.tsx'
@@ -32,9 +33,10 @@ const pret = () => suite(CHARGE)
 const choix = (charge: ActionEditeur = CHARGE) => suite(charge, { type: 'OUVRIR_CHOIX', emplacement: EMPLACEMENT })
 const envoi = () => reduireEditeur(choix(), { type: 'CONFIRMER', idQuiz: 40 })
 
-function afficher(etat: EtatEditeur) {
+function afficher(etat: EtatEditeur, retour?: ReactNode) {
   const props = {
     etat,
+    retour,
     rendrePage: fauxRendrePage(),
     onSelectionner: vi.fn(),
     onOuvrirChoix: vi.fn(),
@@ -63,6 +65,26 @@ describe('élément 1 : titre et version', () => {
     afficher(pret())
     expect(screen.getByText(/Réseaux/)).toBeInTheDocument()
     expect(screen.getByText(/version 2/)).toBeInTheDocument()
+  })
+})
+
+describe('retour vers l\'écran d\'origine (QUIZZARD-142)', () => {
+  const retour = <a href="/cours">← Mes cours</a>
+
+  it('dans l\'en-tête, avant le titre du cours', () => {
+    afficher(pret(), retour)
+    const entete = screen.getByRole('banner')
+    expect(within(entete).getByRole('link', { name: '← Mes cours' })).toBeInTheDocument()
+  })
+
+  it('aussi quand le cours ne se charge pas : l\'enseignant n\'est jamais bloqué sur E3', () => {
+    afficher(suite({ type: 'ECHEC_CHARGEMENT', erreur: null }), retour)
+    expect(screen.getByRole('link', { name: '← Mes cours' })).toBeInTheDocument()
+  })
+
+  it('sans lien fourni par l\'assemblage : rien n\'est ajouté', () => {
+    afficher(pret())
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 })
 

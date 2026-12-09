@@ -192,8 +192,10 @@ réelle, `app/EcranEditeurCours` (avec le hook `app/useQuestionsEditeur`) branch
 (formule de l'UC3), la maquette par numéro de page du PDF **(à trancher)**.
 
 - Titre et version (lecture seule).
-  **Réalisé** : en-tête `EnteteCours` (`GET /api/cours/{idCours}`) : retour « ← Mes cours », pastille, titre,
-  « v2 · 12 pages · 3 quiz » ; cours introuvable ou erreur avec « Réessayer ». Le reste de l'éditeur est provisoire.
+  **Réalisé** : en-tête `EnteteEditeur` : logo, retour « ← Mes cours » (vers E2, `app/LienRetourMesCours.tsx`,
+  QUIZZARD-142), titre et version. Le retour reste affiché quand le cours ne se charge pas (cours introuvable, erreur).
+  Il ne garde pas les brouillons de questions non enregistrés (alerte du navigateur à la fermeture de l'onglet
+  seulement, UC4 Q4).
 - Colonne des pages : miniatures des pages du PDF et des pages de quiz, distinguées par la couleur **et** une icône ;
   bouton « Insérer un quiz ici » entre deux pages ; un clic affiche la page dans l'aperçu.
 - Aperçu de la page sélectionnée (rendu PDF.js, lecture seule).
