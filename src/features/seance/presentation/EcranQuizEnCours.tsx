@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { LogoIut } from '../../../shared/ui/LogoIut.tsx'
+import { PopIn, ZonePopIns } from '../../../shared/ui/PopIn.tsx'
 import { useSeanceEnDirect } from '../application/useSeanceEnDirect.ts'
 import type { OptionsSeanceEnDirect } from '../application/useSeanceEnDirect.ts'
 import { estTerminee, etapeSuivante } from '../domain/seanceAnimee.ts'
@@ -26,7 +27,7 @@ const LIBELLE_SUIVANT: Record<EtapeSuivante, string> = {
  * Aucune identité d'étudiant (CLAUDE.md, règle 6) : seulement des nombres.
  */
 export function EcranQuizEnCours({ onQuitter, ...options }: EcranQuizEnCoursProps) {
-  const { direct, refus, erreur, connexionPerdue, commandeEnCours, questionSuivante, cloreQuestion, terminer } =
+  const { direct, refus, erreur, fermerErreur, connexionPerdue, commandeEnCours, questionSuivante, cloreQuestion, terminer } =
     useSeanceEnDirect(options)
   const [confirmeFin, setConfirmeFin] = useState(false)
 
@@ -98,11 +99,15 @@ export function EcranQuizEnCours({ onQuitter, ...options }: EcranQuizEnCoursProp
         )}
       </div>
 
+      {/* Pop-in hors du flux : l'erreur d'une commande ne décale plus l'écran projeté (QUIZZARD-64). Avec une
+          référence (erreur 5xx), elle reste affichée le temps de la noter. */}
       {erreur !== null && (
-        <div className="alerte-projetee" role="alert">
-          <p>{erreur.message}</p>
-          {erreur.requestId !== null && <p className="alerte-reference">{L.reference} {erreur.requestId}</p>}
-        </div>
+        <ZonePopIns>
+          <PopIn ton="erreur" onFermer={fermerErreur} dureeMs={erreur.requestId === null ? undefined : null}>
+            <p>{erreur.message}</p>
+            {erreur.requestId !== null && <p className="alerte-reference">{L.reference} {erreur.requestId}</p>}
+          </PopIn>
+        </ZonePopIns>
       )}
 
       {confirmeFin ? (

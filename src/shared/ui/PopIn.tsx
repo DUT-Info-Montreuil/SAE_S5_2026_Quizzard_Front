@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import type { ReactNode } from 'react'
 import './PopIn.css'
 
@@ -9,9 +10,26 @@ interface ZoneProps {
   children: ReactNode
 }
 
-/** Zone fixe des pop-ins, hors du flux : une notification ne décale plus l'en-tête ni le contenu (QUIZZARD-64). */
+const ID_ZONE = 'zone-pop-ins'
+
+/** Conteneur unique de la page, créé à la demande : toutes les `ZonePopIns` y empilent leurs pop-ins. */
+function conteneurZone(): HTMLElement {
+  const existant = document.getElementById(ID_ZONE)
+  if (existant) return existant
+  const zone = document.createElement('div')
+  zone.id = ID_ZONE
+  zone.className = 'zone-pop-ins'
+  document.body.append(zone)
+  return zone
+}
+
+/**
+ * Zone fixe des pop-ins, hors du flux : une notification ne décale plus l'en-tête ni le contenu (QUIZZARD-64).
+ * Plusieurs composants peuvent en poser une (éditeur, bouton « Lancer ») : un portail les rassemble dans un seul
+ * conteneur, sinon leurs pop-ins se superposeraient au même endroit.
+ */
 export function ZonePopIns({ children }: ZoneProps) {
-  return <div className="zone-pop-ins">{children}</div>
+  return createPortal(children, conteneurZone())
 }
 
 interface PopInProps {

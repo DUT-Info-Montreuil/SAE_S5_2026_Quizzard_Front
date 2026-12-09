@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { backSimule, erreurJson, etatJson, reponseJson } from '../../../test/fabriquesAnimation.ts'
@@ -37,10 +37,30 @@ describe('Lancer la présentation', () => {
     expect(requetes).toEqual([LANCER])
   })
 
-  it('désactivé, avec une alerte, si une question est incomplète', () => {
-    render(<BoutonLancerPresentation quiz={UN_QUIZ} quizPret={false} onSeance={() => {}} onNonConnecte={() => {}} />)
-    expect(screen.getByRole('button')).toBeDisabled()
-    expect(screen.getByText(/incomplète/)).toBeVisible()
+  it('désactivé, avec une alerte en pop-in hors de l\'en-tête, si une question est incomplète (QUIZZARD-64)', () => {
+    const { container } = render(
+      <BoutonLancerPresentation quiz={UN_QUIZ} quizPret={false} onSeance={() => {}} onNonConnecte={() => {}} />,
+    )
+    expect(screen.getByRole('button', { name: 'Lancer la présentation' })).toBeDisabled()
+    const popIn = screen.getByRole('status')
+    expect(popIn).toHaveTextContent('Une question est incomplète. Complétez-la avant de lancer.')
+    expect(popIn.closest('.zone-pop-ins')).not.toBeNull()
+    expect(container).not.toHaveTextContent(/incomplète/)
+  })
+
+  it('alerte « question incomplète » : disparaît seule après 6 s, le bouton reste désactivé (QUIZZARD-64)', () => {
+    vi.useFakeTimers()
+    try {
+      render(<BoutonLancerPresentation quiz={UN_QUIZ} quizPret={false} onSeance={() => {}} onNonConnecte={() => {}} />)
+      expect(screen.getByRole('status')).toBeVisible()
+      act(() => { vi.advanceTimersByTime(6000) })
+      expect(screen.queryByRole('status')).toBeNull()
+      const lancer = screen.getByRole('button', { name: 'Lancer la présentation' })
+      expect(lancer).toBeDisabled()
+      expect(lancer).toHaveAttribute('title', 'Une question est incomplète. Complétez-la avant de lancer.')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('401 : retour à la connexion', async () => {
@@ -78,7 +98,10 @@ describe('Lancer la présentation', () => {
     const requetes = backSimule((r) =>
       r === LANCER ? erreurJson(409, DEJA, 'SESSION_DEJA_OUVERTE') : reponseJson(etatJson({ idSession: 5 })))
     const { onSeance } = await cliquerLancer()
-    expect(await screen.findByRole('alertdialog', { name: DEJA })).toBeVisible()
+    const decision = await screen.findByRole('alertdialog', { name: DEJA })
+    expect(decision).toBeVisible()
+    expect(decision.closest('.zone-pop-ins')).not.toBeNull()
+    expect(within(decision).getByRole('button', { name: 'La reprendre' })).toBeVisible()
     await userEvent.click(screen.getByRole('button', { name: 'La reprendre' }))
     expect(onSeance).toHaveBeenCalledExactlyOnceWith(5)
     expect(requetes).toEqual([LANCER, 'GET /api/sessions/ouverte'])

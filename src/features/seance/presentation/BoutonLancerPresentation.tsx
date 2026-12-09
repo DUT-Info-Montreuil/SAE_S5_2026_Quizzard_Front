@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { Icone } from '../../../shared/ui/Icone.tsx'
+import { PopIn, ZonePopIns } from '../../../shared/ui/PopIn.tsx'
 import { useLancerQuiz } from '../application/useLancerQuiz.ts'
 import type { OptionsLancerQuiz } from '../application/useLancerQuiz.ts'
 import './ecranEnseignant.css'
@@ -36,6 +37,9 @@ export function BoutonLancerPresentation({
   const idListe = useId()
   const echec = etat.phase === 'ECHEC' ? etat.echec : null
   const enCours = etat.phase === 'EN_COURS'
+  // Alerte « question incomplète » fermée (croix ou délai) pour ce quiz ; elle revient si un autre quiz l'est aussi.
+  const [incompletFerme, setIncompletFerme] = useState<number | null>(null)
+  const incomplet = idQuiz !== null && !quizPret
 
   return (
     <div className="lancement">
@@ -63,6 +67,7 @@ export function BoutonLancerPresentation({
           className="bouton-lancer"
           aria-label={enCours ? undefined : L.lancer}
           disabled={idQuiz === null || !quizPret || enCours}
+          title={incomplet ? L.quizIncomplet : undefined}
           onClick={lancer}
         >
           {enCours ? L.lancementEnCours : <><Icone nom="lecture" taille={14} />{L.lancerCourt}</>}
@@ -70,37 +75,47 @@ export function BoutonLancerPresentation({
       </div>
 
       {idQuiz === null && <p className="lancement-aide">{L.aucunQuiz}</p>}
-      {idQuiz !== null && !quizPret && <p className="alerte-lancement">{L.quizIncomplet}</p>}
+      {/* Notifications en pop-in hors du flux : elles ne décalent plus l'en-tête de E3 (QUIZZARD-64). Les décisions
+          (reprendre, autoriser) portent des actions : elles restent affichées jusqu'au choix. */}
+      <ZonePopIns>
+        {incomplet && incompletFerme !== idQuiz && (
+          <PopIn ton="info" onFermer={() => setIncompletFerme(idQuiz)}><p>{L.quizIncomplet}</p></PopIn>
+        )}
 
-      {echec?.type === 'MESSAGE' && (
-        <div className="alerte-lancement" role="alert">
-          <p>{echec.message}</p>
-          {echec.requestId !== null && <p className="alerte-reference">{L.reference} {echec.requestId}</p>}
-        </div>
-      )}
+        {echec?.type === 'MESSAGE' && (
+          <PopIn ton="erreur" onFermer={annuler} dureeMs={echec.requestId === null ? undefined : null}>
+            <p>{echec.message}</p>
+            {echec.requestId !== null && <p className="alerte-reference">{L.reference} {echec.requestId}</p>}
+          </PopIn>
+        )}
 
-      {echec?.type === 'SESSION_DEJA_OUVERTE' && (
-        <div className="alerte-lancement" role="alertdialog" aria-labelledby={idTitre}>
-          <p id={idTitre}>{echec.message}</p>
-          <div className="lancement-ligne">
-            <button type="button" className="bouton-lancer-secondaire" autoFocus onClick={reprendre}>
-              {L.reprendre}
-            </button>
-            <button type="button" className="bouton-lancer" onClick={terminerEtLancer}>{L.terminerEtLancer}</button>
-            <button type="button" className="bouton-lancer-secondaire" onClick={annuler}>{L.annuler}</button>
-          </div>
-        </div>
-      )}
+        {echec?.type === 'SESSION_DEJA_OUVERTE' && (
+          <PopIn ton="erreur" dureeMs={null}>
+            <div role="alertdialog" aria-labelledby={idTitre}>
+              <p id={idTitre}>{echec.message}</p>
+              <div className="lancement-ligne">
+                <button type="button" className="bouton-lancer-secondaire" autoFocus onClick={reprendre}>
+                  {L.reprendre}
+                </button>
+                <button type="button" className="bouton-lancer" onClick={terminerEtLancer}>{L.terminerEtLancer}</button>
+                <button type="button" className="bouton-lancer-secondaire" onClick={annuler}>{L.annuler}</button>
+              </div>
+            </div>
+          </PopIn>
+        )}
 
-      {echec?.type === 'ANNUAIRE_INDISPONIBLE' && (
-        <div className="alerte-lancement" role="alertdialog" aria-labelledby={idTitre}>
-          <p id={idTitre}>{echec.message}</p>
-          <div className="lancement-ligne">
-            <button type="button" className="bouton-lancer" onClick={autoriserEtLancer}>{L.autoriser}</button>
-            <button type="button" className="bouton-lancer-secondaire" autoFocus onClick={annuler}>{L.annuler}</button>
-          </div>
-        </div>
-      )}
+        {echec?.type === 'ANNUAIRE_INDISPONIBLE' && (
+          <PopIn ton="erreur" dureeMs={null}>
+            <div role="alertdialog" aria-labelledby={idTitre}>
+              <p id={idTitre}>{echec.message}</p>
+              <div className="lancement-ligne">
+                <button type="button" className="bouton-lancer" onClick={autoriserEtLancer}>{L.autoriser}</button>
+                <button type="button" className="bouton-lancer-secondaire" autoFocus onClick={annuler}>{L.annuler}</button>
+              </div>
+            </div>
+          </PopIn>
+        )}
+      </ZonePopIns>
     </div>
   )
 }
