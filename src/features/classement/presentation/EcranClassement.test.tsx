@@ -175,6 +175,13 @@ describe('états', () => {
     expect(screen.getByRole('button', { name: 'Page suivante du cours' })).toBeInTheDocument()
   })
 
+  it('sans participant : « Aucun participant pour l\'instant » (fiche UC11, point 8)', () => {
+    afficher(classement({ position: 0, lignes: [], nombreParticipants: 0 }))
+    expect(screen.getByText('Aucun participant pour l\'instant')).toBeInTheDocument()
+    expect(screen.queryByText('Le classement s\'affichera après la première question.')).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Podium' })).toBeNull()
+  })
+
   it('connexion perdue : bandeau discret en role="alert"', () => {
     afficher(classement(), { connexionPerdue: true })
     expect(screen.getByRole('alert')).toHaveTextContent('Connexion perdue, reconnexion en cours…')

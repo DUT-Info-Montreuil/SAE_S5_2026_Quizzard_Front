@@ -12,6 +12,8 @@ export const LIBELLES_CLASSEMENT = {
   suite: 'Suite du classement',
   points: 'pts',
   vide: 'Le classement s\'affichera après la première question.',
+  // Fiche UC11, point 8 (classement sans participant), mot pour mot : pas un libellé provisoire.
+  aucunParticipant: 'Aucun participant pour l\'instant',
   // E6, élément 5 (cahier des charges, §5.2.6)
   pageSuivante: 'Page suivante du cours',
   retourEditeur: 'Retour à l\'éditeur',

@@ -35,7 +35,10 @@ export function EcranClassement({ classement, connexionPerdue = false, onPageSui
             {classement.titre} · {L.participants(classement.nombreParticipants)}
           </p>
         </header>
-        {vide ? <p className="classement-vide">{L.vide}</p> : <Podium podium={podium} />}
+        {/* Sans participant (fiche UC11, point 8), puis sans question close : deux messages distincts. */}
+        {vide
+          ? <p className="classement-vide">{classement.nombreParticipants === 0 ? L.aucunParticipant : L.vide}</p>
+          : <Podium podium={podium} />}
       </div>
       <div className="classement-droite">
         {!vide && <SuiteClassement lignes={suite} />}
