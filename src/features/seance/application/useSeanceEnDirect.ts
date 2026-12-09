@@ -14,6 +14,7 @@ import {
 } from '../api/animationApi.ts'
 import type { LectureSeance } from '../api/animationApi.ts'
 import { destinationsAnimation } from '../api/destinationsAnimation.ts'
+import { adresseImageSeance } from '../api/imagesSeance.ts'
 import type { CanalAnimation } from '../api/destinationsAnimation.ts'
 import { convertirMessageAnimation } from '../api/lecturesAnimation.ts'
 import { MESSAGE_PANNE_SEANCE as MESSAGE_PANNE } from '../domain/erreursLancement.ts'
@@ -179,5 +180,7 @@ export function useSeanceEnDirect({
     questionSuivante: () => executer(demarrerQuestionSuivante),
     cloreQuestion: () => executer(cloreQuestionCourante),
     terminer: () => executer(cloturerSeance),
+    /** Adresse d'une image de la question projetée (QUIZZARD-148), lue sur la route publique de la séance. */
+    adresseImage: adresseImageSeance,
   }
 }

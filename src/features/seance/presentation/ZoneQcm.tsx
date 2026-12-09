@@ -1,6 +1,9 @@
 import { useId } from 'react'
+import type { CibleImageSeance } from '../api/imagesSeance.ts'
 import { basculerProposition } from '../domain/question.ts'
 import type { Proposition } from '../domain/question.ts'
+import { ImageSeance } from './ImageSeance.tsx'
+import { LIBELLES_IMAGES } from './libellesImagesSeance.ts'
 
 interface ZoneQcmProps {
   propositions: Proposition[]
@@ -8,10 +11,12 @@ interface ZoneQcmProps {
   choix: number[]
   onChanger: (choix: number[]) => void
   desactive: boolean
+  /** Adresse de l'image d'une proposition (QUIZZARD-148) ; absente : pas d'image. */
+  adresseImage?: (cible: CibleImageSeance) => string
 }
 
 /** E8-3, QCM : boutons radio en choix unique, cases à cocher en choix multiple (D13). Lettre et couleur. */
-export function ZoneQcm({ propositions, choixMultiple, choix, onChanger, desactive }: ZoneQcmProps) {
+export function ZoneQcm({ propositions, choixMultiple, choix, onChanger, desactive, adresseImage }: ZoneQcmProps) {
   const nom = useId()
 
   return (
@@ -34,6 +39,15 @@ export function ZoneQcm({ propositions, choixMultiple, choix, onChanger, desacti
             />
             <span className={`carte-reponse-lettre lettre-${i % 4}`} aria-hidden="true">{lettre}</span>
             <span className="visuellement-cache">Réponse {lettre} : </span>
+            {/* Image de la proposition (QUIZZARD-148), lue dans le nom de la case ; libellé vide = image seule. */}
+            {p.image && adresseImage && (
+              <ImageSeance
+                className="carte-reponse-image"
+                adresse={adresseImage({ genre: 'PROPOSITION', idProposition: p.idProposition })}
+                dimensions={p.image}
+                alt={LIBELLES_IMAGES.proposition(lettre)}
+              />
+            )}
             <span className="carte-reponse-libelle">{p.libelle}</span>
             <span className={choixMultiple ? 'indicateur indicateur-case' : 'indicateur'} aria-hidden="true">
               {coche ? '✓' : ''}

@@ -22,6 +22,8 @@ import { estEnDeveloppement } from '../../../shared/config/config.ts'
 import { tempsRestantMs } from '../../../shared/lib/heureServeur.ts'
 import type { ClientTempsReel } from '../../../shared/tempsReel/ClientTempsReel.ts'
 import { lireMonRang } from '../api/classementApi.ts'
+import { adresseImageSeance } from '../api/imagesSeance.ts'
+import type { CibleImageSeance } from '../api/imagesSeance.ts'
 import { envoyerReponse, lireEtat } from '../api/reponsesApi.ts'
 import type { CorpsReponse } from '../domain/corpsReponse.ts'
 import { echeanceQuestion } from '../domain/echeance.ts'
@@ -59,6 +61,8 @@ export interface RepondreQuestion {
   /** Question reçue par la lecture de l'état (arrivée en cours de question), pas par le temps réel. */
   arriveeEnCours: boolean
   valider: () => void
+  /** Adresse d'une image de la question (QUIZZARD-148). */
+  adresseImage: (idQuestion: number, cible: CibleImageSeance) => string
 }
 
 interface QuestionRecue {
@@ -215,5 +219,7 @@ export function useRepondreQuestion({
     tempsRestantMs: tempsRestant,
     arriveeEnCours: recue?.arriveeEnCours ?? false,
     valider,
+    /** Adresse d'une image de la question (QUIZZARD-148) : route publique de la séance, sans jeton. */
+    adresseImage: (idQuestion: number, cible: CibleImageSeance) => adresseImageSeance(codeAcces, idQuestion, cible),
   }
 }
