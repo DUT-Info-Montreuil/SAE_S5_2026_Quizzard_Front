@@ -4,9 +4,10 @@ import './PageMentionInformation.css'
 // Page « Mention d'information » (`/mention-information`, publique), liée depuis E7-5 (QUIZZARD-79). Seul endroit où
 // ce texte est écrit. Contenu tiré du cahier des charges, §4.4 (« Droit à l'information » : finalité, base légale, durée
 // de conservation, contact) et §4.3 (pseudonyme seul sur l'écran projeté).
+// Durées : celles de `docs/DATABASE.md` du back (§5), qui garde un quiz noté 12 mois ; le cahier dit 24 mois (plan UC17,
+// Q3), à mettre à jour.
 // TODO(QUIZZARD-79): texte À VALIDER par le délégué à la protection des données de l'IUT : base légale et durées sont
-// « proposées » dans le cahier, l'adresse de contact n'y est pas, et `docs/DATABASE.md` du back garde un quiz noté
-// 12 mois au lieu de 24 (plan UC17, Q3). Valeur provisoire : celle du cahier.
+// « proposées » dans le cahier, et l'adresse de contact n'y est pas.
 
 const TITRE = 'Mention d\'information'
 
@@ -50,7 +51,7 @@ const SECTIONS: readonly Section[] = [
     titre: 'Durée de conservation',
     liste: [
       'Quiz non noté : 3 mois.',
-      'Quiz noté : 24 mois, pour couvrir l\'année universitaire et les éventuelles contestations de notes.',
+      'Quiz noté : 12 mois, pour conserver la preuve de notation.',
       'Journaux de connexion : 6 mois.',
     ],
     paragraphes: ['Les données sont supprimées automatiquement à l\'échéance.'],
