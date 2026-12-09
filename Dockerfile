@@ -12,7 +12,7 @@ RUN printf 'VITE_API_URL=\n' > .env.production.local \
     && npm run build \
     && printf '%s\n' "$APP_VERSION" > dist/version.txt
 
-FROM nginx:1.29-alpine
+FROM nginx:1.31-alpine
 LABEL org.opencontainers.image.source="https://github.com/DUT-Info-Montreuil/SAE_S5_2026_Quizzard_Front"
 RUN apk upgrade --no-cache
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
