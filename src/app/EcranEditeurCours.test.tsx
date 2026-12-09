@@ -109,6 +109,7 @@ describe('EcranEditeurCours, élément 11 « Lancer la présentation » (UC7)', 
       insererPageQuiz: vi.fn(),
       retirerPage: vi.fn(),
       deplacerPage: vi.fn(),
+      archiverQuestion: vi.fn(),
     }
     const faux = vi.fn<typeof fetch>(async (url) => new Response(
       String(url).endsWith('/api/auth/csrf') ? '{}' : JSON.stringify({ idSession: 9 }),

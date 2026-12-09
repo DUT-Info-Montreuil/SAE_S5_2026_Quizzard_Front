@@ -4,9 +4,11 @@ import {
   ELEMENT_PAIRE_MAX, ENONCE_MAX, LIBELLE_MAX, MOTIFS_MAX, MOTIFS_MIN, PAIRES_MAX, PAIRES_MIN, PROPOSITIONS_MAX,
   PROPOSITIONS_MIN, reponsesSaisies,
 } from '../domain/contenuQuestion.ts'
-import type { ActionContenu, ContenuEdite, TypeQuestion } from '../domain/contenuQuestion.ts'
+import type { ApercuImage } from '../application/etatContenus.ts'
+import type { ActionContenu, CibleImageReponse, ContenuEdite, TypeQuestion } from '../domain/contenuQuestion.ts'
 import './EditeurQuiz.css'
 import { DialogueChangementType } from './DialogueChangementType.tsx'
+import { ImageReponse } from './ImageReponse.tsx'
 import { LIBELLES_QUIZ as L } from './libellesQuiz.ts'
 import { LigneMotif } from './LigneMotif.tsx'
 import type { TestMotif } from './LigneMotif.tsx'
@@ -21,6 +23,12 @@ interface CarteContenuQuestionProps {
   onAction(action: ActionContenu): void
   /** « Test d'un exemple » des motifs (élément 13) ; absent : pas de test. */
   onTesterMotif?: TestMotif
+  /** Image d'une proposition ou d'un élément à relier choisie (QUIZZARD-147) ; absent : pas d'image sur les réponses. */
+  onChoisirImage?(cible: CibleImageReponse, fichier: File): void
+  /** Aperçus des images, par `idImage`. */
+  apercus?: Readonly<Record<number, ApercuImage>>
+  /** Fichier refusé ou envoi échoué pour l'image d'une réponse : sous cette réponse. */
+  erreurImageReponse?: { cible: CibleImageReponse, message: string } | null
 }
 
 const lettre = (i: number) => String.fromCharCode(65 + i)
@@ -32,10 +40,30 @@ const ICONES_TYPE = { QCM: 'liste', POINTS_A_RELIER: 'lien', REPONSE_LIBRE: 'tex
  * réponses demande une confirmation (elles seraient effacées).
  */
 export function CarteContenuQuestion({
-  contenu: c, desactive = false, erreursLignes = {}, onAction, onTesterMotif,
+  contenu: c, desactive = false, erreursLignes = {}, onAction, onTesterMotif, onChoisirImage, apercus = {},
+  erreurImageReponse = null,
 }: CarteContenuQuestionProps) {
   const idEnonce = useId()
   const [typeDemande, setTypeDemande] = useState<TypeQuestion | null>(null)
+
+  /** Contrôle de l'image d'une réponse ; rien sans `onChoisirImage`. */
+  function imageDe(cible: CibleImageReponse, reponse: string, image: ContenuEdite['image']) {
+    if (onChoisirImage === undefined) return null
+    return (
+      <ImageReponse
+        reponse={reponse}
+        image={image}
+        apercu={image === null ? undefined : apercus[image.idImage]}
+        desactive={desactive}
+        onChoisir={(fichier) => onChoisirImage(cible, fichier)}
+        onRetirer={() => onAction({ type: 'IMAGE_REPONSE', cible, valeur: null })}
+      />
+    )
+  }
+  /** Message du dernier envoi d'image refusé pour cette ligne (proposition ou paire). */
+  const erreurImage = (id: number) => erreurImageReponse !== null && erreurImageReponse.cible.id === id
+    ? erreurImageReponse.message
+    : null
 
   function choisirType(type: TypeQuestion) {
     if (type === c.type) return
@@ -102,6 +130,7 @@ export function CarteContenuQuestion({
                   readOnly={desactive}
                   onChange={(e) => onAction({ type: 'PROPOSITION', id: p.id, libelle: e.target.value })}
                 />
+                {imageDe({ genre: 'PROPOSITION', id: p.id }, L.reponseProposition(lettre(i)), p.image)}
                 {c.propositions.length > PROPOSITIONS_MIN && !desactive && (
                   <button
                     type="button"
@@ -114,6 +143,7 @@ export function CarteContenuQuestion({
                 )}
               </div>
               {p.id in erreursLignes && <p id={`${idEnonce}-p${p.id}`} className="erreur-ligne">{erreursLignes[p.id]}</p>}
+              {erreurImage(p.id) !== null && <p className="erreur-ligne" role="alert">{erreurImage(p.id)}</p>}
             </li>
           ))}
           {c.propositions.length < PROPOSITIONS_MAX && !desactive && (
@@ -141,6 +171,7 @@ export function CarteContenuQuestion({
                   readOnly={desactive}
                   onChange={(e) => onAction({ type: 'PAIRE', id: p.id, cote: 'gauche', valeur: e.target.value })}
                 />
+                {imageDe({ genre: 'PAIRE', id: p.id, cote: 'gauche' }, L.reponseElement(i + 1, 'gauche'), p.imageGauche)}
                 <span aria-hidden="true">→</span>
                 <input
                   className="champ"
@@ -152,6 +183,7 @@ export function CarteContenuQuestion({
                   readOnly={desactive}
                   onChange={(e) => onAction({ type: 'PAIRE', id: p.id, cote: 'droite', valeur: e.target.value })}
                 />
+                {imageDe({ genre: 'PAIRE', id: p.id, cote: 'droite' }, L.reponseElement(i + 1, 'droite'), p.imageDroite)}
                 {c.paires.length > PAIRES_MIN && !desactive && (
                   <button
                     type="button"
@@ -164,6 +196,7 @@ export function CarteContenuQuestion({
                 )}
               </div>
               {p.id in erreursLignes && <p id={`${idEnonce}-p${p.id}`} className="erreur-ligne">{erreursLignes[p.id]}</p>}
+              {erreurImage(p.id) !== null && <p className="erreur-ligne" role="alert">{erreurImage(p.id)}</p>}
             </li>
           ))}
           {c.paires.length < PAIRES_MAX && !desactive && (

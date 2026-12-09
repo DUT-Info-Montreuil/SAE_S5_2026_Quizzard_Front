@@ -1,5 +1,6 @@
-import { segmentsAffiches, texteSegment } from '../domain/resultat.ts'
+import { LIBELLE_IMAGE_SEULE, segmentsAffiches, texteSegment } from '../domain/resultat.ts'
 import type { QuestionResultat, SegmentRepartition } from '../domain/resultat.ts'
+import { ImageProposition } from './ImageProposition.tsx'
 import { LIBELLES_RESULTATS as L } from './libellesResultats.ts'
 
 /** Légende courte d'un segment : la lettre et le nombre pour un QCM (le libellé est dans le `title`), sinon le texte. */
@@ -26,8 +27,10 @@ export function BarreRepartition({ question }: { question: Pick<QuestionResultat
       </div>
       <ul className="repartition-legende" aria-hidden="true">
         {segments.map((s) => (
-          <li key={s.cle} title={`${s.libelle} : ${s.nombre}`}>
+          <li key={s.cle} title={`${s.libelle === '' && s.image ? LIBELLE_IMAGE_SEULE : s.libelle} : ${s.nombre}`}>
             <span className={`repartition-pastille segment-${s.ton}`} />
+            {/* Image de la proposition (QUIZZARD-147) : à la place du libellé vide d'une image seule. */}
+            {s.image && <ImageProposition image={s.image} alt={L.imageProposition(s.cle)} />}
             {legende(question.type, s)}
           </li>
         ))}

@@ -3,7 +3,10 @@
 //   - énoncé : 1 000 caractères au plus ; obligatoire pour que la question soit complète, vide accepté en brouillon ;
 //   - QCM : 0 à 10 propositions de 1 à 500 caractères ; complète avec 2 propositions dont 1 bonne ;
 //   - points à relier : 0 à 10 paires, éléments de 1 à 300 caractères ; complète avec 2 paires ;
-//   - réponse libre : 0 à 20 motifs de 1 à 500 caractères, mode simple ou expression régulière ; complète avec 1 motif.
+//   - réponse libre : 0 à 20 motifs de 1 à 500 caractères, mode simple ou expression régulière ; complète avec 1 motif ;
+//   - image d'une réponse (QUIZZARD-145/147) : une proposition de QCM et chaque élément à relier peuvent avoir une image ;
+//     une réponse a du texte, une image, ou les deux (le texte devient facultatif avec une image). Pas d'image pour un
+//     motif de réponse libre.
 // Les bornes du back sont reprises ici pour éviter un envoi inutile ; le serveur fait foi.
 
 export type TypeQuestion = 'QCM' | 'POINTS_A_RELIER' | 'REPONSE_LIBRE'
@@ -13,13 +16,23 @@ export interface PropositionEditee {
   id: number
   libelle: string
   correcte: boolean
+  /** Image de la proposition (QUIZZARD-147) ; `null` sans image. */
+  image: ImageQuestion | null
 }
 
 export interface PaireEditee {
   id: number
   gauche: string
   droite: string
+  /** Images des éléments de gauche et de droite (QUIZZARD-147) ; `null` sans image. */
+  imageGauche: ImageQuestion | null
+  imageDroite: ImageQuestion | null
 }
+
+/** Réponse dont on choisit ou retire l'image (QUIZZARD-147) : une proposition, ou un côté d'une paire. */
+export type CibleImageReponse =
+  | { genre: 'PROPOSITION', id: number }
+  | { genre: 'PAIRE', id: number, cote: 'gauche' | 'droite' }
 
 export interface MotifEdite {
   id: number
@@ -61,8 +74,8 @@ export const EXEMPLE_MAX = 1000
 let prochainId = 1_000
 export const nouvelId = () => prochainId++
 
-const ligneProposition = (): PropositionEditee => ({ id: nouvelId(), libelle: '', correcte: false })
-const lignePaire = (): PaireEditee => ({ id: nouvelId(), gauche: '', droite: '' })
+const ligneProposition = (): PropositionEditee => ({ id: nouvelId(), libelle: '', correcte: false, image: null })
+const lignePaire = (): PaireEditee => ({ id: nouvelId(), gauche: '', droite: '', imageGauche: null, imageDroite: null })
 const ligneMotif = (): MotifEdite => ({ id: nouvelId(), motif: '', mode: 'SIMPLE' })
 
 /** Complète les listes avec des lignes vides jusqu'au nombre minimal affiché (elles ne sont jamais envoyées). */
@@ -89,8 +102,9 @@ export function contenuVide(type: TypeQuestion = 'QCM'): ContenuEdite {
 export interface ContenuServeur {
   type: TypeQuestion
   enonce: string
-  propositions: { libelle: string, estCorrecte: boolean }[]
-  paires: { elementGauche: string, elementDroit: string }[]
+  /** `image` (QUIZZARD-147) : absente ou `null` sans image ; `libelle` vide pour une proposition qui n'a qu'une image. */
+  propositions: { libelle: string, estCorrecte: boolean, image?: ImageQuestion | null }[]
+  paires: { elementGauche: string, elementDroit: string, imageGauche?: ImageQuestion | null, imageDroite?: ImageQuestion | null }[]
   motifs: { motif: string, modeMotif: ModeMotif }[]
   image: ImageQuestion | null
 }
@@ -99,8 +113,14 @@ export function contenuDepuisServeur(s: ContenuServeur): ContenuEdite {
   return completerLignes({
     type: s.type,
     enonce: s.enonce,
-    propositions: s.propositions.map((p) => ({ id: nouvelId(), libelle: p.libelle, correcte: p.estCorrecte })),
-    paires: s.paires.map((p) => ({ id: nouvelId(), gauche: p.elementGauche, droite: p.elementDroit })),
+    propositions: s.propositions.map((p) => ({ id: nouvelId(), libelle: p.libelle, correcte: p.estCorrecte, image: p.image ?? null })),
+    paires: s.paires.map((p) => ({
+      id: nouvelId(),
+      gauche: p.elementGauche,
+      droite: p.elementDroit,
+      imageGauche: p.imageGauche ?? null,
+      imageDroite: p.imageDroite ?? null,
+    })),
     motifs: s.motifs.map((m) => ({ id: nouvelId(), motif: m.motif, mode: m.modeMotif })),
     image: s.image,
   })
@@ -123,6 +143,8 @@ export type ActionContenu =
   | { type: 'AJOUTER_MOTIF' }
   | { type: 'RETIRER_MOTIF', id: number }
   | { type: 'IMAGE', valeur: ImageQuestion | null }
+  /** Image d'une réponse choisie (téléversée) ou retirée (`null`, QUIZZARD-147). */
+  | { type: 'IMAGE_REPONSE', cible: CibleImageReponse, valeur: ImageQuestion | null }
 
 export function reduireContenu<T extends ContenuEdite>(c: T, action: ActionContenu): T {
   switch (action.type) {
@@ -161,7 +183,24 @@ export function reduireContenu<T extends ContenuEdite>(c: T, action: ActionConte
       return { ...c, motifs: c.motifs.filter((m) => m.id !== action.id) }
     case 'IMAGE':
       return { ...c, image: action.valeur }
+    case 'IMAGE_REPONSE': {
+      const { cible, valeur } = action
+      if (cible.genre === 'PROPOSITION') {
+        return { ...c, propositions: c.propositions.map((p) => p.id === cible.id ? { ...p, image: valeur } : p) }
+      }
+      const champ = cible.cote === 'gauche' ? 'imageGauche' : 'imageDroite'
+      return { ...c, paires: c.paires.map((p) => p.id === cible.id ? { ...p, [champ]: valeur } : p) }
+    }
   }
+}
+
+/** Images des réponses de la saisie (propositions, puis éléments à relier), pour en lire les aperçus. */
+export function imagesDesReponses(c: ContenuEdite): ImageQuestion[] {
+  const images = [
+    ...c.propositions.map((p) => p.image),
+    ...c.paires.flatMap((p) => [p.imageGauche, p.imageDroite]),
+  ]
+  return images.filter((image): image is ImageQuestion => image !== null)
 }
 
 // ---- Contenu envoyé (PUT /api/questions/{idQuestion}/contenu)
@@ -172,8 +211,9 @@ const rempli = (texte: string) => texte.trim() !== ''
 export interface CorpsContenu {
   type: TypeQuestion
   enonce: string
-  propositions?: { libelle: string, estCorrecte: boolean }[]
-  paires?: { elementGauche: string, elementDroit: string }[]
+  /** `idImage` absent : sans image (le back retire l'image d'une réponse dont le champ n'est pas envoyé). */
+  propositions?: { libelle: string, estCorrecte: boolean, idImage?: number }[]
+  paires?: { elementGauche: string, elementDroit: string, idImageGauche?: number, idImageDroite?: number }[]
   motifs?: { motif: string, modeMotif: ModeMotif }[]
   /** `null` retire l'image. */
   idImage: number | null
@@ -191,16 +231,27 @@ export function preparerEnvoi(c: ContenuEdite): { corps: CorpsContenu, lignes: L
   const corps: CorpsContenu = { type: c.type, enonce: c.enonce.trim(), idImage: c.image?.idImage ?? null }
   switch (c.type) {
     case 'QCM': {
-      const gardees = c.propositions.filter((p) => rempli(p.libelle))
+      // Une proposition qui n'a qu'une image est remplie : son libellé part vide (QUIZZARD-147).
+      const gardees = c.propositions.filter((p) => rempli(p.libelle) || p.image !== null)
       lignes.propositions = gardees.map((p) => p.id)
-      corps.propositions = gardees.map((p) => ({ libelle: p.libelle.trim(), estCorrecte: p.correcte }))
+      corps.propositions = gardees.map((p) => ({
+        libelle: p.libelle.trim(),
+        estCorrecte: p.correcte,
+        ...(p.image === null ? {} : { idImage: p.image.idImage }),
+      }))
       break
     }
     case 'POINTS_A_RELIER': {
       // Une paire à moitié remplie est envoyée : le serveur la refuse et la désigne (`champs`).
-      const gardees = c.paires.filter((p) => rempli(p.gauche) || rempli(p.droite))
+      const gardees = c.paires.filter((p) =>
+        rempli(p.gauche) || rempli(p.droite) || p.imageGauche !== null || p.imageDroite !== null)
       lignes.paires = gardees.map((p) => p.id)
-      corps.paires = gardees.map((p) => ({ elementGauche: p.gauche.trim(), elementDroit: p.droite.trim() }))
+      corps.paires = gardees.map((p) => ({
+        elementGauche: p.gauche.trim(),
+        elementDroit: p.droite.trim(),
+        ...(p.imageGauche === null ? {} : { idImageGauche: p.imageGauche.idImage }),
+        ...(p.imageDroite === null ? {} : { idImageDroite: p.imageDroite.idImage }),
+      }))
       break
     }
     case 'REPONSE_LIBRE': {
