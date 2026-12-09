@@ -154,7 +154,7 @@ Destinations du back et usage par le front :
 
 | Destination | Contenu (back) | Écrans abonnés | Effet côté front |
 |---|---|---|---|
-| `/topic/sessions/{codeAcces}/etat` | `{etat, position, idQuestion, echeance, prochainPassage}` (`prochainPassage` : heure ISO du passage automatique ou `null`, UC14) | E5, E8, E9 | Change de page ou d'écran, met à jour l'échéance ; E5 affiche « Question suivante dans N s » |
+| `/topic/sessions/{codeAcces}/etat` | `{etat, position, idQuestion, echeance}` | E5, E8, E9 | Change de page ou d'écran, met à jour l'échéance |
 | `/topic/sessions/{codeAcces}/question` | Énoncé, propositions sans réponse attendue, durée, échéance | E5, E8 | Affiche la question, lance le décompte |
 | `/topic/sessions/{codeAcces}/connectes` | `{nombre}` | E5 | Compteur de connectés |
 | `/topic/sessions/{codeAcces}/repartition` | Nombre de réponses par proposition, total | E5 | Histogramme en direct (au plus un message toutes les 300 ms) |
