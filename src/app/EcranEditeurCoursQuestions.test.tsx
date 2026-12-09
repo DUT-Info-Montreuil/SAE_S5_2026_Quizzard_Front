@@ -10,6 +10,7 @@ import type { ApiContenus } from '../features/quiz/application/useContenusQuesti
 import { BAREME_PAR_DEFAUT } from '../features/quiz/domain/bareme.ts'
 import type { BaremeEnregistre } from '../features/quiz/domain/bareme.ts'
 import type { ApiDeroule } from '../features/quiz/application/useDeroule.ts'
+import type { ApiDureeQuiz } from '../features/quiz/application/useDureeQuiz.ts'
 import { contenuDepuisServeur } from '../features/quiz/domain/contenuQuestion.ts'
 import type { ContenuEnregistre } from '../features/quiz/domain/contenuQuestion.ts'
 import { DEROULE_EDITE_PAR_DEFAUT } from '../features/quiz/domain/deroule.ts'
@@ -105,6 +106,11 @@ const apiDeroule: ApiDeroule = {
   enregistrerDeroule: async (_id, deroule) => ({ deroule, modeModifie: false }),
 }
 
+const apiDuree: ApiDureeQuiz = {
+  lireDuree: async (idQuiz) => ({ idQuiz, dureeParDefautSec: 20, modifiable: true, questions: [] }),
+  definirDuree: async (idQuiz, d) => ({ idQuiz, dureeParDefautSec: d, modifiable: true, questions: [] }),
+}
+
 function monter(apiEditeur = fausseApiEditeur(), api = fausseApiContenus()) {
   render(
     <MemoryRouter initialEntries={['/cours/7/editeur']}>
@@ -117,6 +123,7 @@ function monter(apiEditeur = fausseApiEditeur(), api = fausseApiContenus()) {
               options={{ api: apiEditeur, ouvrirPdf: async () => fauxDocumentPdf(4) }}
               contenus={{ api, urls: { creer: () => 'blob:1', liberer: () => undefined } }}
               apiDeroule={apiDeroule}
+              apiDuree={apiDuree}
             />
           )}
         />
