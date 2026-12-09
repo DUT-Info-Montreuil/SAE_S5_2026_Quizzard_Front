@@ -131,6 +131,23 @@ export function retirerPage(idPage: number, signal?: AbortSignal): Promise<Resul
 }
 
 /**
+ * `DELETE /api/questions/{idQuestion}` → `204` sans corps (QUIZZARD-143, back docs/API.md §3.3) : la question est
+ * archivée et sa page retirée de la dernière version du cours ; le quiz est conservé. Erreurs : `401`, `404`
+ * `QUESTION_INTROUVABLE` (déjà supprimée), `409` `QUIZ_EN_SEANCE` (séance préparée ou en cours).
+ * Appelée depuis l'éditeur du cours parce qu'elle retire une page : les pages sont relues ensuite.
+ */
+export async function archiverQuestion(idQuestion: number, signal?: AbortSignal): Promise<ResultatModification> {
+  try {
+    await requete<unknown>(`/api/questions/${idQuestion}`, { methode: 'DELETE', signal })
+    return { resultat: 'REUSSIE', pages: null }
+  } catch (erreur) {
+    if (erreur instanceof ErreurHttp) return { resultat: 'REFUSEE', erreur }
+    if (signal?.aborted) throw erreur
+    return { resultat: 'ECHEC_RESEAU' }
+  }
+}
+
+/**
  * `PATCH /api/pages/{idPage}` `{numeroPage, ordre}` → `200` pages de la version à jour. `ordre` : rang parmi les
  * autres pages déjà à cet endroit (`emplacementDeplacement` du domaine).
  */

@@ -107,7 +107,9 @@ En place (plan [docs/plans/UC13-parametrer-bareme-question.md](docs/plans/UC13-p
 Contenu des questions branché sur la route réelle (UC4, voir la section suivante). Reste :
 
 - Brancher sur le back : durée par défaut du quiz (UC5, champ de la barre du quiz), réappliquer les quiz (UC6), déroulé et
-  écrans intermédiaires (UC14), `DELETE /api/questions/{idQuestion}`.
+  écrans intermédiaires (UC14).
+- « Supprimer la question » (QUIZZARD-143) : faire valider le titre et le texte de la confirmation et le libellé
+  « Supprimer » (provisoires, `cours/presentation/libelles.ts`) ; tester contre le back (`develop`).
 - Réordonner les écrans intermédiaires (poignée de la maquette) ; ordre fixe pour l'instant.
 - Numérotation de la bande des pages : position dans le cours (UC3) ou numéro de page du PDF (maquette) ?
 - Faire valider les libellés « provisoire » de `quiz/presentation/libellesQuiz.ts`.
