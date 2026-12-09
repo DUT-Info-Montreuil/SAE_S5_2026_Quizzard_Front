@@ -159,6 +159,13 @@ body:has(.editeur-cours) {
   padding: 12px calc(var(--espace) * 1.5);
 }
 
+/* Retour vers « Mes cours » (QUIZZARD-142), comme l'ancien en-tête EnteteCours */
+.editeur-cours .lien-retour {
+  color: var(--couleur-structure);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .entete-editeur-titre {
   margin: 0;
   font-size: var(--taille-reponse);

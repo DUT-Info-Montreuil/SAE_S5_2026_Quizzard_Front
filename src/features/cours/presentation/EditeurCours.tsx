@@ -32,10 +32,13 @@ interface Props {
   onDeplacerVers(emplacement: Emplacement): void
   /**
    * Éléments fournis par l'assemblage (`app`), une feature n'importe pas l'autre (CLAUDE.md, règle 1) :
+   * - `retour` : lien de retour vers l'écran d'origine (« ← Mes cours », QUIZZARD-142), aussi quand le cours ne se
+   *   charge pas ;
    * - `actionsEntete` : éléments 9 à 11 de l'en-tête ;
    * - `barreQuiz`, `apercuQuiz`, `panneau` : page de quiz sélectionnée (éléments 4 à 8 et 12 à 18).
    * Absents : emplacements vides « hors périmètre », comme pour l'UC3.
    */
+  retour?: ReactNode
   actionsEntete?: ReactNode
   barreQuiz?: ReactNode
   apercuQuiz?: ReactNode
@@ -68,6 +71,7 @@ export function EditeurCours(props: Props) {
   if (etat.nom === 'ERREUR_CHARGEMENT') {
     return (
       <main className="editeur-cours editeur-cours-attente">
+        {props.retour}
         <BandeauErreur erreur={etat.erreur} requestId={etat.erreur.requestId} onRecharger={props.onRecharger} />
       </main>
     )
@@ -80,7 +84,7 @@ export function EditeurCours(props: Props) {
 
   return (
     <div className="editeur-cours">
-      <EnteteEditeur cours={etat.cours} actions={props.actionsEntete} />
+      <EnteteEditeur cours={etat.cours} retour={props.retour} actions={props.actionsEntete} />
       {etat.nom === 'LECTURE_SEULE' && (
         // TODO(UC3): texte du mode lecture seule absent de la spec. Valeur provisoire : message de COURS_ARCHIVE.
         <p className="bandeau-lecture-seule">{ERREURS_INSERTION.COURS_ARCHIVE.message}</p>
