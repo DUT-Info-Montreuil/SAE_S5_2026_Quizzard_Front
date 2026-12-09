@@ -346,6 +346,8 @@ un état vide (« Aucun cours pour l'instant », etc.).
 ### Erreurs et messages
 
 - Les messages d'erreur du back (`error`) sont déjà en français et sans donnée personnelle : les afficher tels quels.
+- Une seule apostrophe dans les textes : la droite (`'`), jamais la courbe (`’`), même quand le dossier de conception
+  en met une (QUIZZARD-65). La règle ESLint `no-restricted-syntax` de `eslint.config.js` refuse `’` dans le code.
 - Pour un `422`, afficher chaque message de `champs` sous le champ concerné.
 - Pas de donnée personnelle dans `console.log` ; pas de `console.log` oublié dans le code fusionné.
 
