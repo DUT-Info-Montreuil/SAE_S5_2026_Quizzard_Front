@@ -1,8 +1,0 @@
-.git
-.idea
-.vscode
-node_modules
-dist
-.env
-*.local
-docs

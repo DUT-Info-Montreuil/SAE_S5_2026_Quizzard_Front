@@ -1,9 +1,0 @@
-/* Styles globaux. Marge par défaut du navigateur retirée : les écrans occupent toute la fenêtre (100dvh). */
-body {
-  margin: 0;
-}
-
-/* Bouton non sélectionnable : curseur interdit partout (QUIZZARD-66) ; chaque écran le grise dans son style. */
-button:disabled {
-  cursor: not-allowed;
-}
