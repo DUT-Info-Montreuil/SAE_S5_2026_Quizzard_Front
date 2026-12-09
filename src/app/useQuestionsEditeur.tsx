@@ -2,7 +2,8 @@
 // contenu des questions de la feature `quiz`, qui ne s'importent pas l'une l'autre (CLAUDE.md, règle 1). Rend à
 // `EcranEditeurCours` les éléments à placer dans E3 : aperçu de la question (4 et 18), panneau (5, 6, 7 et 13), bouton
 // « Enregistrer » (10), l'état « quiz prêt » du bouton « Lancer » (11) et, pour l'UC13, le barème et la durée de chaque
-// question (éléments 12 et 8, aperçu, détail « QCM · 30 s » de la bande des pages).
+// question (éléments 12 et 8, aperçu, détail « QCM · 30 s » de la bande des pages). Le déroulé du quiz (UC14, éléments
+// 15 et 16) se place sous la question et s'enregistre avec elle.
 
 import type { ReactNode } from 'react'
 import type { EditeurCoursConnecte } from '../features/cours/application/useEditeurCours.ts'
@@ -34,6 +35,18 @@ export interface QuestionsEditeur {
   detailsPages: ReadonlyMap<number, string> | undefined
 }
 
+/**
+ * Déroulé du quiz de la page sélectionnée (UC14), assemblé par `EcranEditeurCours` : sa carte se place sous le contenu
+ * et le barème de la question, et le même « Enregistrer » l'enregistre.
+ */
+export interface DerouleEditeur {
+  panneau: ReactNode
+  /** Modifications du déroulé non enregistrées. */
+  modifie: boolean
+  enCours: boolean
+  enregistrer(): void
+}
+
 type PageQuestion = PageInseree & { idQuestion: number }
 
 /** Page de quiz dont le back donne la question : son contenu s'édite dans E3. */
@@ -56,6 +69,8 @@ export function useQuestionsEditeur(
   editeur: EditeurCoursConnecte,
   onNonConnecte: () => void,
   options?: OptionsContenusEditeur,
+  /** Déroulé du quiz de la page sélectionnée (UC14) ; `null` hors d'une page de quiz. */
+  deroule: DerouleEditeur | null = null,
 ): QuestionsEditeur {
   const { etat } = editeur
   const pagesQuestions = etat.nom === 'PRET' ? etat.pages.filter(estPageQuestion) : []
@@ -91,17 +106,25 @@ export function useQuestionsEditeur(
   }
 
   const vue = idAffichee === null ? null : questions.vue(idAffichee)
+  // Élément 10 : enregistre la question de la page et le déroulé du quiz, chacun s'il est modifié (UC4, UC13, UC14).
+  const contenuModifie = vue?.statut === 'PRET' && vue.modifie
+  const derouleModifie = deroule?.modifie ?? false
   const enregistrer = (
     <BoutonEnregistrer
-      modifie={vue?.statut === 'PRET' && vue.modifie}
-      enCours={vue?.statut === 'PRET' && vue.envoi}
-      bloque={!(vue?.statut === 'PRET' && vue.peutEnregistrer)}
-      alerterAvantDepart={questions.brouillonModifie}
-      onEnregistrer={() => idAffichee !== null && questions.enregistrer(idAffichee)}
+      modifie={contenuModifie || derouleModifie}
+      enCours={(vue?.statut === 'PRET' && vue.envoi) || (deroule?.enCours ?? false)}
+      // Seule une question modifiée et invalide bloque : le déroulé est vérifié par son propre hook.
+      bloque={contenuModifie && !(vue?.statut === 'PRET' && vue.peutEnregistrer)}
+      alerterAvantDepart={questions.brouillonModifie || derouleModifie}
+      onEnregistrer={() => {
+        if (contenuModifie && idAffichee !== null) questions.enregistrer(idAffichee)
+        if (derouleModifie) deroule?.enregistrer()
+      }}
     />
   )
   if (pageAffichee === null || idAffichee === null || vue === null) {
-    return { quizPret, enregistrer, apercuQuiz: undefined, panneau: undefined, detailsPages }
+    const panneau = deroule === null ? undefined : <div className="panneau-question">{deroule.panneau}</div>
+    return { quizPret, enregistrer, apercuQuiz: undefined, panneau, detailsPages }
   }
 
   const memeQuiz = pagesQuestions.filter((p) => p.idQuiz === pageAffichee.idQuiz)
@@ -128,7 +151,7 @@ export function useQuestionsEditeur(
           onTesterMotif={questions.testerMotif}
           onRecharger={editeur.onRecharger}
         />
-        <p className="hors-perimetre">Éléments 14 à 17 : hors périmètre UC13</p>
+        {deroule?.panneau}
       </div>
     ),
   }

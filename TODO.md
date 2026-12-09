@@ -76,7 +76,7 @@ Durée par défaut du quiz en place sur la route réelle, d'après le contrat du
 pas encore livrée par le back). Reste :
 
 - Vérifier le front contre le back une fois la route livrée (forme de `modifiable`, `champs` du 422).
-- Durée par question (`dureeSec`) : attend l'éditeur de questions (UC4).
+- « Durée du quiz (N s) » de la carte barème (UC13) ne lit pas encore la durée par défaut : la brancher sur `/duree`.
 - Faire valider le libellé provisoire « Durée par défaut » et la saisie en secondes.
 
 ## UC4 « Choisir le type de question » (E3 éléments 4 à 7, 10, 13 et 18)
@@ -115,8 +115,7 @@ En place (plan [docs/plans/UC13-parametrer-bareme-question.md](docs/plans/UC13-p
 
 Contenu des questions branché sur la route réelle (UC4, voir la section suivante). Reste :
 
-- Brancher sur le back : durée par défaut du quiz (UC5, champ de la barre du quiz), réappliquer les quiz (UC6), déroulé et
-  écrans intermédiaires (UC14), `DELETE /api/questions/{idQuestion}`.
+- Brancher sur le back : réappliquer les quiz (UC6), `DELETE /api/questions/{idQuestion}`.
 - Réordonner les écrans intermédiaires (poignée de la maquette) ; ordre fixe pour l'instant.
 - Numérotation de la bande des pages : position dans le cours (UC3) ou numéro de page du PDF (maquette) ?
 - Faire valider les libellés « provisoire » de `quiz/presentation/libellesQuiz.ts`.
