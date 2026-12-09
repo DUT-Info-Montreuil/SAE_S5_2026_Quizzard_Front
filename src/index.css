@@ -2,3 +2,8 @@
 body {
   margin: 0;
 }
+
+/* Bouton non sélectionnable : curseur interdit partout (QUIZZARD-66) ; chaque écran le grise dans son style. */
+button:disabled {
+  cursor: not-allowed;
+}

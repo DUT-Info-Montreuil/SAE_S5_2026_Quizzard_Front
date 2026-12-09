@@ -32,18 +32,48 @@ En place (plan [`docs/plans/UC8-rejoindre-quiz.md`](docs/plans/UC8-rejoindre-qui
 
 En place (plan [docs/plans/UC7-lancer-quiz-seance.md](docs/plans/UC7-lancer-quiz-seance.md)). Reste :
 
-- Désactiver « Lancer la présentation » quand une question est incomplète, une fois les questions connues (UC4, Q2).
 - Faire valider les libellés provisoires de E5 et du lancement (U1, U2) et la mise en page de E5 (aucune maquette).
 - Écrans intermédiaires (UC14, `…/ecran`), classement projeté E6 (UC11), image de la question (UC4), autorisation
   « identité non vérifiée » après coup (UC15).
 
+## UC4 « Choisir le type de question » (E3 éléments 4 à 7, 10, 13 et 18)
+
+En place (plan [docs/plans/UC4-choisir-type-question.md](docs/plans/UC4-choisir-type-question.md), démo
+`/demo/contenu-question`). Reste :
+
+- Faire valider les libellés provisoires de `quiz/presentation/libellesQuiz.ts` : confirmation du changement de type,
+  modes de motif (« Texte », « Expression régulière »), test d'un exemple, état de l'image, titre « Question incomplète »,
+  « Question enregistrée. », texte du bouton « Réessayer » (Q2).
+- Nombre maximal de propositions d'un QCM : 4 (charte, quatre couleurs) ou 10 (back) ? (Q1).
+- Après la copie d'une question verrouillée, l'éditeur relit le cours et revient à la page 1 du PDF : garder la page
+  sélectionnée (Q3).
+- « Enregistrer » n'enregistre que la question affichée ; les brouillons des autres pages sont gardés et signalés à la
+  fermeture de l'onglet seulement. Enregistrer toutes les questions modifiées ? Alerte à la navigation interne
+  (« ← Mes cours ») (Q4).
+- `GET /api/quiz/{idQuiz}` (indicateur « prêt à lancer ») pourrait remplacer les lectures page par page (Q5).
+- L'image de la question n'est pas encore montrée aux étudiants ni sur l'écran projeté (UC7, UC9 : canal de la séance).
+
+## UC13 « Paramétrer le barème d'une question » (E3 éléments 8 et 12)
+
+En place (plan [docs/plans/UC13-parametrer-bareme-question.md](docs/plans/UC13-parametrer-bareme-question.md), démo
+`/demo/contenu-question`). Reste :
+
+- Bornes « à valider avec le client » : points maximum de 0 à 2 000, durée de 10 à 600 s (Q1).
+- Faire valider les libellés provisoires de `quiz/presentation/libellesQuiz.ts` : durée du quiz sans valeur, « Durées
+  proposées », explication des points partiels pour une réponse libre, phrase de l'aperçu sans décroissance (Q2).
+- Question jouée dont le contenu **et** le barème changent, avec un barème refusé après la copie : l'éditeur recharge et le
+  brouillon du barème est perdu (Q3).
+- « Durée du quiz (N s) » n'a de valeur que si la question n'avait pas de durée propre : la durée par défaut du quiz
+  viendra de l'UC5 (Q4).
+- Jusqu'à 2 × une vingtaine de `GET` à l'ouverture de E3 (contenu et barème de chaque page) : une route
+  `GET /api/quiz/{idQuiz}` qui rendrait tout en une fois les éviterait.
+
 ## E3 « Éditeur cours + quiz » : éléments 5 à 18 (maquette)
 
-Interface en place dans la démo `/demo/editeur` (état local). Reste :
+Contenu des questions branché sur la route réelle (UC4, voir la section suivante). Reste :
 
-- Brancher sur le back : questions (UC4 : `POST /api/quiz/{idQuiz}/questions`, `PUT` / `DELETE /api/questions/{idQuestion}`,
-  image `PUT` / `DELETE .../image`), barème et durée (UC5), réappliquer les quiz (UC6), déroulé et écrans
-  intermédiaires (UC13, UC14), puis les afficher sur la route réelle `/cours/:idCours/editeur`.
+- Brancher sur le back : durée par défaut du quiz (UC5, champ de la barre du quiz), réappliquer les quiz (UC6), déroulé et
+  écrans intermédiaires (UC14), `DELETE /api/questions/{idQuestion}`.
 - Réordonner les écrans intermédiaires (poignée de la maquette) ; ordre fixe pour l'instant.
 - Numérotation de la bande des pages : position dans le cours (UC3) ou numéro de page du PDF (maquette) ?
 - Faire valider les libellés « provisoire » de `quiz/presentation/libellesQuiz.ts`.

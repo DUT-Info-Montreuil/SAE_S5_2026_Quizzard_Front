@@ -226,8 +226,7 @@ body:has(.mes-cours) { margin: 0; background: var(--couleur-fond); }
 
   & :is(a, button, input):focus-visible { outline: 3px solid var(--couleur-texte); outline-offset: 2px; }
 
-  & .alerte,
-  & .succes {
+  & .alerte {
     margin: 0;
     padding: 12px var(--espace);
     border-left: var(--arete) solid var(--couleur-action);
@@ -237,10 +236,6 @@ body:has(.mes-cours) { margin: 0; background: var(--couleur-fond); }
   }
   & .alerte p { margin-bottom: var(--espace-petit); }
   & .alerte .reference { font-weight: 400; }
-  & .succes {
-    border-color: var(--couleur-succes);
-    background: color-mix(in srgb, var(--couleur-succes) 12%, var(--couleur-carte));
-  }
 
   /* Écran étroit : chaque carte passe sur plusieurs lignes */
   @media (max-width: 860px) {

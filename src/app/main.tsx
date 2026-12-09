@@ -29,6 +29,7 @@ const routeur = createBrowserRouter([
   // Démo sans back, en développement seulement : absente du build de production.
   ...(import.meta.env.DEV
     ? [
+      { path: '/demo/contenu-question', lazy: async () => ({ Component: (await import('./demo/DemoContenuQuestion.tsx')).default }) },
       { path: '/demo/question', lazy: async () => ({ Component: (await import('./demo/DemoQuestion.tsx')).default }) },
       { path: '/demo/rejoindre', lazy: async () => ({ Component: (await import('./demo/DemoRejoindre.tsx')).default }) },
       { path: '/demo/editeur', lazy: async () => ({ Component: (await import('./demo/DemoEditeur.tsx')).default }) },
