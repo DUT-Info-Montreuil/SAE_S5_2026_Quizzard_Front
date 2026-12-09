@@ -185,7 +185,9 @@ QCM • 30 s », « Classement · cumulé »). L'éditeur tient dans l'écran ; 
 Les éléments 5 à 10 et 12 à 18 sont des composants de la feature `quiz` (`PanneauQuestion`, `ApercuQuestion`,
 `BarreQuiz`, `BoutonEnregistrer`) et `BoutonReappliquer` (`cours`), assemblés dans `app` ; ils ne sont branchés
 que dans la démo (état local, aucune route du back) en attendant UC4, UC5, UC6 et UC13. Sur la route réelle, l'élément
-11 et le déroulé (UC14 : éléments 14 à 17 et « Enregistrer », hook `useDeroule`) sont branchés : quand une page de
+11, le déroulé (UC14 : éléments 14 à 17 et « Enregistrer », hook `useDeroule`) et la durée par défaut du quiz
+(UC5 : champ `ChampDureeQuiz` dans `BarreQuiz`, hook `useDureeQuiz`, `/api/quiz/{idQuiz}/duree`, 10 s à 10 min,
+enregistrée par le même « Enregistrer ») sont branchés : quand une page de
 quiz est sélectionnée, `BarreQuiz` (mode, cours en séance) et `PanneauDeroule` (passage manuel ou automatique avec son
 délai, écrans de la question de la page avec leur délai) lisent et enregistrent `/api/quiz/{idQuiz}/deroule`. Les
 réglages valent pour tout le quiz, les écrans pour la question de la page. Les règles du back (délai de 3 à 60 s,

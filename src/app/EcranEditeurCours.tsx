@@ -4,10 +4,13 @@ import type { OptionsEditeurCours } from '../features/cours/application/useEdite
 import type { EtatEditeur } from '../features/cours/domain/machineEditeur.ts'
 import { EditeurCours } from '../features/cours/presentation/EditeurCours.tsx'
 import { useDeroule } from '../features/quiz/application/useDeroule.ts'
+import { useDureeQuiz } from '../features/quiz/application/useDureeQuiz.ts'
+import type { ApiDureeQuiz, DureeQuizConnectee } from '../features/quiz/application/useDureeQuiz.ts'
 import type { ApiDeroule, DerouleConnecte } from '../features/quiz/application/useDeroule.ts'
 import { avecDerouleDeQuestion, CHAMP_DELAI_PASSAGE, champEcrans, derouleDeQuestion } from '../features/quiz/domain/deroule.ts'
 import { BarreQuiz } from '../features/quiz/presentation/BarreQuiz.tsx'
 import { BoutonEnregistrer } from '../features/quiz/presentation/BoutonEnregistrer.tsx'
+import { ChampDureeQuiz } from '../features/quiz/presentation/ChampDureeQuiz.tsx'
 import { PanneauDeroule } from '../features/quiz/presentation/PanneauDeroule.tsx'
 import { BoutonLancerPresentation } from '../features/seance/presentation/BoutonLancerPresentation.tsx'
 
@@ -38,12 +41,30 @@ const LIBELLES_DEROULE = {
  * séance) et panneau (passage, écrans de la question de la page, « Enregistrer »). Branchés ici : la feature `cours`
  * ne connaît pas la feature `quiz`.
  */
-function zonesDeroule(d: DerouleConnecte, idQuestion: number | null, avant: number | null, apres: number | null, coursArchive: boolean) {
+function zonesDeroule(
+  d: DerouleConnecte, duree: DureeQuizConnectee, idQuestion: number | null, avant: number | null, apres: number | null,
+  coursArchive: boolean,
+) {
   const desactive = coursArchive || d.lectureSeule || d.enregistrement || d.statut !== 'PRET'
   const vue = derouleDeQuestion(d.deroule, idQuestion)
   const modifierVue = (modifie: typeof vue) => d.modifier(avecDerouleDeQuestion(d.deroule, idQuestion, modifie))
+  // Un seul « Enregistrer » (élément 10) : déroulé (UC14) et durée par défaut (UC5), chacun s'il a changé.
+  const modifie = d.modifie || duree.modifie
+  const enregistrer = () => {
+    if (d.modifie) d.enregistrer()
+    if (duree.modifie) duree.enregistrer()
+  }
   const barre = d.statut === 'PRET' && (
-    <BarreQuiz avant={avant} apres={apres} deroule={vue} desactive={desactive} onChange={modifierVue} />
+    <BarreQuiz avant={avant} apres={apres} deroule={vue} desactive={desactive} onChange={modifierVue}>
+      {duree.statut === 'PRET' && (
+        <ChampDureeQuiz
+          valeur={duree.valeur}
+          desactive={coursArchive || duree.lectureSeule || duree.enregistrement}
+          erreur={duree.erreurChamp}
+          onChange={duree.modifier}
+        />
+      )}
+    </BarreQuiz>
   )
   const panneau = (
     <div className="panneau-question">
@@ -57,12 +78,13 @@ function zonesDeroule(d: DerouleConnecte, idQuestion: number | null, avant: numb
             erreurEcrans={idQuestion === null ? undefined : d.champs[champEcrans(idQuestion)]}
             onDeroule={modifierVue}
           />
-          {!coursArchive && !d.lectureSeule && (
-            <BoutonEnregistrer modifie={d.modifie} enCours={d.enregistrement} onEnregistrer={d.enregistrer} />
+          {!coursArchive && (!d.lectureSeule || (duree.statut === 'PRET' && !duree.lectureSeule)) && (
+            <BoutonEnregistrer modifie={modifie} enCours={d.enregistrement || duree.enregistrement} onEnregistrer={enregistrer} />
           )}
         </>
       )}
       <p role={d.statut === 'ERREUR' || d.lectureSeule ? 'alert' : 'status'}>{d.message ?? ''}</p>
+      {duree.message !== null && <p role="alert">{duree.message}</p>}
       <p className="hors-perimetre">{LIBELLES_DEROULE.horsPerimetre}</p>
     </div>
   )
@@ -73,15 +95,18 @@ function zonesDeroule(d: DerouleConnecte, idQuestion: number | null, avant: numb
  * Éditeur E3 branché sur le back ; un 401 (état CONNEXION) mène à l'écran de connexion avec le retour (D5).
  * Élément 11 (UC7) : branché ici, la feature `cours` ne connaît pas la feature `seance`. Lancement ou reprise → E5.
  */
-export function EcranEditeurCours({ idCours, options, apiDeroule }: {
+export function EcranEditeurCours({ idCours, options, apiDeroule, apiDuree }: {
   idCours: number
   options?: OptionsEditeurCours
   /** Faux back du déroulé (tests) ; le vrai par défaut. */
   apiDeroule?: ApiDeroule
+  /** Faux back de la durée du quiz (tests) ; le vrai par défaut. */
+  apiDuree?: ApiDureeQuiz
 }) {
   const editeur = useEditeurCours(idCours, options)
   const pageQuiz = pageQuizDeLaSelection(editeur.etat)
   const deroule = useDeroule(pageQuiz?.idQuiz ?? null, apiDeroule)
+  const duree = useDureeQuiz(pageQuiz?.idQuiz ?? null, apiDuree)
   const navigate = useNavigate()
   const retour = routeEditeur(idCours)
 
@@ -106,6 +131,7 @@ export function EcranEditeurCours({ idCours, options, apiDeroule }: {
     ? null
     : zonesDeroule(
       deroule,
+      duree,
       pageQuiz.idQuestion ?? null,
       pageQuiz.numeroPage >= 1 ? pageQuiz.numeroPage : null,
       pageQuiz.numeroPage < etat.nbPages ? pageQuiz.numeroPage + 1 : null,

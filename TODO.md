@@ -31,12 +31,21 @@ back). Reste :
 - Délai proposé au passage en automatique (10 s) et libellés « provisoire » à valider.
 - `modeModifie` (mode noté changé) : lu mais non affiché.
 
+## UC5 « Définir la durée d'un quiz » (E3)
+
+Durée par défaut du quiz en place sur la route réelle, d'après le contrat du dossier UC5 (route `/api/quiz/{idQuiz}/duree`
+pas encore livrée par le back). Reste :
+
+- Vérifier le front contre le back une fois la route livrée (forme de `modifiable`, `champs` du 422).
+- Durée par question (`dureeSec`) : attend l'éditeur de questions (UC4).
+- Faire valider le libellé provisoire « Durée par défaut » et la saisie en secondes.
+
 ## E3 « Éditeur cours + quiz » : éléments 5 à 18 (maquette)
 
 Interface en place dans la démo `/demo/editeur` (état local). Reste :
 
 - Brancher sur le back : questions (UC4 : `POST /api/quiz/{idQuiz}/questions`, `PUT` / `DELETE /api/questions/{idQuestion}`,
-  image `PUT` / `DELETE .../image`), barème et durée (UC5), réappliquer les quiz (UC6), UC13, puis les afficher sur
+  image `PUT` / `DELETE .../image`), barème (UC5) et durée par question (UC5, après UC4), réappliquer les quiz (UC6), UC13, puis les afficher sur
   la route réelle `/cours/:idCours/editeur` (le déroulé UC14 y est déjà).
 - Réordonner les écrans intermédiaires (poignée de la maquette) ; l'ordre suit l'activation pour l'instant.
 - Numérotation de la bande des pages : position dans le cours (UC3) ou numéro de page du PDF (maquette) ?

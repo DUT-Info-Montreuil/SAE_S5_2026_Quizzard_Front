@@ -537,6 +537,13 @@
   border-color: var(--couleur-action);
 }
 
+.champ-duree-quiz {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
 .erreur-deroule {
   margin: 0;
   color: color-mix(in srgb, var(--couleur-action) 75%, var(--couleur-texte));
