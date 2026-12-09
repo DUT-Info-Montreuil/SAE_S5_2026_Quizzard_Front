@@ -1,8 +1,9 @@
 import type { KeyboardEvent } from 'react'
+import { ROUTE_MENTION_INFORMATION } from '../../../shared/config/routesPubliques.ts'
 import { LogoIut } from '../../../shared/ui/LogoIut.tsx'
 import type { EcranRejoindre as EtatEcranRejoindre, SessionPublique } from '../domain/ecranRejoindre.ts'
 import { LONGUEUR_MAX_PSEUDONYME, longueurPseudonyme, nettoyerPseudonyme } from '../domain/pseudonyme.ts'
-import { MENTION_INFORMATION } from './mentionInformation.ts'
+import { MENTION_INFORMATION_DEBUT, MENTION_INFORMATION_LIEN } from './mentionInformation.ts'
 import './ecranEtudiant.css'
 import './EcranRejoindre.css'
 
@@ -147,8 +148,11 @@ function Formulaire({ ecran, peutEntrer, onSaisie, onEntrer, onSuggestion }: Pro
         </button>
       </form>
 
-      {/* E7-5 */}
-      <p className="ecran-rejoindre-mention">{MENTION_INFORMATION}</p>
+      {/* E7-5 : la mention complète s'ouvre dans un nouvel onglet, pour garder le pseudonyme saisi (QUIZZARD-79). */}
+      <p className="ecran-rejoindre-mention">
+        {MENTION_INFORMATION_DEBUT}
+        <a href={ROUTE_MENTION_INFORMATION} target="_blank" rel="noopener noreferrer">{MENTION_INFORMATION_LIEN}</a>.
+      </p>
     </>
   )
 }

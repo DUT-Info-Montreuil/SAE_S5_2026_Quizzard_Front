@@ -293,7 +293,9 @@ et `EcranRejoindre.tsx` ; démo `/demo/rejoindre?cas=…` en développement.
 - Pseudonyme pris avec proposition : message, puis bouton secondaire portant le pseudonyme proposé ; un clic remplit
   le champ.
 - E7-4 (quiz noté, UC15) **non fait** : titres et « Ce quiz est noté : connecte-toi avec ton compte IUT. » seulement.
-- E7-5 : texte **provisoire** de la maquette, dans `seance/presentation/mentionInformation.ts` seulement.
+- E7-5 : texte **provisoire** de la maquette, dans `seance/presentation/mentionInformation.ts` seulement ; ses derniers
+  mots, « mention d'information », sont un lien vers la page `/mention-information` (QUIZZARD-79), ouverte dans un
+  nouvel onglet pour garder le pseudonyme saisi.
 - Sans formulaire : « Chargement… », quiz inexistant, quiz terminé, échec du chargement (message et « Recharger »).
 
 ### E8 – Question (étudiant) · UC8, UC9
@@ -312,7 +314,10 @@ n'est pas relu par REST. Démo sans back en développement : `/demo/question`.
 ### E9 – Résultat et classement (étudiant) · UC9, UC12
 
 - Confirmation après la validation ou à l'expiration du temps.
-- Points de la question et score total.
+- Points de la question et score total. **QUIZZARD-84** : dès la validation d'une réponse (et à l'expiration du temps,
+  en attente, après la fin du quiz), E9 affiche le score total et le rang de la **dernière question close**, sans
+  attendre la clôture de la question en cours ; les points de cette question n'arrivent qu'à sa clôture, sinon ils
+  diraient si la réponse est juste. Rien avant la première question close.
 - Rang sur le nombre de participants, avec l'évolution ; l'étudiant ne voit que son propre rang. **En place (UC12)** :
   le dernier rang connu reste affiché en attendant la question suivante et après la fin du quiz (« Le quiz est
   terminé. ») ; avant la première question close : « Ton rang s'affichera après la première question. » ; relu par
@@ -411,6 +416,8 @@ un état vide (« Aucun cours pour l'instant », etc.).
 ### Erreurs et messages
 
 - Les messages d'erreur du back (`error`) sont déjà en français et sans donnée personnelle : les afficher tels quels.
+- Une seule apostrophe dans les textes : la droite (`'`), jamais la courbe (`’`), même quand le dossier de conception
+  en met une (QUIZZARD-65). La règle ESLint `no-restricted-syntax` de `eslint.config.js` refuse `’` dans le code.
 - Pour un `422`, afficher chaque message de `champs` sous le champ concerné.
 - Notification ponctuelle (succès d'une action, refus d'une action, envoi en cours) : pop-in `PopIn` dans
   `ZonePopIns` (`shared/ui`), en haut à droite, hors du flux, pour ne pas décaler l'en-tête (QUIZZARD-64). Elle

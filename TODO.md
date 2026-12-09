@@ -16,7 +16,8 @@ de synthèse. Reste :
 - Faire valider les libellés provisoires (U1 : états, bandeau « non utilisable pour l'évaluation », infobulles, filtres),
   la façon de filtrer « Étudiant… » (Q1 : lignes du tableau, ou séances où l'étudiant a participé, ce que le back ne
   permet pas pour l'instant) et le filtre « Date » (Q4 : liste des jours).
-- Conservation d'une séance notée : 24 mois (cahier §4.4) ou 12 mois (`docs/DATABASE.md` du back) : à aligner (Q3, hors UC17).
+- Conservation d'une séance notée : 12 mois retenus, comme `docs/DATABASE.md` du back (QUIZZARD-79) ; le cahier §4.4 dit
+  24 mois, à mettre à jour (Q3, hors UC17).
 
 ## UC16 « Corriger les réponses libres » (E11)
 
@@ -43,6 +44,12 @@ En place (plan [`docs/plans/UC8-rejoindre-quiz.md`](docs/plans/UC8-rejoindre-qui
 - Questions à l'équipe et à l'enseignant : messages de panne réseau et de stockage indisponible (U1, U2, U5), texte
   de la mention E7-5 (U3), titre « Choisis ton pseudo pour rejoindre » (U4).
 - E7-4, connexion avec le compte IUT pour un quiz noté (UC15).
+- Page « Mention d'information » (`/mention-information`, QUIZZARD-79), liée depuis E7-5 : texte provisoire tiré du
+  cahier §4.4, à faire valider par le délégué à la protection des données (base légale et durées « proposées »,
+  adresse de contact absente). Quiz noté : 12 mois, durée de `docs/DATABASE.md` du back (le cahier dit 24 mois ; la
+  suppression automatique n'est pas encore codée côté back). À lier aussi depuis E1 et la connexion LDAP d'un étudiant
+  (UC1, UC15) ; la page tutoie, comme les écrans étudiant.
+
 ## UC10 « Créer un classement » (E4)
 
 En place côté front, d'après le contrat du dossier UC10 (`/api/classements` pas encore livrée par le back). Reste :
@@ -62,6 +69,9 @@ En place (dossier UC12, partie 4.9) : dernier rang gardé, rang absent avant la 
 - Vérifier avec le back de l'UC12 (QUIZZARD-125) une fois fusionné : route, forme de `MonRangResponse` et `position`
   dans `/user/queue/resultat`.
 - Faire valider « Le quiz est terminé. » et « Ton rang s'affichera après la première question. » (textes du dossier).
+- QUIZZARD-84 : score total et rang de la dernière question close affichés dès la validation (lus aussi dans
+  `GET …/etat`). Faire confirmer au client que « les points dès la validation » veut bien dire le score **avant** la
+  question en cours (choix du back : ses points n'arrivent qu'à la clôture). Libellé « Score total : N pts » provisoire.
 
 ## UC7 « Lancer un quiz en séance » (E3 élément 11, E5)
 

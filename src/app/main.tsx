@@ -4,7 +4,9 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import '../shared/styles/tokens.css'
 import '../shared/styles/police.css'
 import '../index.css'
+import { ROUTE_MENTION_INFORMATION } from '../shared/config/routesPubliques.ts'
 import { ConnexionProvisoire } from './ConnexionProvisoire.tsx'
+import { PageMentionInformation } from './PageMentionInformation.tsx'
 import { RouteMesCours } from './RouteMesCours.tsx'
 import { RouteQuestion } from './RouteQuestion.tsx'
 import { RouteRejoindre } from './RouteRejoindre.tsx'
@@ -14,6 +16,8 @@ const routeur = createBrowserRouter([
   { path: '/rejoindre/:codeAcces', Component: RouteRejoindre },
   { path: '/rejoindre/:codeAcces/question', Component: RouteQuestion },
   { path: '/connexion', Component: ConnexionProvisoire },
+  // Mention d'information RGPD (cahier §4.4), publique, liée depuis E7-5 (QUIZZARD-79).
+  { path: ROUTE_MENTION_INFORMATION, Component: PageMentionInformation },
   { path: '/cours', Component: RouteMesCours },
   // Éditeur E3 (enseignant) en `lazy` : PDF.js et l'éditeur restent hors du bundle des écrans étudiants.
   { path: '/cours/:idCours/editeur', lazy: async () => ({ Component: (await import('./RouteEditeur.tsx')).RouteEditeur }) },

@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ErreurHttp } from '../../../shared/http/ErreurHttp.ts'
 import type { ResultatConsultation, ResultatRejoindre } from '../api/rejoindreApi.ts'
 import type { ApiRejoindre } from '../application/useRejoindreQuiz.ts'
-import { MENTION_INFORMATION } from './mentionInformation.ts'
+import { MENTION_INFORMATION_LIEN } from './mentionInformation.ts'
 import { PageRejoindre } from './PageRejoindre.tsx'
 
 const SESSION = { titreCours: 'CM 1 Programmation avancée', titreQuiz: 'Quiz 1', estNotee: false }
@@ -36,7 +36,7 @@ describe('E7 assemblé', () => {
     await champ()
     expect(screen.getByText('CM 1 Programmation avancée • Quiz 1')).toBeInTheDocument()
     expect(bouton()).toBeInTheDocument()
-    expect(screen.getByText(MENTION_INFORMATION)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: MENTION_INFORMATION_LIEN })).toBeInTheDocument()
   })
 
   it.each([
@@ -50,7 +50,7 @@ describe('E7 assemblé', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(message)
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Entrer dans le quiz' })).not.toBeInTheDocument()
-    expect(screen.queryByText(MENTION_INFORMATION)).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: MENTION_INFORMATION_LIEN })).not.toBeInTheDocument()
   })
 
   it('bouton désactivé tant que le pseudonyme nettoyé est invalide', async () => {

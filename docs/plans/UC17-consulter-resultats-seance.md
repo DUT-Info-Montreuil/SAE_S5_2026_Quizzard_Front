@@ -193,7 +193,7 @@ LISTE_PRETE ──filtres changés──▶ liste filtrée ; la séance choisie 
 |---|---|---|
 | Q1 | Que filtre « Étudiant… » (E10-1) : les **séances** où l'étudiant a participé, ou les **lignes** du tableau de la séance affichée ? Le cahier dit « historique des séances (par cours, par date, par étudiant) » | Lignes du tableau (D4) |
 | Q2 | Boutons « Réponses libres à corriger » et « Exporter en CSV » : visibles et désactivés en attendant les UC16 et UC18, ou absents ? | Visibles, désactivés (D6) |
-| Q3 | Conservation d'une séance notée : **24 mois** dans le cahier (§4.4), **12 mois** dans `docs/DATABASE.md` du back (§5) : à aligner (hors UC17) | — |
+| Q3 | Conservation d'une séance notée : **24 mois** dans le cahier (§4.4), **12 mois** dans `docs/DATABASE.md` du back (§5) : à aligner (hors UC17) | 12 mois, comme le back (QUIZZARD-79) |
 | Q4 | Filtre « Date » (E10-1) : liste des jours qui ont une séance, ou sélecteur de date et de plage ? | Liste des jours (D4) |
 
 ### Libellés à faire valider (D17)

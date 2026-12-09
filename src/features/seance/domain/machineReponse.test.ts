@@ -5,7 +5,7 @@ import { questionQcm } from '../../../test/fabriques.ts'
 import type { CorpsReponse } from './corpsReponse.ts'
 import { connexionInterrompue, ETAT_INITIAL, reducerReponse } from './machineReponse.ts'
 import type { ActionReponse, Ecran, EtatReponse } from './machineReponse.ts'
-import type { Question, RangConnu, ResultatQuestion } from './question.ts'
+import type { Question, RangConnu, ResultatQuestion, ScoreEtat } from './question.ts'
 
 const question = questionQcm()
 const autreQuestion = questionQcm({ idQuestion: 7 })
@@ -391,5 +391,43 @@ describe('rang de l\'étudiant (UC12) : gardé à part de l\'écran', () => {
   it('SESSION_EXPIREE : état final, le rang n\'est plus modifié', () => {
     const depart = etat(ECRANS.SESSION_EXPIREE, false, rangLu)
     expect(reducerReponse(depart, { type: 'RESULTAT_RECU', resultat })).toBe(depart)
+  })
+})
+
+describe('score et rang relus par GET …/etat (QUIZZARD-84)', () => {
+  const score: ScoreEtat = { scoreTotal: 1250, rang: 3, nombreParticipants: 28 }
+  const resync = (rangConnu: RangConnu | null, scoreEtat: ScoreEtat | null = score) =>
+    reducerReponse(etat(ECRANS.CONFIRMEE, false, rangConnu), {
+      type: 'RESYNCHRONISEE', question: null, dejaRepondu: true, score: scoreEtat,
+    })
+
+  it('aucun rang connu : score et rang de l\'état, sans position, évolution ni points', () => {
+    expect(resync(null).rang).toEqual(
+      { position: null, rang: 3, nombreParticipants: 28, evolution: null, points: null, scoreTotal: 1250 },
+    )
+  })
+
+  it('rang connu vide (avant la première clôture) : remplacé par le rang de l\'état', () => {
+    expect(resync({ ...rangLu, position: 0, rang: null }).rang?.rang).toBe(3)
+  })
+
+  it('rang déjà reçu ou relu : gardé, la lecture de l\'état peut être partie avant la clôture', () => {
+    expect(resync(rangLu).rang).toBe(rangLu)
+  })
+
+  it('état sans score, ou avec un rang nul : rang connu inchangé', () => {
+    expect(resync(null, null).rang).toBeNull()
+    expect(resync(null, { ...score, rang: null }).rang).toBeNull()
+  })
+
+  it('l\'écran est corrigé comme sans score', () => {
+    const depart = etat(ECRANS.CHARGEMENT)
+    const apres = reducerReponse(depart, { type: 'RESYNCHRONISEE', question: null, dejaRepondu: true, score })
+    expect(apres.ecran).toEqual({ nom: 'CONFIRMEE', idQuestion: null })
+  })
+
+  it('un résultat reçu ensuite remplace le rang tiré de l\'état', () => {
+    const apres = reducerReponse(resync(null), { type: 'RESULTAT_RECU', resultat })
+    expect(apres.rang).toEqual({ position: null, rang: 3, nombreParticipants: 24, evolution: 2, points: 875, scoreTotal: 1200 })
   })
 })

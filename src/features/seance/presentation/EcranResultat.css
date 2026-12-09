@@ -51,6 +51,21 @@
   overflow-wrap: anywhere;
 }
 
+/* E9-2 score total seul, dès la validation (QUIZZARD-84) */
+.carte-score-total-seul {
+  padding: var(--espace);
+  border: 2px solid color-mix(in srgb, var(--couleur-structure) 15%, var(--couleur-carte));
+  border-radius: calc(var(--rayon) * 2);
+  background: var(--couleur-carte);
+  font-size: var(--taille-reponse);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.carte-score-total-seul p {
+  margin: 0;
+}
+
 /* E9-3 rang de l'étudiant seul */
 .carte-rang {
   display: grid;
