@@ -161,7 +161,7 @@ Destinations du back et usage par le front :
 | `/topic/sessions/{codeAcces}/correction` | Bonnes réponses, répartition finale | E5, E8 | Révèle la bonne réponse ; côté étudiant, passage à E9 |
 | `/topic/sessions/{codeAcces}/ecran` | Écran intermédiaire à afficher | E5 (à venir, UC14) | Enchaîne bonne réponse, répartition, classement |
 | `/topic/sessions/{codeAcces}/classement` | Classement complet (pseudonymes, scores, évolution) | E5, E6 (à venir, UC11) | Classement projeté et podium animé |
-| `/user/queue/resultat` | `{points, scoreTotal, rang, nombreParticipants, evolution}` | E9 | Points, score total, rang de l'étudiant |
+| `/user/queue/resultat` | `{position, points, scoreTotal, rang, nombreParticipants, evolution}` | E9 | Points, score total, rang de l'étudiant ; `evolution` = places gagnées (positif = hausse, dossier UC12) |
 
 D'après la documentation du back, `connectes`, `repartition`, `ecran` et `classement` sont destinés à l'enseignant :
 le front étudiant ne s'y abonne pas.

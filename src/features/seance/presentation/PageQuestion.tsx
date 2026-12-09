@@ -38,7 +38,12 @@ export function PageQuestion({ onRejoindre, ...options }: PageQuestionProps) {
         />
       )}
       {ecran.nom !== 'CHARGEMENT' && ecran.nom !== 'SAISIE' && ecran.nom !== 'ENVOI' && (
-        <EcranResultat ecran={ecran} onRejoindre={onRejoindre} onRecharger={() => location.reload()} />
+        <EcranResultat
+          ecran={ecran}
+          rang={etat.rang}
+          onRejoindre={onRejoindre}
+          onRecharger={() => location.reload()}
+        />
       )}
     </>
   )

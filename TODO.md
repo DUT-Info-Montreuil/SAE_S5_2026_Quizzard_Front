@@ -43,6 +43,15 @@ En place (plan [`docs/plans/UC8-rejoindre-quiz.md`](docs/plans/UC8-rejoindre-qui
 - Questions à l'équipe et à l'enseignant : messages de panne réseau et de stockage indisponible (U1, U2, U5), texte
   de la mention E7-5 (U3), titre « Choisis ton pseudo pour rejoindre » (U4).
 - E7-4, connexion avec le compte IUT pour un quiz noté (UC15).
+## UC12 « Consulter le classement » (E9, étudiant)
+
+En place (dossier UC12, partie 4.9) : dernier rang gardé, rang absent avant la première question close, relecture par
+`GET …/classement/moi` à chaque connexion STOMP. Reste :
+
+- Vérifier avec le back de l'UC12 (QUIZZARD-125) une fois fusionné : route, forme de `MonRangResponse` et `position`
+  dans `/user/queue/resultat`.
+- Faire valider « Le quiz est terminé. » et « Ton rang s'affichera après la première question. » (textes du dossier).
+
 ## UC7 « Lancer un quiz en séance » (E3 élément 11, E5)
 
 En place (plan [docs/plans/UC7-lancer-quiz-seance.md](docs/plans/UC7-lancer-quiz-seance.md)). Reste :
