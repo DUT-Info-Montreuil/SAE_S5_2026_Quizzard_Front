@@ -1,27 +1,22 @@
 // Question et déroulé d'un quiz en cours d'édition dans E3 (éléments 5 à 8 et 12 à 18 ; UC4, UC5, UC13, UC14).
 // Domaine pur : aucun import de React ni du réseau. Règles reprises de la « Charte Editeur » (docs/maquettes) :
 //   5 type obligatoire ; 6 énoncé obligatoire ; 7 QCM : 2 propositions et 1 bonne réponse au moins, relier : 2 paires
-//   au moins ; 8 durée en secondes, bornes à fixer (par exemple 10 s à 10 min).
-// Le contenu (éléments 5, 6, 7, 13 et 18) est celui de l'UC4 : `contenuQuestion.ts`, branché sur le back. Le barème, la
-// durée (éléments 8 et 12, UC5 et UC13) et le déroulé (éléments 14 à 17, UC14) sont encore locaux.
-// TODO(UC13): l'enregistrement du barème (PUT /api/questions/{idQuestion}/bareme) n'est pas branché.
+//   au moins ; 8 durée en secondes, de 10 s à 10 min.
+// Le contenu (éléments 5, 6, 7, 13 et 18) est celui de l'UC4 : `contenuQuestion.ts`. Le barème et la durée de la
+// question (éléments 12 et 8) sont ceux de l'UC13 : `bareme.ts`. Le déroulé (éléments 14 à 17, UC14) est encore local.
 
+import { BAREME_PAR_DEFAUT, reduireBareme } from './bareme.ts'
+import type { ActionBareme, BaremeEdite } from './bareme.ts'
 import { completude, contenuVide, reduireContenu } from './contenuQuestion.ts'
 import type { ActionContenu, ContenuEdite, TypeQuestion } from './contenuQuestion.ts'
 
 export type { ModeMotif, PaireEditee, PropositionEditee, TypeQuestion } from './contenuQuestion.ts'
 export { PAIRES_MIN, PROPOSITIONS_MAX, PROPOSITIONS_MIN } from './contenuQuestion.ts'
+export type { ActionBareme, BaremeEdite } from './bareme.ts'
+export { BAREME_PAR_DEFAUT } from './bareme.ts'
 export { imageAcceptee, TAILLE_IMAGE_MAX, TYPES_IMAGE } from './imageQuestion.ts'
 
-/** Barème et durée d'une question (éléments 12 et 8). */
-export interface BaremeEdite {
-  dureeSec: number
-  /** Barème (élément 12) : 1000 par défaut (docs/DESIGN.md, E3). */
-  pointsMax: number
-  decroissance: boolean
-  pointsPartiels: boolean
-}
-
+/** Ce que l'enseignant édite pour une question : son contenu (UC4) et son barème (UC13). */
 export type QuestionEditee = ContenuEdite & BaremeEdite
 
 export type TypeEcranIntermediaire = 'BONNE_REPONSE' | 'REPARTITION' | 'CLASSEMENT'
@@ -42,7 +37,7 @@ export interface DerouleQuiz {
   ecrans: EcranIntermediaireEdite[]
 }
 
-/** Durées proposées (élément 8), d'après la maquette. TODO(UC5): bornes à fixer avec le client. */
+/** Durées proposées en un clic (élément 8), d'après la maquette ; toute durée de 10 à 600 s se saisit. */
 export const DUREES_PROPOSEES = [10, 20, 30, 45, 60] as const
 
 export const DEROULE_PAR_DEFAUT: DerouleQuiz = {
@@ -56,35 +51,30 @@ export const DEROULE_PAR_DEFAUT: DerouleQuiz = {
   ],
 }
 
-export const BAREME_PAR_DEFAUT: BaremeEdite = { dureeSec: 30, pointsMax: 1000, decroissance: true, pointsPartiels: false }
-
 export function questionVide(type: TypeQuestion = 'QCM'): QuestionEditee {
   return { ...contenuVide(type), ...BAREME_PAR_DEFAUT }
 }
 
 /** Vrai si la question peut être lancée (pré-condition de l'UC7 : aucune question incomplète). */
 export function questionComplete(q: QuestionEditee): boolean {
-  return q.dureeSec > 0 && completude(q).complete
+  return (q.dureeSec === null || q.dureeSec > 0) && completude(q).complete
 }
-
-export type ActionBareme =
-  | { type: 'DUREE', valeur: number }
-  | { type: 'POINTS_MAX', valeur: number }
-  | { type: 'BASCULER_DECROISSANCE' }
-  | { type: 'BASCULER_POINTS_PARTIELS' }
 
 export type ActionQuestion = ActionContenu | ActionBareme
 
 export function reduireQuestion(q: QuestionEditee, action: ActionQuestion): QuestionEditee {
   switch (action.type) {
-    case 'DUREE':
-      return action.valeur > 0 ? { ...q, dureeSec: action.valeur } : q
+    case 'TYPE': {
+      // Une réponse libre est toujours « tout ou rien » : passer à ce type remet les points partiels à faux.
+      const suivante = reduireContenu(q, action)
+      return suivante.type === 'REPONSE_LIBRE' && suivante.pointsPartiels ? { ...suivante, pointsPartiels: false } : suivante
+    }
     case 'POINTS_MAX':
-      return Number.isInteger(action.valeur) && action.valeur >= 0 ? { ...q, pointsMax: action.valeur } : q
     case 'BASCULER_DECROISSANCE':
-      return { ...q, decroissance: !q.decroissance }
+    case 'DUREE':
+      return reduireBareme(q, action)
     case 'BASCULER_POINTS_PARTIELS':
-      return { ...q, pointsPartiels: !q.pointsPartiels }
+      return q.type === 'REPONSE_LIBRE' ? q : reduireBareme(q, action)
     default:
       return reduireContenu(q, action)
   }

@@ -46,6 +46,24 @@ describe('question éditée (Charte Editeur, éléments 5 à 8)', () => {
     expect(reduireQuestion(deux, { type: 'POINTS_MAX', valeur: 500 }).pointsMax).toBe(500)
   })
 
+  it('réponse libre : jamais de points partiels (changement de type et case)', () => {
+    const relier = appliquer(questionVide('POINTS_A_RELIER'), { type: 'BASCULER_POINTS_PARTIELS' })
+    expect(relier.pointsPartiels).toBe(true)
+    const libre = reduireQuestion(relier, { type: 'TYPE', valeur: 'REPONSE_LIBRE' })
+    expect(libre.pointsPartiels).toBe(false)
+    expect(reduireQuestion(libre, { type: 'BASCULER_POINTS_PARTIELS' })).toBe(libre)
+    // Revenir à un type qui les permet ne les rétablit pas : la case se recoche à la main.
+    expect(reduireQuestion(libre, { type: 'TYPE', valeur: 'QCM' }).pointsPartiels).toBe(false)
+  })
+
+  it('durée propre ou durée du quiz (nulle) ; question neuve sans durée propre', () => {
+    const q = questionVide('QCM')
+    expect(q.dureeSec).toBeNull()
+    expect(questionComplete(appliquer(q, { type: 'ENONCE', valeur: 'Q ?' }, { type: 'PROPOSITION', id: q.propositions[0].id, libelle: 'A' },
+      { type: 'PROPOSITION', id: q.propositions[1].id, libelle: 'B' }, { type: 'BASCULER_CORRECTE', id: q.propositions[0].id }))).toBe(true)
+    expect(reduireQuestion(reduireQuestion(q, { type: 'DUREE', valeur: 45 }), { type: 'DUREE', valeur: null }).dureeSec).toBeNull()
+  })
+
   it('écrans intermédiaires : activer sans modifier le déroulé d\'origine', () => {
     const d = basculerEcran(DEROULE_PAR_DEFAUT, 'CLASSEMENT')
     expect(d.ecrans.find((e) => e.type === 'CLASSEMENT')?.actif).toBe(true)
