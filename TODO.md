@@ -16,7 +16,8 @@ de synthèse. Reste :
 - Faire valider les libellés provisoires (U1 : états, bandeau « non utilisable pour l'évaluation », infobulles, filtres),
   la façon de filtrer « Étudiant… » (Q1 : lignes du tableau, ou séances où l'étudiant a participé, ce que le back ne
   permet pas pour l'instant) et le filtre « Date » (Q4 : liste des jours).
-- Conservation d'une séance notée : 24 mois (cahier §4.4) ou 12 mois (`docs/DATABASE.md` du back) : à aligner (Q3, hors UC17).
+- Conservation d'une séance notée : 12 mois retenus, comme `docs/DATABASE.md` du back (QUIZZARD-79) ; le cahier §4.4 dit
+  24 mois, à mettre à jour (Q3, hors UC17).
 
 ## UC16 « Corriger les réponses libres » (E11)
 
@@ -43,6 +44,12 @@ En place (plan [`docs/plans/UC8-rejoindre-quiz.md`](docs/plans/UC8-rejoindre-qui
 - Questions à l'équipe et à l'enseignant : messages de panne réseau et de stockage indisponible (U1, U2, U5), texte
   de la mention E7-5 (U3), titre « Choisis ton pseudo pour rejoindre » (U4).
 - E7-4, connexion avec le compte IUT pour un quiz noté (UC15).
+- Page « Mention d'information » (`/mention-information`, QUIZZARD-79), liée depuis E7-5 : texte provisoire tiré du
+  cahier §4.4, à faire valider par le délégué à la protection des données (base légale et durées « proposées »,
+  adresse de contact absente). Quiz noté : 12 mois, durée de `docs/DATABASE.md` du back (le cahier dit 24 mois ; la
+  suppression automatique n'est pas encore codée côté back). À lier aussi depuis E1 et la connexion LDAP d'un étudiant
+  (UC1, UC15) ; la page tutoie, comme les écrans étudiant.
+
 ## UC12 « Consulter le classement » (E9, étudiant)
 
 En place (dossier UC12, partie 4.9) : dernier rang gardé, rang absent avant la première question close, relecture par

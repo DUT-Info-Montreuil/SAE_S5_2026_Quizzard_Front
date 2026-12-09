@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { EcranRejoindre as EtatEcranRejoindre, SessionPublique } from '../domain/ecranRejoindre.ts'
 import { EcranRejoindre } from './EcranRejoindre.tsx'
-import { MENTION_INFORMATION } from './mentionInformation.ts'
+import { MENTION_INFORMATION, MENTION_INFORMATION_LIEN } from './mentionInformation.ts'
 
 const SESSION: SessionPublique = { titreCours: 'CM 1 Programmation avancée', titreQuiz: 'Quiz 1', estNotee: false }
 
@@ -46,7 +46,7 @@ describe('E7 : états sans formulaire', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(message)
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
-    expect(screen.queryByText(MENTION_INFORMATION)).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: MENTION_INFORMATION_LIEN })).not.toBeInTheDocument()
   })
 
   it('ECHEC_CHARGEMENT : message et « Recharger »', async () => {
@@ -63,7 +63,15 @@ describe('E7 : formulaire', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Choisis ton pseudo pour rejoindre')
     expect(screen.getByRole('textbox', { name: 'Pseudonyme' })).toBeInTheDocument()
     expect(bouton()).toBeInTheDocument()
-    expect(screen.getByText(MENTION_INFORMATION)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: MENTION_INFORMATION_LIEN }).closest('p')).toHaveTextContent(MENTION_INFORMATION)
+  })
+
+  it('E7-5 : « mention d\'information » ouvre la mention complète dans un nouvel onglet (QUIZZARD-79)', () => {
+    afficher(formulaire())
+    const lien = screen.getByRole('link', { name: MENTION_INFORMATION_LIEN })
+    expect(lien).toHaveAttribute('href', '/mention-information')
+    expect(lien).toHaveAttribute('target', '_blank')
+    expect(lien).toHaveAttribute('rel', 'noopener noreferrer')
   })
 
   it('champ adapté au clavier mobile, sans maxLength', () => {

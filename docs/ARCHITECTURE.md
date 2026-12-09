@@ -130,6 +130,7 @@ routes sont absentes du build de production.
 | Chemin proposé | Écran | Accès | Remarque |
 |---|---|---|---|
 | `/connexion` | E1 Connexion | Public | Page vide provisoire (UC1 à venir) ; paramètre `retour` : écran à rouvrir après la connexion |
+| `/mention-information` | Mention d'information | Public | **En place** (QUIZZARD-79) : finalité, base légale, données, durées de conservation, droits, contact (cahier §4.4, texte à valider) ; `app/PageMentionInformation.tsx`, chemin dans `shared/config/routesPubliques.ts` ; ouverte depuis E7-5 dans un nouvel onglet |
 | `/cours` | E2 Mes cours | Enseignant | Page d'accueil de l'enseignant ; **en place** (UC2) |
 | `/cours/:idCours/editeur` | E3 Éditeur cours + quiz | Enseignant | **En place** (UC3, éléments 1 à 4). Ouvre la dernière version ; sélection de page dans l'état ; hook `useEditeurCours` ; identifiant non entier → « Cours introuvable. » ; routes de lecture livrées par le back (cours, pages avec titre du quiz, PDF) ; retirer et déplacer une page de quiz (`DELETE` / `PATCH /api/pages/{idPage}`) ; **UC4** : éléments 4 à 7, 10, 13 et 18, contenu des questions par `useContenusQuestions` (`quiz/application`), monté par `app/useQuestionsEditeur` : lecture de toutes les questions, brouillons gardés par question, enregistrement en un `PUT`, image téléversée aussitôt, complétude qui désactive « Lancer » ; **UC13** : barème et durée de chaque question (éléments 8 et 12) lus avec le contenu (`GET .../bareme`), enregistrés par le même bouton « Enregistrer » (`PUT .../bareme` après le contenu), détail « QCM · 30 s » de la bande des pages |
 | `/classements` | E4 Classements | Enseignant | |
@@ -293,7 +294,7 @@ route de l'éditeur (`lazy`) et par un `import()` dynamique du hook `useEditeurC
 | Ressources externes | Aucune : pas de CDN, police, image ou script tiers. Une politique de sécurité du contenu (CSP) limitée à la même origine est à définir au reverse proxy. |
 | Liens | `rel="noopener noreferrer"` sur tout lien qui ouvre un nouvel onglet. |
 | Messages d'erreur | Message générique pour un échec de connexion (E1-4, E7-4), sans préciser le champ erroné. |
-| Information RGPD | Mention d'information sur E1, E7 (E7-5) et à la connexion LDAP d'un étudiant : finalité, base légale, durée de conservation, contact ; textes à valider avec le délégué à la protection des données. |
+| Information RGPD | Mention d'information sur E1, E7 (E7-5) et à la connexion LDAP d'un étudiant : finalité, base légale, durée de conservation, contact ; textes à valider avec le délégué à la protection des données. Texte complet sur la page publique `/mention-information` (QUIZZARD-79), liée depuis E7-5. |
 
 ## 10. Configuration
 

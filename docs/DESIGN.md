@@ -286,7 +286,9 @@ et `EcranRejoindre.tsx` ; démo `/demo/rejoindre?cas=…` en développement.
 - Pseudonyme pris avec proposition : message, puis bouton secondaire portant le pseudonyme proposé ; un clic remplit
   le champ.
 - E7-4 (quiz noté, UC15) **non fait** : titres et « Ce quiz est noté : connecte-toi avec ton compte IUT. » seulement.
-- E7-5 : texte **provisoire** de la maquette, dans `seance/presentation/mentionInformation.ts` seulement.
+- E7-5 : texte **provisoire** de la maquette, dans `seance/presentation/mentionInformation.ts` seulement ; ses derniers
+  mots, « mention d'information », sont un lien vers la page `/mention-information` (QUIZZARD-79), ouverte dans un
+  nouvel onglet pour garder le pseudonyme saisi.
 - Sans formulaire : « Chargement… », quiz inexistant, quiz terminé, échec du chargement (message et « Recharger »).
 
 ### E8 – Question (étudiant) · UC8, UC9
