@@ -137,6 +137,7 @@ export function useQuestionsEditeur(
           onAction={(action) => questions.modifier(idAffichee, action)}
           onTesterMotif={questions.testerMotif}
           onRecharger={editeur.onRecharger}
+          onChoisirImageReponse={(cible, fichier) => questions.choisirImage(idAffichee, fichier, cible)}
         />
         <p className="hors-perimetre">Éléments 14 à 17 : hors périmètre UC13</p>
       </div>

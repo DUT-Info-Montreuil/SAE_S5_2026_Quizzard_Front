@@ -719,3 +719,37 @@
   font-size: 0.875rem;
   font-weight: 600;
 }
+
+/* Image d'une réponse (QUIZZARD-147) : vignette dans le panneau, image dans l'aperçu de la question. */
+.image-reponse {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.image-reponse-vignette {
+  width: 32px;
+  height: 32px;
+  border-radius: calc(var(--rayon) / 2);
+  object-fit: cover;
+  color: var(--couleur-structure);
+}
+
+.apercu-reponse-image {
+  display: block;
+  flex: none;
+  width: 72px;
+  max-height: 72px;
+  overflow: hidden;
+  border-radius: calc(var(--rayon) / 2);
+  background: color-mix(in srgb, var(--couleur-structure) 8%, var(--couleur-carte));
+}
+
+.apercu-reponse-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+

@@ -1,4 +1,5 @@
 import type { VueQuestion } from '../application/useContenusQuestions.ts'
+import type { CibleImageReponse } from '../domain/contenuQuestion.ts'
 import type { ActionQuestion } from '../domain/questionEditee.ts'
 import { CarteBareme } from './CarteBareme.tsx'
 import { CarteContenuQuestion } from './CarteContenuQuestion.tsx'
@@ -13,6 +14,8 @@ interface PanneauContenuProps {
   onTesterMotif: TestMotif
   /** « Question introuvable : rechargez l'éditeur. » : relit le cours. */
   onRecharger(): void
+  /** Image d'une réponse choisie (QUIZZARD-147) ; absent : pas d'image sur les réponses. */
+  onChoisirImageReponse?(cible: CibleImageReponse, fichier: File): void
 }
 
 /**
@@ -20,7 +23,7 @@ interface PanneauContenuProps {
  * (éléments 12 et 8, UC13) et, après un enregistrement refusé, le message du dossier. Rien tant que la question n'est pas lue : l'aperçu (élément 4) porte
  * le chargement et l'erreur de lecture. Fragment : l'assemblage le place dans la colonne `.panneau-question`.
  */
-export function PanneauContenu({ vue, onAction, onTesterMotif, onRecharger }: PanneauContenuProps) {
+export function PanneauContenu({ vue, onAction, onTesterMotif, onRecharger, onChoisirImageReponse }: PanneauContenuProps) {
   if (vue.statut !== 'PRET') return null
   const { erreur } = vue
   return (
@@ -41,6 +44,9 @@ export function PanneauContenu({ vue, onAction, onTesterMotif, onRecharger }: Pa
         erreursLignes={erreur?.parLigne}
         onAction={onAction}
         onTesterMotif={onTesterMotif}
+        onChoisirImage={onChoisirImageReponse}
+        apercus={vue.apercus}
+        erreurImageReponse={vue.erreurImageReponse}
       />
       <CarteBareme
         question={vue.courant}

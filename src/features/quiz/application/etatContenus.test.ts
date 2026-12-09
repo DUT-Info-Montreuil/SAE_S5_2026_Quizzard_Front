@@ -235,6 +235,28 @@ describe('lectures dérivées', () => {
   })
 })
 
+describe('image d\'une réponse (QUIZZARD-147)', () => {
+  const IMAGE = { idImage: 32, largeur: 600, hauteur: 400 }
+
+  it('téléversée pour une proposition : posée sur cette proposition, aperçu gardé ; l\'image de la question ne change pas', () => {
+    const etat = appliquer(charger(20), { type: 'TELEVERSEMENT_DEBUT', idQuestion: 20 })
+    const id = pret(etat, 20).courant.propositions[0].id
+    const cible = { genre: 'PROPOSITION', id } as const
+    const apres = reduireContenus(etat, { type: 'IMAGE_TELEVERSEE', idQuestion: 20, image: IMAGE, url: 'blob:32', cible })
+    const entree = pret(apres, 20)
+    expect(entree.courant.propositions[0].image).toEqual(IMAGE)
+    expect(entree.courant.propositions[1].image).toBeNull()
+    expect(entree.courant.image).toEqual(pret(etat, 20).courant.image)
+    expect(entree.televersement).toBe(false)
+    expect(apres.apercus[32]).toEqual({ url: 'blob:32' })
+  })
+
+  it('fichier refusé pour une réponse : message rattaché à cette réponse, pas à l\'image de la question', () => {
+    const cible = { genre: 'PAIRE', id: 7, cote: 'droite' } as const
+    const etat = appliquer(charger(20), { type: 'IMAGE_REFUSEE', idQuestion: 20, message: 'L\'image dépasse 2 Mo.', cible })
+    expect(pret(etat, 20)).toMatchObject({ erreurImage: null, erreurImageReponse: { cible, message: 'L\'image dépasse 2 Mo.' } })
+  })
+})
 describe('questions qui quittent le cours (QUIZZARD-143)', () => {
   it('GARDER oublie les questions absentes, brouillon compris ; rien à oublier : même état', () => {
     const etat = appliquer(charger(20), charger(21), modifier(21, { type: 'ENONCE', valeur: 'Brouillon' }))

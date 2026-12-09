@@ -225,11 +225,20 @@ function creerApis(serveur: Serveur, comportement: () => Comportement) {
       await simuler('ENREGISTRER', signal)
       const image = corps.idImage === null ? undefined : serveur.images[corps.idImage]
       if (corps.idImage !== null && image === undefined) throw erreur(404, 'IMAGE_INTROUVABLE', 'Image introuvable.')
+      // Images des réponses (QUIZZARD-147) : rattachées comme celle de la question, champ absent = sans image.
+      const imageDe = (id: number | undefined) => {
+        if (id === undefined) return null
+        const lue = serveur.images[id]
+        if (lue === undefined) throw erreur(404, 'IMAGE_INTROUVABLE', 'Image introuvable : ajoutez-la à nouveau.')
+        return { idImage: id, largeur: lue.largeur, hauteur: lue.hauteur }
+      }
       const contenu: ContenuServeur = {
         type: corps.type,
         enonce: corps.enonce,
-        propositions: corps.propositions ?? [],
-        paires: corps.paires ?? [],
+        propositions: (corps.propositions ?? []).map(({ libelle, estCorrecte, idImage }) => ({ libelle, estCorrecte, image: imageDe(idImage) })),
+        paires: (corps.paires ?? []).map(({ elementGauche, elementDroit, idImageGauche, idImageDroite }) => ({
+          elementGauche, elementDroit, imageGauche: imageDe(idImageGauche), imageDroite: imageDe(idImageDroite),
+        })),
         motifs: corps.motifs ?? [],
         image: corps.idImage === null || image === undefined ? null : { idImage: corps.idImage, largeur: image.largeur, hauteur: image.hauteur },
       }
