@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { ChargeurClassements } from '../application/useListeClassements.ts'
 import type { Emplacement } from '../domain/cours.ts'
+import type { ErreurEditeur } from '../domain/erreursEditeur.ts'
 import { ERREURS_INSERTION } from '../domain/erreursEditeur.ts'
 import { emplacementsActifs, insertionPossible } from '../domain/machineEditeur.ts'
 import type { EtatEditeur, Selection } from '../domain/machineEditeur.ts'
+import { DUREE_POP_IN_MS, PopIn, ZonePopIns } from '../../../shared/ui/PopIn.tsx'
 import { ApercuPage } from './ApercuPage.tsx'
 import { BandeauErreur } from './BandeauErreur.tsx'
 import { DialogueChoixContenu } from './DialogueChoixContenu.tsx'
@@ -35,10 +37,13 @@ interface Props {
   onDeplacerVers(emplacement: Emplacement): void
   /**
    * Éléments fournis par l'assemblage (`app`), une feature n'importe pas l'autre (CLAUDE.md, règle 1) :
+   * - `retour` : lien de retour vers l'écran d'origine (« ← Mes cours », QUIZZARD-142), aussi quand le cours ne se
+   *   charge pas ;
    * - `actionsEntete` : éléments 9 à 11 de l'en-tête ;
    * - `barreQuiz`, `apercuQuiz`, `panneau` : page de quiz sélectionnée (éléments 4 à 8 et 12 à 18).
    * Absents : emplacements vides « hors périmètre », comme pour l'UC3.
    */
+  retour?: ReactNode
   actionsEntete?: ReactNode
   /**
    * Lecture des classements de l'enseignant (UC11) : le dialogue propose alors aussi une page de classement. Fournie par
@@ -65,6 +70,8 @@ export function EditeurCours(props: Props) {
   // termine (annulée, réussie ou refusée), une fois les boutons réactivés ; pendant l'envoi il est désactivé et ne
   // peut pas le recevoir. Disparu (page retirée) : le focus n'est pas déplacé.
   const [boutonOuvrant, setBoutonOuvrant] = useState<HTMLElement | null>(null)
+  // Erreur fermée (× ou délai) : masquée jusqu'à la suivante, qui est un nouvel objet.
+  const [erreurFermee, setErreurFermee] = useState<ErreurEditeur | null>(null)
   const nomInsertion = etat.nom === 'PRET' ? etat.insertion.nom : null
   useEffect(() => {
     if (nomInsertion === 'AUCUNE' && boutonOuvrant?.isConnected) boutonOuvrant.focus()
@@ -77,6 +84,7 @@ export function EditeurCours(props: Props) {
   if (etat.nom === 'ERREUR_CHARGEMENT') {
     return (
       <main className="editeur-cours editeur-cours-attente">
+        {props.retour}
         <BandeauErreur erreur={etat.erreur} requestId={etat.erreur.requestId} onRecharger={props.onRecharger} />
       </main>
     )
@@ -84,17 +92,31 @@ export function EditeurCours(props: Props) {
 
   const pret = etat.nom === 'PRET' ? etat : null
   const envoi = pret?.insertion.nom === 'ENVOI'
+  const erreurAffichee = pret?.erreur && pret.erreur !== erreurFermee ? pret.erreur : null
   const deplacementEnCours = pret?.insertion.nom === 'CHOIX_DEPLACEMENT'
 
   return (
     <div className="editeur-cours">
-      <EnteteEditeur cours={etat.cours} actions={props.actionsEntete} />
+      <EnteteEditeur cours={etat.cours} retour={props.retour} actions={props.actionsEntete} />
       {etat.nom === 'LECTURE_SEULE' && (
         // TODO(UC3): texte du mode lecture seule absent de la spec. Valeur provisoire : message de COURS_ARCHIVE.
         <p className="bandeau-lecture-seule">{ERREURS_INSERTION.COURS_ARCHIVE.message}</p>
       )}
-      {pret?.erreur && <BandeauErreur erreur={pret.erreur} onRecharger={props.onRecharger} />}
-      <p className="statut-insertion" role="status">{envoi ? LIBELLES.insertionEnCours : ''}</p>
+      <ZonePopIns>
+        {erreurAffichee && (
+          <PopIn
+            ton="erreur"
+            dureeMs={erreurAffichee.action === 'RECHARGER' ? null : DUREE_POP_IN_MS}
+            onFermer={() => setErreurFermee(erreurAffichee)}
+          >
+            <p>{erreurAffichee.message}</p>
+            {erreurAffichee.action === 'RECHARGER' && (
+              <button type="button" className="bouton-secondaire" onClick={props.onRecharger}>{LIBELLES.recharger}</button>
+            )}
+          </PopIn>
+        )}
+        {envoi && <PopIn ton="info" dureeMs={null}><p>{LIBELLES.insertionEnCours}</p></PopIn>}
+      </ZonePopIns>
       <main className="editeur-cours-corps">
         <div className="editeur-cours-centre">
           {props.barreQuiz}

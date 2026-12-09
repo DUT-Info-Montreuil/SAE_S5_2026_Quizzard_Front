@@ -15,6 +15,7 @@ import { ETAT_INITIAL, reduireEditeur } from '../../features/cours/domain/machin
 import type { ActionEditeur, EtatEditeur } from '../../features/cours/domain/machineEditeur.ts'
 import { emplacementDeplacement } from '../../features/cours/domain/numerotation.ts'
 import { EditeurCours } from '../../features/cours/presentation/EditeurCours.tsx'
+import { LienRetourMesCours } from '../LienRetourMesCours.tsx'
 import type { RendrePage } from '../../features/cours/presentation/RenduPdf.tsx'
 
 const NB_PAGES = 12
@@ -257,6 +258,7 @@ export default function DemoEditeur() {
       </label>
       <EditeurCours
         etat={etat}
+        retour={<LienRetourMesCours />}
         rendrePage={rendreFaussePage}
         onSelectionner={(selection) => envoyer({ type: 'SELECTIONNER', selection })}
         onOuvrirChoix={(emplacement) => envoyer({ type: 'OUVRIR_CHOIX', emplacement })}

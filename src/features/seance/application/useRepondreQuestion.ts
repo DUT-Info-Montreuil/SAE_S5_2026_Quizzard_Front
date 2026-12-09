@@ -12,6 +12,7 @@
 //   sinon à la reconnexion. Si ce renvoi échoue aussi, ou s'il n'a plus le temps de partir, l'écran passe en
 //   CHARGEMENT et l'état est relu par REST (`useTempsReelSeance`).
 // - Nouvelle question : saisie remise à zéro (le reducer repasse en SAISIE).
+// - Rang (UC12) : reçu à chaque clôture, et relu par `GET …/classement/moi` après chaque connexion STOMP.
 //
 // Le client temps réel (`creerClient`) et l'API (`api`) sont injectables : vrais par défaut, faux pour la démo et les
 // tests.
@@ -20,6 +21,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { estEnDeveloppement } from '../../../shared/config/config.ts'
 import { tempsRestantMs } from '../../../shared/lib/heureServeur.ts'
 import type { ClientTempsReel } from '../../../shared/tempsReel/ClientTempsReel.ts'
+import { lireMonRang } from '../api/classementApi.ts'
 import { envoyerReponse, lireEtat } from '../api/reponsesApi.ts'
 import type { CorpsReponse } from '../domain/corpsReponse.ts'
 import { echeanceQuestion } from '../domain/echeance.ts'
@@ -33,9 +35,11 @@ import { useTempsReelSeance } from './useTempsReelSeance.ts'
 export interface ApiSeance {
   envoyerReponse: typeof envoyerReponse
   lireEtat: typeof lireEtat
+  /** Rang relu après chaque connexion (UC12). */
+  lireMonRang: typeof lireMonRang
 }
 
-const API_SEANCE: ApiSeance = { envoyerReponse, lireEtat }
+const API_SEANCE: ApiSeance = { envoyerReponse, lireEtat, lireMonRang }
 
 export interface OptionsRepondreQuestion {
   codeAcces: string
@@ -168,6 +172,7 @@ export function useRepondreQuestion({
     },
     surRenvoi,
     creerClient,
+    relireRang: (signal) => api.lireMonRang(codeAcces, jetonParticipant, signal),
   })
 
   // Décompte.

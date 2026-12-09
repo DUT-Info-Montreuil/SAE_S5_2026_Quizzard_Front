@@ -51,6 +51,21 @@
   overflow-wrap: anywhere;
 }
 
+/* E9-2 score total seul, dès la validation (QUIZZARD-84) */
+.carte-score-total-seul {
+  padding: var(--espace);
+  border: 2px solid color-mix(in srgb, var(--couleur-structure) 15%, var(--couleur-carte));
+  border-radius: calc(var(--rayon) * 2);
+  background: var(--couleur-carte);
+  font-size: var(--taille-reponse);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.carte-score-total-seul p {
+  margin: 0;
+}
+
 /* E9-3 rang de l'étudiant seul */
 .carte-rang {
   display: grid;
@@ -93,6 +108,13 @@
 
 .carte-rang-evolution[data-sens="hausse"] { color: var(--couleur-succes); }
 .carte-rang-evolution[data-sens="baisse"] { color: var(--couleur-action); }
+
+/* E9-3 avant la première question close (UC12) */
+.ecran-resultat-rang-a-venir {
+  margin: 0;
+  color: color-mix(in srgb, var(--couleur-texte) 75%, var(--couleur-fond));
+  text-align: center;
+}
 
 /* E9-4 attente */
 .ecran-resultat-attente {

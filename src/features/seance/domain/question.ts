@@ -61,13 +61,15 @@ export type ReponseSaisie =
   | { type: 'POINTS_A_RELIER', liens: Lien[] }
   | { type: 'REPONSE_LIBRE', texte: string }
 
-/** Résultat reçu sur `/user/queue/resultat` (docs/API.md du back §4). */
+/** Résultat reçu sur `/user/queue/resultat` (docs/API.md du back §4 ; dossier UC12, ResultatPersonnelMessage). */
 export interface ResultatQuestion {
+  /** Position de la question close (UC12) ; absente si le message ne la donne pas. */
+  position?: number
   points: number
   scoreTotal: number
   rang: number
   nombreParticipants: number
-  // TODO(UC9): type de `evolution` inconnu (plan UC9, question B10). Valeur provisoire : un nombre.
+  /** Places gagnées depuis la question précédente : positif = hausse, négatif = baisse, 0 = égalité (UC12). */
   evolution: number
   /** Libellés de la bonne réponse, s'ils sont fournis (UC9 : « Afficher E9 : justesse, bonne réponse, points et rang »). */
   // TODO(UC9): champ absent du contrat ; vient-il de `/user/queue/resultat` ou de `/correction` (plan UC9, questions
@@ -145,4 +147,52 @@ export function saisieVide(question: Question): ReponseSaisie {
     case 'REPONSE_LIBRE':
       return { type: 'REPONSE_LIBRE', texte: '' }
   }
+}
+
+/**
+ * Dernier rang connu de l'étudiant (UC12, E9-3) : reçu à chaque clôture sur `/user/queue/resultat`, ou relu par
+ * `GET …/classement/moi` après une (re)connexion, le broker ne rejouant pas les messages manqués. À défaut, score et
+ * rang relus par `GET …/etat` (QUIZZARD-84), sans évolution ni points de la question.
+ */
+export interface RangConnu {
+  /** Position de la dernière question close (0 avant la première) ; `null` si le message ne la donne pas. */
+  position: number | null
+  /** `null` avant la première clôture : « Ton rang s'affichera après la première question. » */
+  rang: number | null
+  nombreParticipants: number
+  /** `null` si inconnue (rang relu par `GET …/etat`, qui ne la donne pas) : elle n'est pas affichée. */
+  evolution: number | null
+  /** Points de la dernière question close ; `null` si inconnus (`GET …/etat`). */
+  points: number | null
+  scoreTotal: number
+}
+
+/**
+ * Score et rang de la **dernière question close**, lus dans `GET …/etat` (QUIZZARD-84, docs/API.md du back §3.5) : les
+ * points d'une question encore ouverte n'y entrent pas, sinon le score dirait si la réponse est juste avant la
+ * clôture. `rang` est `null` avant la première clôture.
+ */
+export interface ScoreEtat {
+  scoreTotal: number
+  rang: number | null
+  nombreParticipants: number
+}
+
+/** Rang connu tiré de `GET …/etat` : sans position, ce qui laisse une relecture ou un message le remplacer. */
+export function rangDeEtat({ scoreTotal, rang, nombreParticipants }: ScoreEtat): RangConnu {
+  return { position: null, rang, nombreParticipants, evolution: null, points: null, scoreTotal }
+}
+
+export function rangDeResultat(resultat: ResultatQuestion): RangConnu {
+  const { position, rang, nombreParticipants, evolution, points, scoreTotal } = resultat
+  return { position: position ?? null, rang, nombreParticipants, evolution, points, scoreTotal }
+}
+
+/**
+ * Vrai si `lu` peut remplacer `connu` : une relecture plus ancienne que le dernier message reçu (position inférieure)
+ * est ignorée ; sans position d'un côté, la valeur la plus récente l'emporte.
+ */
+export function rangPlusRecent(lu: RangConnu, connu: RangConnu | null): boolean {
+  if (connu === null || lu.position === null || connu.position === null) return true
+  return lu.position >= connu.position
 }

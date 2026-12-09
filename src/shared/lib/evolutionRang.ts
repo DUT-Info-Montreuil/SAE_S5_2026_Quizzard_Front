@@ -17,8 +17,8 @@ export interface EvolutionDecrite {
   texte: string
 }
 
-// TODO(UC9): type et sens de `evolution` inconnus côté UC9 (plan UC9, question B10) ; le back le fixe : nombre de places
-// gagnées depuis la question précédente (docs/API.md du back, §3.6).
+// Sens fixé par le back (docs/API.md du back, §3.6) et par le dossier UC12 : rang précédent − rang, nombre de places
+// gagnées depuis la question précédente.
 export function decrireEvolution(evolution: number): EvolutionDecrite {
   const places = Math.abs(evolution)
   const pluriel = places > 1 ? 's' : ''

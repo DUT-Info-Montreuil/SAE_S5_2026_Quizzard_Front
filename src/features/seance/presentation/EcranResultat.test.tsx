@@ -3,12 +3,12 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { lireErreurEnvoi } from '../domain/erreursReponse.ts'
-import type { ResultatQuestion } from '../domain/question.ts'
+import type { RangConnu, ResultatQuestion } from '../domain/question.ts'
 import { EcranResultat } from './EcranResultat.tsx'
 import type { EcranE9 } from './EcranResultat.tsx'
 
-function afficher(ecran: EcranE9, onRejoindre = () => {}) {
-  return render(<EcranResultat ecran={ecran} onRejoindre={onRejoindre} onRecharger={() => {}} />)
+function afficher(ecran: EcranE9, onRejoindre = () => {}, rang: RangConnu | null = null) {
+  return render(<EcranResultat ecran={ecran} rang={rang} onRejoindre={onRejoindre} onRecharger={() => {}} />)
 }
 
 const resultat: ResultatQuestion = { points: 875, scoreTotal: 1200, rang: 3, nombreParticipants: 24, evolution: 2 }
@@ -90,3 +90,77 @@ describe('E9 : jamais le classement complet', () => {
     expect(screen.queryAllByRole('listitem')).toHaveLength(0)
   })
 })
+
+describe('E9 : dernier rang connu (UC12)', () => {
+  const rang: RangConnu = { position: 2, rang: 5, nombreParticipants: 24, evolution: -1, points: 300, scoreTotal: 900 }
+  const RANG_A_VENIR = 'Ton rang s\'affichera après la première question.'
+
+  it('aucune question close : message du dossier UC12 à la place du rang', () => {
+    afficher({ nom: 'ATTENTE' }, () => {}, { ...rang, rang: null })
+    expect(screen.getByText(RANG_A_VENIR)).toBeInTheDocument()
+    expect(screen.queryByText('Ton rang')).not.toBeInTheDocument()
+  })
+
+  it('en attente de la question suivante : le dernier rang reste affiché', () => {
+    afficher({ nom: 'CONFIRMEE', idQuestion: 3 }, () => {}, rang)
+    expect(screen.getByText('5')).toBeInTheDocument()
+    expect(screen.getByText(/\/ 24/)).toBeInTheDocument()
+    expect(screen.getByText(/1 place perdue/)).toBeInTheDocument()
+  })
+
+  it('séance close : « Le quiz est terminé. » et le dernier rang reçu est gardé', () => {
+    afficher({ nom: 'SEANCE_CLOSE' }, () => {}, rang)
+    expect(screen.getByText('Le quiz est terminé.')).toBeInTheDocument()
+    expect(screen.getByText('5')).toBeInTheDocument()
+    expect(screen.queryByText(RANG_A_VENIR)).not.toBeInTheDocument()
+  })
+
+  it('session expirée : aucun rang', () => {
+    afficher(
+      { nom: 'SESSION_EXPIREE', erreur: lireErreurEnvoi({ statut: 401, code: 'JETON_INVALIDE', error: null }, true) },
+      () => {},
+      rang,
+    )
+    expect(screen.queryByText('Ton rang')).not.toBeInTheDocument()
+  })
+
+  it('jamais le pseudonyme ni le score des autres : seule la carte de l\'étudiant', () => {
+    const { container } = afficher({ nom: 'CONFIRMEE', idQuestion: 3 }, () => {}, rang)
+    expect(container.querySelectorAll('.carte-rang')).toHaveLength(1)
+  })
+})
+
+describe('E9 : score total et rang dès la validation (QUIZZARD-84)', () => {
+  const rang: RangConnu = { position: 2, rang: 5, nombreParticipants: 24, evolution: -1, points: 300, scoreTotal: 1900 }
+
+  it('réponse enregistrée : score total et rang de la dernière question close, sans attendre la clôture', () => {
+    afficher({ nom: 'CONFIRMEE', idQuestion: 3 }, () => {}, rang)
+    expect(screen.getByText('Réponse enregistrée')).toBeInTheDocument()
+    expect(screen.getByText(/^Score total : 1\s900 pts$/)).toBeInTheDocument()
+    expect(screen.getByText('5')).toBeInTheDocument()
+    // Jamais les points de la question encore ouverte : ils diraient si la réponse est juste.
+    expect(screen.queryByText(/^\+/)).not.toBeInTheDocument()
+  })
+
+  it('temps écoulé et attente : score total affiché aussi', () => {
+    afficher({ nom: 'TEMPS_ECOULE', idQuestion: 3 }, () => {}, rang)
+    expect(screen.getByText(/^Score total :/)).toBeInTheDocument()
+  })
+
+  it('aucune question close : ni score total ni rang', () => {
+    afficher({ nom: 'CONFIRMEE', idQuestion: 3 }, () => {}, { ...rang, rang: null })
+    expect(screen.queryByText(/^Score total :/)).not.toBeInTheDocument()
+  })
+
+  it('rang relu par l\'état, sans évolution : l\'évolution n\'est pas affichée', () => {
+    const { container } = afficher({ nom: 'CONFIRMEE', idQuestion: 3 }, () => {}, { ...rang, evolution: null })
+    expect(screen.getByText('5')).toBeInTheDocument()
+    expect(container.querySelector('.carte-rang-evolution')).toBeNull()
+  })
+
+  it('résultat d\'une question : une seule ligne « Score total », celle de la carte du résultat', () => {
+    afficher({ nom: 'RESULTAT', resultat }, () => {}, rang)
+    expect(screen.getAllByText(/^Score total :/)).toHaveLength(1)
+  })
+})
+

@@ -1,5 +1,5 @@
 // Temps réel de l'étudiant : plan UC9, B6, §5 (coupure, bandeau, resynchronisation) ; charte §10 (réponse confirmée
-// conservée). Faux service STOMP (`creerClientFactice`), faux client HTTP (`fetch` remplacé), faux timers.
+// conservée) ; dossier UC12 (rang relu après chaque connexion). Faux service STOMP (`creerClientFactice`), faux client HTTP (`fetch` remplacé), faux timers.
 import { act, renderHook } from '@testing-library/react'
 import { StrictMode, useReducer } from 'react'
 import type { ReactNode } from 'react'
@@ -11,6 +11,7 @@ import { destinationsSeance } from '../api/destinationsSeance.ts'
 import { lireEtat } from '../api/reponsesApi.ts'
 import { ETAT_INITIAL, reducerReponse } from '../domain/machineReponse.ts'
 import type { ActionReponse } from '../domain/machineReponse.ts'
+import type { RangConnu } from '../domain/question.ts'
 import { useTempsReelSeance } from './useTempsReelSeance.ts'
 
 const CODE = 'AB12'
@@ -56,7 +57,12 @@ function espionner(scenario: EvenementFactice[]) {
   return { clients, creerClient }
 }
 
-function monter(scenario: EvenementFactice[], { strict = false } = {}) {
+interface OptionsMontage {
+  strict?: boolean
+  relireRang?: (signal: AbortSignal) => Promise<RangConnu>
+}
+
+function monter(scenario: EvenementFactice[], { strict = false, relireRang }: OptionsMontage = {}) {
   const espion = espionner(scenario)
   const actions: ActionReponse[] = []
   const rendu = renderHook(
@@ -71,11 +77,12 @@ function monter(scenario: EvenementFactice[], { strict = false } = {}) {
           dispatch(action)
         },
         resynchroniser: async (signal) => {
-          const { question, dejaRepondu } = await lireEtat(CODE, 'jeton', signal)
-          return { question, dejaRepondu }
+          const { question, dejaRepondu, score } = await lireEtat(CODE, 'jeton', signal)
+          return { question, dejaRepondu, score }
         },
         surRenvoi: () => true,
         creerClient: espion.creerClient,
+        relireRang,
       })
       return { etat, dispatch }
     },
@@ -204,5 +211,33 @@ describe('useTempsReelSeance', () => {
     expect(rendu.result.current.etat.ecran.nom).toBe('SESSION_EXPIREE')
     expect(clients.every((c) => c.deconnecte)).toBe(true)
     expect(actions.map((a) => a.type)).toEqual(['RESYNCHRONISEE', 'JETON_REFUSE'])
+  })
+
+  describe('rang de l\'étudiant (UC12)', () => {
+    const RANG: RangConnu = { position: 1, rang: 4, nombreParticipants: 12, evolution: 0, points: 500, scoreTotal: 500 }
+
+    it('relu à la connexion puis après chaque reconnexion, et noté par RANG_LU', async () => {
+      fauxFetchEtat()
+      const relireRang = vi.fn(async () => RANG)
+      const { rendu } = monter([
+        { delaiMs: 1000, type: 'coupure' },
+        { delaiMs: 3000, type: 'reconnexion' },
+      ], { relireRang })
+      await avancer(500)
+      expect(relireRang).toHaveBeenCalledTimes(1)
+      expect(rendu.result.current.etat.rang).toEqual(RANG)
+
+      await avancer(4000)
+      expect(relireRang).toHaveBeenCalledTimes(2)
+    })
+
+    it('échec de la relecture : le rang connu est gardé, l\'écran ne change pas', async () => {
+      fauxFetchEtat()
+      const { rendu, actions } = monter([], { relireRang: async () => { throw new Error('panne') } })
+      await avancer(500)
+      expect(rendu.result.current.etat.rang).toBeNull()
+      expect(actions.some((a) => a.type === 'RANG_LU')).toBe(false)
+      expect(rendu.result.current.etat.ecran.nom).toBe('SAISIE')
+    })
   })
 })

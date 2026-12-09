@@ -47,6 +47,13 @@ function lirePage(valeur: unknown): PageInseree | null {
   }
 }
 
+/** `lirePage` plus la question de la page de quiz (`idQuestion`, UC4), absente d'une page de classement. */
+function lirePageAvecQuestion(valeur: unknown): PageInseree | null {
+  const page = lirePage(valeur)
+  if (page === null || !estObjet(valeur) || !estEntier(valeur.idQuestion)) return page
+  return { ...page, idQuestion: valeur.idQuestion }
+}
+
 function lireVersion(valeur: unknown): VersionCours | null {
   if (!estObjet(valeur)) return null
   const { idVersion, numero, nbPages } = valeur
@@ -75,7 +82,7 @@ export function convertirCours(valeur: unknown): Cours | null {
  * `pages` des 201 et que la réponse de `PATCH /api/pages/{idPage}`) ; `null` si mal formé.
  */
 export function convertirPages(valeur: unknown): PageInseree[] | null {
-  return estListe(valeur, lirePage)
+  return estListe(valeur, lirePageAvecQuestion)
 }
 
 /**

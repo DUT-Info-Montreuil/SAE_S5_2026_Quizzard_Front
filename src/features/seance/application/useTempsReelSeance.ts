@@ -7,7 +7,8 @@
 // - chaque message reçu est converti par `convertirMessage` puis passé au reducer ;
 // - coupure : CONNEXION_PERDUE (bandeau), la bibliothèque retente seule avec une attente croissante ;
 // - (re)connexion : RECONNEXION (après une coupure ; si une réponse attend son renvoi D14, `surRenvoi` le lance
-//   d'abord), puis resynchronisation par REST et RESYNCHRONISEE, qui corrige l'écran sans l'effacer ;
+//   d'abord), puis resynchronisation par REST et RESYNCHRONISEE, qui corrige l'écran sans l'effacer, et relecture du
+//   rang (UC12, RANG_LU), le broker ne rejouant pas les résultats manqués ;
 // - écran en CHARGEMENT alors que STOMP est connecté (renvoi D14 échoué) : resynchronisation tout de suite, aucune
 //   reconnexion ne viendra la déclencher ;
 // - JETON_REFUSE ou SEANCE_CLOTUREE : déconnexion définitive, sans reconnexion.
@@ -22,6 +23,7 @@ import type { CanalSeance } from '../api/destinationsSeance.ts'
 import { convertirMessage, convertirRefus } from '../api/messagesSeance.ts'
 import type { Resynchronisation } from '../api/messagesSeance.ts'
 import type { CorpsReponse } from '../domain/corpsReponse.ts'
+import type { RangConnu } from '../domain/question.ts'
 import type { ActionReponse, EtatReponse } from '../domain/machineReponse.ts'
 
 export interface OptionsTempsReelSeance {
@@ -39,6 +41,8 @@ export interface OptionsTempsReelSeance {
   surRenvoi: (corps: CorpsReponse) => boolean
   /** Fabrique du client ; `creerClientStomp` par défaut, un faux client pour les tests et les démos. */
   creerClient?: () => ClientTempsReel
+  /** Relecture du rang après chaque connexion (UC12), par exemple avec `lireMonRang` ; aucune si absente. */
+  relireRang?: (signal: AbortSignal) => Promise<RangConnu>
 }
 
 export function useTempsReelSeance({
@@ -49,11 +53,12 @@ export function useTempsReelSeance({
   resynchroniser,
   surRenvoi,
   creerClient = creerClientStomp,
+  relireRang,
 }: OptionsTempsReelSeance): void {
   // Dernières valeurs des props, lues par les rappels du client sans le recréer.
-  const courant = useRef({ etat, dispatch, resynchroniser, surRenvoi })
+  const courant = useRef({ etat, dispatch, resynchroniser, surRenvoi, relireRang })
   useEffect(() => {
-    courant.current = { etat, dispatch, resynchroniser, surRenvoi }
+    courant.current = { etat, dispatch, resynchroniser, surRenvoi, relireRang }
   })
   /** Relit l'état par REST si STOMP est connecté ; fourni par l'effet de connexion. */
   const relireEtat = useRef(() => {})
@@ -95,6 +100,18 @@ export function useTempsReelSeance({
     }
     relireEtat.current = resynchroniserParRest
 
+    /** Rang de la dernière question close (UC12) : en cas d'échec, E9 garde le rang déjà connu. */
+    function relireRangParRest() {
+      const relire = courant.current.relireRang
+      if (!estConnecte || relire === undefined) return
+      relire(controleur.signal).then(
+        (rang) => emettre({ type: 'RANG_LU', rang }),
+        () => {
+          if (!controleur.signal.aborted && estEnDeveloppement) console.warn('[temps réel] relecture du rang impossible')
+        },
+      )
+    }
+
     const destinations = destinationsSeance(codeAcces)
     for (const canal of Object.keys(destinations) as CanalSeance[]) {
       client.sAbonner(destinations[canal], (corps) => {
@@ -113,6 +130,7 @@ export function useTempsReelSeance({
           emettre({ type: 'RECONNEXION', renvoiEnCours })
         }
         resynchroniserParRest()
+        relireRangParRest()
       },
       coupe() {
         estConnecte = false

@@ -88,3 +88,8 @@
   color: color-mix(in srgb, var(--couleur-texte) 75%, var(--couleur-fond));
   line-height: 1.5;
 }
+
+.ecran-rejoindre-mention a {
+  color: inherit;
+  text-decoration: underline;
+}

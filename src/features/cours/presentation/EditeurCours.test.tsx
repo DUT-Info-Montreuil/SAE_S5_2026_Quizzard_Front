@@ -1,8 +1,10 @@
 // Écran E3 (éléments 1 à 4) : UC3, tableau des éléments de E3 ; plan UC3, D11, D12, D16 ; charte, §1 (couleur jamais
 // seule porteuse du sens). L'état vient du reducer du domaine ; faux rendu de pages, aucun PDF.js.
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { DUREE_POP_IN_MS } from '../../../shared/ui/PopIn.tsx'
 import { fauxRendrePage, installerFauxNavigateur } from '../../../test/fauxNavigateur.ts'
 import type { Cours, PageQuizInseree } from '../domain/cours.ts'
 import { ETAT_INITIAL, reduireEditeur } from '../domain/machineEditeur.ts'
@@ -31,9 +33,10 @@ const pret = () => suite(CHARGE)
 const choix = (charge: ActionEditeur = CHARGE) => suite(charge, { type: 'OUVRIR_CHOIX', emplacement: EMPLACEMENT })
 const envoi = () => reduireEditeur(choix(), { type: 'CONFIRMER', idQuiz: 40 })
 
-function afficher(etat: EtatEditeur) {
+function afficher(etat: EtatEditeur, retour?: ReactNode) {
   const props = {
     etat,
+    retour,
     rendrePage: fauxRendrePage(),
     onSelectionner: vi.fn(),
     onOuvrirChoix: vi.fn(),
@@ -62,6 +65,26 @@ describe('élément 1 : titre et version', () => {
     afficher(pret())
     expect(screen.getByText(/Réseaux/)).toBeInTheDocument()
     expect(screen.getByText(/version 2/)).toBeInTheDocument()
+  })
+})
+
+describe('retour vers l\'écran d\'origine (QUIZZARD-142)', () => {
+  const retour = <a href="/cours">← Mes cours</a>
+
+  it('dans l\'en-tête, avant le titre du cours', () => {
+    afficher(pret(), retour)
+    const entete = screen.getByRole('banner')
+    expect(within(entete).getByRole('link', { name: '← Mes cours' })).toBeInTheDocument()
+  })
+
+  it('aussi quand le cours ne se charge pas : l\'enseignant n\'est jamais bloqué sur E3', () => {
+    afficher(suite({ type: 'ECHEC_CHARGEMENT', erreur: null }), retour)
+    expect(screen.getByRole('link', { name: '← Mes cours' })).toBeInTheDocument()
+  })
+
+  it('sans lien fourni par l\'assemblage : rien n\'est ajouté', () => {
+    afficher(pret())
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 })
 
@@ -244,7 +267,33 @@ describe('bandeau d\'erreur', () => {
     afficher(refus(409, 'QUIZ_EN_SEANCE'))
     const alerte = screen.getByRole('alert')
     expect(alerte).toHaveTextContent('Ce quiz est en cours de séance : réessayez après sa clôture.')
-    expect(within(alerte).queryByRole('button')).toBeNull()
+    expect(within(alerte).queryByRole('button', { name: 'Recharger' })).toBeNull()
+  })
+
+  it('pop-in hors du flux (QUIZZARD-64) : sans action, disparaît seule ; « Fermer » la retire', () => {
+    vi.useFakeTimers()
+    try {
+      afficher(refus(409, 'QUIZ_EN_SEANCE'))
+      expect(screen.getByRole('alert').closest('.zone-pop-ins')).not.toBeNull()
+      act(() => vi.advanceTimersByTime(DUREE_POP_IN_MS))
+      expect(screen.queryByRole('alert')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+    afficher(refus(409, 'QUIZ_EN_SEANCE'))
+    fireEvent.click(screen.getByRole('button', { name: 'Fermer la notification' }))
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('avec « Recharger » : la pop-in reste affichée', () => {
+    vi.useFakeTimers()
+    try {
+      afficher(refus(422, 'EMPLACEMENT_INVALIDE'))
+      act(() => vi.advanceTimersByTime(DUREE_POP_IN_MS * 2))
+      expect(screen.getByRole('alert')).toHaveTextContent('rechargez l\'éditeur')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

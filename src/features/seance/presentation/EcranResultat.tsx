@@ -1,7 +1,9 @@
 import { LogoIut } from '../../../shared/ui/LogoIut.tsx'
 import type { Ecran } from '../domain/machineReponse.ts'
+import type { RangConnu } from '../domain/question.ts'
 import { CarteRang } from './CarteRang.tsx'
 import { CarteScore } from './CarteScore.tsx'
+import { CarteScoreTotal } from './CarteScoreTotal.tsx'
 import './ecranEtudiant.css'
 import './EcranResultat.css'
 
@@ -17,7 +19,10 @@ const LIBELLES_E9 = {
   reponseEnregistree: 'Réponse enregistrée',
   tempsEcoule: 'Temps écoulé : tu n\'as pas répondu.',
   attente: 'Prochaine question bientôt…',
-  seanceClose: 'La séance est terminée. Merci d\'avoir participé !',
+  // Dossier UC12, cas d'erreur « Séance close » : E9 garde le dernier rang reçu.
+  seanceClose: 'Le quiz est terminé.',
+  // Dossier UC12, cas « Aucune question close ».
+  rangAVenir: 'Ton rang s\'affichera après la première question.',
   // Erreur sans message de l'UC9 ni message `error` du back (409 sans `code`, D3).
   erreurInconnue: 'Une erreur est survenue.',
   rejoindre: 'Rejoindre',
@@ -26,6 +31,8 @@ const LIBELLES_E9 = {
 
 interface EcranResultatProps {
   ecran: EcranE9
+  /** Dernier rang connu (UC12), affiché en dehors du résultat d'une question ; `null` si rien n'est encore connu. */
+  rang?: RangConnu | null
   /** Retour vers E7 « Rejoindre » (session expirée). */
   onRejoindre: () => void
   /** Rechargement de la page (requête invalide). */
@@ -33,7 +40,7 @@ interface EcranResultatProps {
 }
 
 /** Écran E9 « Résultat et classement » : présentation seule, toutes les données et actions arrivent par props. */
-export function EcranResultat({ ecran, onRejoindre, onRecharger }: EcranResultatProps) {
+export function EcranResultat({ ecran, rang = null, onRejoindre, onRecharger }: EcranResultatProps) {
   const erreur = ecran.nom === 'REFUSEE' || ecran.nom === 'SESSION_EXPIREE' ? ecran.erreur : null
   // Message d'attente (E9-4) tant que la séance peut encore envoyer une question.
   const attendQuestion = ecran.nom !== 'SESSION_EXPIREE' && ecran.nom !== 'SEANCE_CLOSE'
@@ -62,6 +69,19 @@ export function EcranResultat({ ecran, onRejoindre, onRecharger }: EcranResultat
           <CarteScore resultat={ecran.resultat} />
           <CarteRang resultat={ecran.resultat} />
         </>
+      )}
+
+      {/* E9-2 et E9-3 en dehors du résultat d'une question : score total et rang à la dernière question close, dès la
+          validation d'une réponse (QUIZZARD-84) et après la fin du quiz (UC12). */}
+      {ecran.nom !== 'RESULTAT' && ecran.nom !== 'SESSION_EXPIREE' && (
+        rang?.rang != null
+          ? (
+            <>
+              <CarteScoreTotal scoreTotal={rang.scoreTotal} />
+              <CarteRang resultat={{ ...rang, rang: rang.rang }} />
+            </>
+          )
+          : attendQuestion && <p className="ecran-resultat-rang-a-venir">{LIBELLES_E9.rangAVenir}</p>
       )}
 
       {attendQuestion && <p className="ecran-resultat-attente" role="status">{LIBELLES_E9.attente}</p>}

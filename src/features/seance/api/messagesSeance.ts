@@ -5,7 +5,7 @@
 
 import { estEnDeveloppement } from '../../../shared/config/config.ts'
 import type { ActionReponse } from '../domain/machineReponse.ts'
-import type { ElementARelier, Proposition, Question, ResultatQuestion } from '../domain/question.ts'
+import type { ElementARelier, Proposition, Question, RangConnu, ResultatQuestion, ScoreEtat } from '../domain/question.ts'
 import type { CanalSeance } from './destinationsSeance.ts'
 
 type Objet = Record<string, unknown>
@@ -73,14 +73,15 @@ function lireQuestion(valeur: unknown): Question | null {
 
 function lireResultat(valeur: unknown): ResultatQuestion | null {
   if (!estObjet(valeur)) return null
-  const { points, scoreTotal, rang, nombreParticipants, evolution, bonneReponse } = valeur
+  const { position, points, scoreTotal, rang, nombreParticipants, evolution, bonneReponse } = valeur
   if (
     !estNombre(points) || !estNombre(scoreTotal) || !estNombre(rang) || !estNombre(nombreParticipants) ||
-    !estNombre(evolution)
+    !estNombre(evolution) || (position !== undefined && !estNombre(position))
   ) {
     return null
   }
   const resultat: ResultatQuestion = { points, scoreTotal, rang, nombreParticipants, evolution }
+  if (position !== undefined) resultat.position = position
   if (bonneReponse === undefined) return resultat
   const libelles = estListe(bonneReponse, (l) => (typeof l === 'string' ? l : null))
   return libelles === null ? null : { ...resultat, bonneReponse: libelles }
@@ -138,20 +139,52 @@ export function convertirRefus(message: string): ActionReponse | null {
 export interface Resynchronisation {
   question: Question | null
   dejaRepondu: boolean
+  /** Score et rang de la dernière question close (QUIZZARD-84) ; `null` si le back ne les donne pas. */
+  score: ScoreEtat | null
+}
+
+/**
+ * Score et rang de `GET …/etat` (docs/API.md du back §3.5, QUIZZARD-84) : `scoreTotal` et `nombreParticipants`
+ * nombres, `rang` absent ou nul avant la première clôture. `null` s'ils manquent ou sont mal formés : l'état reste
+ * lisible sans eux (la question en cours compte plus que le score).
+ */
+function lireScoreEtat(donnees: Objet): ScoreEtat | null {
+  const { scoreTotal, rang, nombreParticipants } = donnees
+  if (!estNombre(scoreTotal) || !estNombre(nombreParticipants)) return null
+  if (rang !== undefined && rang !== null && !estNombre(rang)) return null
+  return { scoreTotal, rang: rang ?? null, nombreParticipants }
 }
 
 /**
  * Lit le corps de `GET /api/public/sessions/{codeAcces}/etat` ; `null` s'il est mal formé.
- * TODO(UC9): forme de « état courant + score » inconnue (plan UC9, question B7). Valeur provisoire :
- * `{question: Question | null, dejaRepondu?: boolean}`, `dejaRepondu` absent = faux.
+ * Forme (docs/API.md du back §3.5) : `{question: Question | null, dejaRepondu, scoreTotal, rang?, nombreParticipants}` ;
+ * `dejaRepondu` absent = faux ; score et rang lus par `lireScoreEtat`.
  */
 export function convertirResynchronisation(donnees: unknown): Resynchronisation | null {
   if (!estObjet(donnees)) return null
   const { dejaRepondu } = donnees
   if (dejaRepondu !== undefined && typeof dejaRepondu !== 'boolean') return null
+  const score = lireScoreEtat(donnees)
   if (donnees.question === null || donnees.question === undefined) {
-    return { question: null, dejaRepondu: dejaRepondu === true }
+    return { question: null, dejaRepondu: dejaRepondu === true, score }
   }
   const question = lireQuestion(donnees.question)
-  return question === null ? null : { question, dejaRepondu: dejaRepondu === true }
+  return question === null ? null : { question, dejaRepondu: dejaRepondu === true, score }
+}
+
+/**
+ * Lit le corps de `GET /api/public/sessions/{codeAcces}/classement/moi` (dossier UC12, MonRangResponse :
+ * position, rang ou `null` avant la première clôture, nombreParticipants, evolution, points, scoreTotal) ;
+ * `null` s'il est mal formé.
+ */
+export function convertirMonRang(donnees: unknown): RangConnu | null {
+  if (!estObjet(donnees)) return null
+  const { position, rang, nombreParticipants, evolution, points, scoreTotal } = donnees
+  if (
+    !estNombre(position) || (rang !== null && !estNombre(rang)) || !estNombre(nombreParticipants) ||
+    !estNombre(evolution) || !estNombre(points) || !estNombre(scoreTotal)
+  ) {
+    return null
+  }
+  return { position, rang, nombreParticipants, evolution, points, scoreTotal }
 }

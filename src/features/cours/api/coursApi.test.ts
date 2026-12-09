@@ -113,6 +113,16 @@ describe('lirePagesInserees, lireQuizDuCours', () => {
     expect(dernierAppel(faux).chemin).toBe('/api/cours/1/versions/12/pages')
   })
 
+  it('pages : la question d\'une page de quiz est lue (UC4) ; une page de classement n\'en a pas', async () => {
+    fauxFetch(() => json([
+      { idPage: 7, numeroPage: 2, ordre: 0, type: 'QUIZ', idQuestion: 20, idQuiz: 3, titreQuiz: 'Quiz 1' },
+      { idPage: 9, numeroPage: 5, ordre: 0, type: 'CLASSEMENT', idQuestion: null, idQuiz: null, titreQuiz: null },
+    ]))
+    const pages = await lirePagesInserees(1, 12)
+    expect(pages[0]).toMatchObject({ idPage: 7, idQuiz: 3, idQuestion: 20 })
+    expect(pages[1]).not.toHaveProperty('idQuestion')
+  })
+
   it('pages : type inconnu → Error', async () => {
     fauxFetch(() => json([{ idPage: 7, numeroPage: 2, ordre: 0, type: 'IMAGE' }]))
     await expect(lirePagesInserees(1, 12)).rejects.toThrow('Réponse mal formée')
@@ -246,7 +256,7 @@ describe('pages de classement lues (UC11)', () => {
     expect(pages[1]).toEqual({
       idPage: 13, numeroPage: 6, ordre: 0, type: 'CLASSEMENT', titreQuiz: null, idClassement: 2, nomClassement: 'Classement du semestre',
     })
-    expect(pages[0]).toEqual({ idPage: 12, numeroPage: 4, ordre: 0, type: 'QUIZ', titreQuiz: 'Quiz 1', idQuiz: 3 })
+    expect(pages[0]).toEqual({ idPage: 12, numeroPage: 4, ordre: 0, type: 'QUIZ', titreQuiz: 'Quiz 1', idQuiz: 3, idQuestion: 40 })
     expect(Object.keys(pages[0])).not.toContain('idClassement')
   })
 

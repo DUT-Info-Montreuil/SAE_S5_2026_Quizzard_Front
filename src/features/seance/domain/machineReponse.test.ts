@@ -1,11 +1,11 @@
 // Machine à états de l'écran de l'étudiant : plan UC9, §5 (et D14 ; action JETON_REFUSE ajoutée en B6 ; bandeau
-// effacé par une réponse au renvoi, précisé en B7).
+// effacé par une réponse au renvoi, précisé en B7) ; rang gardé à part de l'écran (dossier UC12).
 import { describe, expect, it } from 'vitest'
 import { questionQcm } from '../../../test/fabriques.ts'
 import type { CorpsReponse } from './corpsReponse.ts'
 import { connexionInterrompue, ETAT_INITIAL, reducerReponse } from './machineReponse.ts'
 import type { ActionReponse, Ecran, EtatReponse } from './machineReponse.ts'
-import type { Question, ResultatQuestion } from './question.ts'
+import type { Question, RangConnu, ResultatQuestion, ScoreEtat } from './question.ts'
 
 const question = questionQcm()
 const autreQuestion = questionQcm({ idQuestion: 7 })
@@ -19,7 +19,9 @@ const erreurAffichee = {
   supprimerJeton: false,
 }
 
-const etat = (ecran: Ecran, connexionPerdue = false): EtatReponse => ({ ecran, connexionPerdue })
+const etat = (ecran: Ecran, connexionPerdue = false, rang: RangConnu | null = null): EtatReponse =>
+  ({ ecran, connexionPerdue, rang })
+const rangLu: RangConnu = { position: 2, rang: 5, nombreParticipants: 24, evolution: -1, points: 300, scoreTotal: 900 }
 
 /** Un exemple de chaque écran de la machine. */
 const ECRANS: Record<Ecran['nom'], Ecran> = {
@@ -49,6 +51,7 @@ const ACTIONS: Record<ActionReponse['type'], ActionReponse> = {
   RESULTAT_RECU: { type: 'RESULTAT_RECU', resultat },
   SEANCE_CLOTUREE: { type: 'SEANCE_CLOTUREE' },
   JETON_REFUSE: { type: 'JETON_REFUSE' },
+  RANG_LU: { type: 'RANG_LU', rang: rangLu },
 }
 
 /** Couples (écran, action) qui ont une transition dans le plan (§5) ; tous les autres laissent l'état inchangé. */
@@ -72,7 +75,9 @@ function transitionPrevue(ecran: Ecran['nom'], action: ActionReponse['type']): b
     case 'ECHEC_RESEAU':
       return ecran === 'ENVOI'
     case 'RESULTAT_RECU':
-      return ['CONFIRMEE', 'TEMPS_ECOULE', 'REFUSEE', 'CHARGEMENT'].includes(ecran)
+    case 'RANG_LU':
+      // Le rang (UC12) est noté dans tout état ; seul l'écran dépend de l'état de départ.
+      return true
   }
 }
 
@@ -346,5 +351,83 @@ describe('reducerReponse : transitions du plan', () => {
       nom: 'SESSION_EXPIREE',
       erreur: expect.objectContaining({ message: 'Ta session a expiré, rejoins le quiz à nouveau.' }),
     })
+  })
+})
+
+describe('rang de l\'étudiant (UC12) : gardé à part de l\'écran', () => {
+  const recu: RangConnu = { position: null, rang: 3, nombreParticipants: 24, evolution: 2, points: 875, scoreTotal: 1200 }
+
+  it('RESULTAT_RECU note le rang, même quand l\'écran ne montre pas le résultat', () => {
+    const apres = reducerReponse(etat(ECRANS.SAISIE), { type: 'RESULTAT_RECU', resultat })
+    expect(apres.ecran).toEqual(ECRANS.SAISIE)
+    expect(apres.rang).toEqual(recu)
+  })
+
+  it('RESULTAT_RECU garde la position du message', () => {
+    const apres = reducerReponse(etat(ECRANS.CONFIRMEE), { type: 'RESULTAT_RECU', resultat: { ...resultat, position: 4 } })
+    expect(apres.rang?.position).toBe(4)
+  })
+
+  it('RANG_LU remplace le rang connu, y compris par un rang absent avant la première clôture', () => {
+    const avant = { ...rangLu, position: 0, rang: null, evolution: 0, points: 0, scoreTotal: 0 }
+    expect(reducerReponse(etat(ECRANS.ATTENTE), { type: 'RANG_LU', rang: avant }).rang).toEqual(avant)
+    expect(reducerReponse(etat(ECRANS.ATTENTE, false, avant), { type: 'RANG_LU', rang: rangLu }).rang).toEqual(rangLu)
+  })
+
+  it('RANG_LU plus ancien que le dernier message reçu (position inférieure) est ignoré', () => {
+    const connu = { ...rangLu, position: 3 }
+    const depart = etat(ECRANS.RESULTAT, false, connu)
+    expect(reducerReponse(depart, { type: 'RANG_LU', rang: rangLu })).toBe(depart)
+    expect(reducerReponse(depart, { type: 'RANG_LU', rang: { ...rangLu, position: 3, rang: 1 } }).rang?.rang).toBe(1)
+  })
+
+  it('le rang survit à la clôture de la séance, au refus du jeton et à une reconnexion', () => {
+    const depart = etat(ECRANS.RESULTAT, true, rangLu)
+    expect(reducerReponse(depart, { type: 'SEANCE_CLOTUREE' }).rang).toBe(rangLu)
+    expect(reducerReponse(depart, { type: 'JETON_REFUSE' }).rang).toBe(rangLu)
+    expect(reducerReponse(depart, { type: 'RECONNEXION', renvoiEnCours: false }).rang).toBe(rangLu)
+  })
+
+  it('SESSION_EXPIREE : état final, le rang n\'est plus modifié', () => {
+    const depart = etat(ECRANS.SESSION_EXPIREE, false, rangLu)
+    expect(reducerReponse(depart, { type: 'RESULTAT_RECU', resultat })).toBe(depart)
+  })
+})
+
+describe('score et rang relus par GET …/etat (QUIZZARD-84)', () => {
+  const score: ScoreEtat = { scoreTotal: 1250, rang: 3, nombreParticipants: 28 }
+  const resync = (rangConnu: RangConnu | null, scoreEtat: ScoreEtat | null = score) =>
+    reducerReponse(etat(ECRANS.CONFIRMEE, false, rangConnu), {
+      type: 'RESYNCHRONISEE', question: null, dejaRepondu: true, score: scoreEtat,
+    })
+
+  it('aucun rang connu : score et rang de l\'état, sans position, évolution ni points', () => {
+    expect(resync(null).rang).toEqual(
+      { position: null, rang: 3, nombreParticipants: 28, evolution: null, points: null, scoreTotal: 1250 },
+    )
+  })
+
+  it('rang connu vide (avant la première clôture) : remplacé par le rang de l\'état', () => {
+    expect(resync({ ...rangLu, position: 0, rang: null }).rang?.rang).toBe(3)
+  })
+
+  it('rang déjà reçu ou relu : gardé, la lecture de l\'état peut être partie avant la clôture', () => {
+    expect(resync(rangLu).rang).toBe(rangLu)
+  })
+
+  it('état sans score, ou avec un rang nul : rang connu inchangé', () => {
+    expect(resync(null, null).rang).toBeNull()
+    expect(resync(null, { ...score, rang: null }).rang).toBeNull()
+  })
+
+  it('l\'écran est corrigé comme sans score', () => {
+    const depart = etat(ECRANS.CHARGEMENT)
+    const apres = reducerReponse(depart, { type: 'RESYNCHRONISEE', question: null, dejaRepondu: true, score })
+    expect(apres.ecran).toEqual({ nom: 'CONFIRMEE', idQuestion: null })
+  })
+
+  it('un résultat reçu ensuite remplace le rang tiré de l\'état', () => {
+    const apres = reducerReponse(resync(null), { type: 'RESULTAT_RECU', resultat })
+    expect(apres.rang).toEqual({ position: null, rang: 3, nombreParticipants: 24, evolution: 2, points: 875, scoreTotal: 1200 })
   })
 })

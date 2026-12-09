@@ -3,7 +3,10 @@
 // sont marqués « provisoire ».
 // TODO(UC4): libellés à valider avec l'auteur des UC4, UC5, UC13 et UC14.
 
-import type { TypeEcranIntermediaire, TypeQuestion } from '../domain/questionEditee.ts'
+import type { ModeMotif, TypeEcranIntermediaire, TypeQuestion } from '../domain/questionEditee.ts'
+
+const FORMAT_POINTS = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })
+const LIBELLES_TYPES = { QCM: 'QCM', POINTS_A_RELIER: 'Relier', REPONSE_LIBRE: 'Libre' } satisfies Record<TypeQuestion, string>
 
 export const LIBELLES_QUIZ = {
   // Barre du quiz (éléments 14 et 17)
@@ -27,10 +30,20 @@ export const LIBELLES_QUIZ = {
   remplacer: 'Remplacer',
   retirer: 'Retirer',
   bonneReponse: 'Bonne réponse',
+  envoiImage: 'Envoi de l\'image…', // provisoire
+  // Question incomplète (UC4) : les phrases détaillées viennent du back (`manques`).
+  incomplete: 'Question incomplète', // provisoire
+  // Dossier UC4 : message affiché avant de modifier une question déjà jouée.
+  questionJouee: 'Cette question a déjà été jouée : vos modifications créeront une nouvelle version, les résultats passés restent inchangés.',
+  enregistree: 'Question enregistrée.', // provisoire
+  chargementQuestion: 'Chargement de la question…', // provisoire
+  reessayer: 'Réessayer', // provisoire
+  recharger: 'Recharger', // provisoire
+  reference: 'Référence', // provisoire
 
   // Question (éléments 5 à 7)
   typeQuestion: 'Type de question',
-  types: { QCM: 'QCM', POINTS_A_RELIER: 'Relier', REPONSE_LIBRE: 'Libre' } satisfies Record<TypeQuestion, string>,
+  types: LIBELLES_TYPES,
   typesLongs: {
     QCM: 'QCM', POINTS_A_RELIER: 'Points à relier', REPONSE_LIBRE: 'Réponse libre',
   } satisfies Record<TypeQuestion, string>,
@@ -44,9 +57,25 @@ export const LIBELLES_QUIZ = {
   droite: (n: number) => `Élément ${n} à droite`, // provisoire
   ajouterPaire: '+ Paire', // provisoire
   retirerPaire: (n: number) => `Retirer la paire ${n}`, // provisoire
-  reponseAcceptee: (n: number) => `Réponse acceptée ${n}`, // provisoire
-  ajouterReponse: '+ Réponse acceptée', // provisoire
-  retirerReponse: (n: number) => `Retirer la réponse acceptée ${n}`, // provisoire
+  // Motifs de réponse libre (élément 13) : libellés provisoires (plan UC4, Q2).
+  motif: (n: number) => `Motif ${n}`, // provisoire
+  modeMotif: (n: number) => `Mode du motif ${n}`, // provisoire
+  modes: { SIMPLE: 'Texte', REGEX: 'Expression régulière' } satisfies Record<ModeMotif, string>, // provisoire
+  ajouterMotif: '+ Motif', // provisoire
+  retirerMotif: (n: number) => `Retirer le motif ${n}`, // provisoire
+  tester: 'Tester', // provisoire
+  testerMotif: (n: number) => `Tester le motif ${n}`, // provisoire
+  exemple: 'Exemple de réponse', // provisoire
+  exempleMotif: (n: number) => `Exemple de réponse pour le motif ${n}`, // provisoire
+  testEnCours: 'Test en cours…', // provisoire
+  correspond: 'Correspond', // provisoire
+  neCorrespondPas: 'Ne correspond pas', // provisoire
+
+  // Changement de type : confirmation (dossier UC4 : « le navigateur demande une confirmation »), texte provisoire.
+  changerTypeTitre: 'Changer de type de question ?', // provisoire
+  changerTypeTexte: 'Les réponses déjà saisies seront effacées ; l\'énoncé et l\'image sont conservés.', // provisoire
+  changerType: 'Changer de type', // provisoire
+  annuler: 'Annuler', // provisoire
 
   // Barème (éléments 12 et 8)
   bareme: 'Barème',
@@ -54,6 +83,21 @@ export const LIBELLES_QUIZ = {
   decroissance: 'Décroissance, moitié des points à la limite',
   pointsPartiels: 'Points partiels',
   dureeMax: 'Durée maximale',
+  // UC13 : « Durée du quiz (30 s) » est le libellé de l'UC5 (dossier) ; sans valeur connue, texte provisoire.
+  dureeDuQuiz: (secondes: number | null) => secondes === null ? 'Durée du quiz' : `Durée du quiz (${secondes} s)`,
+  secondes: 's',
+  dureesProposees: 'Durées proposées', // provisoire
+  pointsPartielsSansObjet: 'Sans objet pour une réponse libre : tout ou rien.', // provisoire
+  // Aperçu (élément 4) : la phrase du dossier UC13, valeurs du serveur ; sans décroissance, texte provisoire.
+  reponseJuste: (pointsMax: number, pointsMinimumJuste: number, dureeSec: number) => {
+    const points = (n: number) => `${FORMAT_POINTS.format(n)} ${n > 1 ? 'points' : 'point'}`
+    return pointsMinimumJuste === pointsMax
+      ? `Réponse juste : ${points(pointsMax)}, ${dureeSec} s`
+      : `Réponse juste : de ${FORMAT_POINTS.format(pointsMax)} à ${points(pointsMinimumJuste)}, ${dureeSec} s`
+  },
+  // Bande des pages (élément 2) : « QCM · 30 s » ; sans durée connue, le type seul.
+  detailPage: (type: TypeQuestion, dureeSec: number | null) =>
+    dureeSec === null ? LIBELLES_TYPES[type] : `${LIBELLES_TYPES[type]} · ${dureeSec} s`,
 
   // Après la question (éléments 15 et 16)
   apresQuestion: 'Après la question',
