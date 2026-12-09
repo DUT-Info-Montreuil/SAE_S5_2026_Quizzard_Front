@@ -36,16 +36,29 @@ En place (plan [docs/plans/UC4-choisir-type-question.md](docs/plans/UC4-choisir-
   fermeture de l'onglet seulement. Enregistrer toutes les questions modifiées ? Alerte à la navigation interne
   (« ← Mes cours ») (Q4).
 - `GET /api/quiz/{idQuiz}` (indicateur « prêt à lancer ») pourrait remplacer les lectures page par page (Q5).
-- Détail « QCM · 30 s » dans la bande des pages : demande la durée (UC5, UC13).
 - L'image de la question n'est pas encore montrée aux étudiants ni sur l'écran projeté (UC7, UC9 : canal de la séance).
+
+## UC13 « Paramétrer le barème d'une question » (E3 éléments 8 et 12)
+
+En place (plan [docs/plans/UC13-parametrer-bareme-question.md](docs/plans/UC13-parametrer-bareme-question.md), démo
+`/demo/contenu-question`). Reste :
+
+- Bornes « à valider avec le client » : points maximum de 0 à 2 000, durée de 10 à 600 s (Q1).
+- Faire valider les libellés provisoires de `quiz/presentation/libellesQuiz.ts` : durée du quiz sans valeur, « Durées
+  proposées », explication des points partiels pour une réponse libre, phrase de l'aperçu sans décroissance (Q2).
+- Question jouée dont le contenu **et** le barème changent, avec un barème refusé après la copie : l'éditeur recharge et le
+  brouillon du barème est perdu (Q3).
+- « Durée du quiz (N s) » n'a de valeur que si la question n'avait pas de durée propre : la durée par défaut du quiz
+  viendra de l'UC5 (Q4).
+- Jusqu'à 2 × une vingtaine de `GET` à l'ouverture de E3 (contenu et barème de chaque page) : une route
+  `GET /api/quiz/{idQuiz}` qui rendrait tout en une fois les éviterait.
 
 ## E3 « Éditeur cours + quiz » : éléments 5 à 18 (maquette)
 
 Contenu des questions branché sur la route réelle (UC4, voir la section suivante). Reste :
 
-- Brancher sur le back : barème et durée (UC5, UC13 : `GET` / `PUT /api/questions/{idQuestion}/bareme`, cartes
-  « Barème » et « Durée » de `PanneauQuestion`, à monter dans `app/useQuestionsEditeur`), réappliquer les quiz (UC6),
-  déroulé et écrans intermédiaires (UC14), `DELETE /api/questions/{idQuestion}`.
+- Brancher sur le back : durée par défaut du quiz (UC5, champ de la barre du quiz), réappliquer les quiz (UC6), déroulé et
+  écrans intermédiaires (UC14), `DELETE /api/questions/{idQuestion}`.
 - Réordonner les écrans intermédiaires (poignée de la maquette) ; ordre fixe pour l'instant.
 - Numérotation de la bande des pages : position dans le cours (UC3) ou numéro de page du PDF (maquette) ?
 - Faire valider les libellés « provisoire » de `quiz/presentation/libellesQuiz.ts`.

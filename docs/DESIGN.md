@@ -184,10 +184,10 @@ durées ; 15 « Après la question » Manuel / Auto et 16 écrans intermédiaire
 QCM • 30 s », « Classement · cumulé »). L'éditeur tient dans l'écran ; la colonne centrale et le panneau défilent.
 Les éléments 5 à 10 et 12 à 18 sont des composants de la feature `quiz` (`PanneauQuestion`, `ApercuQuestion`,
 `BarreQuiz`, `BoutonEnregistrer`) et `BoutonReappliquer` (`cours`), assemblés dans `app` ; sur la route
-réelle, `app/EcranEditeurCours` (avec le hook `app/useQuestionsEditeur`) branche l'élément 11 (UC7) et, pour l'UC4, les éléments 4, 5, 6, 7, 10, 13 et 18
-(`ApercuContenu`, `PanneauContenu`, `CarteContenuQuestion`, `BoutonEnregistrer`) ; le barème, la durée (éléments 8 et 12,
-UC5 et UC13), le déroulé (14 à 17, UC14) et « Réappliquer » (UC6) restent des emplacements (`PanneauQuestion` et
-`BarreQuiz` les contiennent, non montés). Libellés absents de la maquette : marqués « provisoire » dans
+réelle, `app/EcranEditeurCours` (avec le hook `app/useQuestionsEditeur`) branche l'élément 11 (UC7), pour l'UC4 les éléments 4, 5, 6, 7, 10, 13 et 18
+(`ApercuContenu`, `PanneauContenu`, `CarteContenuQuestion`, `BoutonEnregistrer`) et pour l'UC13 le barème et la durée de la question
+(éléments 8 et 12, `CarteBareme`) ; le déroulé (14 à 17, UC14) et « Réappliquer » (UC6) restent des emplacements
+(`PanneauQuestion` et `BarreQuiz` les contiennent, non montés). Libellés absents de la maquette : marqués « provisoire » dans
 `quiz/presentation/libellesQuiz.ts`. Écart avec la maquette : la bande numérote les pages par position dans le cours
 (formule de l'UC3), la maquette par numéro de page du PDF **(à trancher)**.
 
@@ -210,6 +210,13 @@ UC5 et UC13), le déroulé (14 à 17, UC14) et « Réappliquer » (UC6) restent 
   du dossier : marqués « provisoire » dans `quiz/presentation/libellesQuiz.ts`.
 - Durée maximale en secondes (bornes **(à valider)**, par exemple 10 s à 10 min).
 - Barème : points maximum (1000 par défaut), « décroissance avec le temps », « points partiels ».
+  **Réalisé (UC13)** : carte « Barème » du panneau de droite. Points maximum de 0 à 2 000 (affichés « 1 000 »), deux interrupteurs ;
+  **points partiels désactivés pour une réponse libre** (tout ou rien, avec explication) ; durée de 10 à 600 s en champ numérique, avec
+  les pastilles 10, 20, 30, 45 et 60 s de la maquette, **vide = durée du quiz** (« Durée du quiz (20 s) » quand le serveur l'a donnée).
+  Un champ hors bornes affiche le message du dossier sous lui et désactive « Enregistrer » ; les refus du serveur (`422`) s'affichent
+  sous le même champ. Quiz en séance : barème figé avec le message du dossier. L'aperçu montre la durée et « Réponse juste : de
+  1 000 à 500 points, 20 s », calculées par le serveur (masquées tant que le barème est modifié) ; la bande des pages affiche « QCM · 30 s ».
+  « Enregistrer » envoie le contenu puis le barème. Libellés absents du dossier : « provisoire » dans `libellesQuiz.ts`.
 - Déroulé du quiz : noté ou non noté ; passage manuel (par défaut) ou automatique avec délai ; écrans intermédiaires
   par question (bonne réponse, répartition, classement) ; mode d'affichage du cours en séance **(à valider)**.
 - « Réappliquer les quiz » visible après l'import d'une nouvelle version : aperçu des positions proposées, ajustement,

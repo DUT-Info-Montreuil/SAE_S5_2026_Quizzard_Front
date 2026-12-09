@@ -67,7 +67,7 @@ src/
 ├── features/
 │   ├── compte/             E1 : connexion et déconnexion de l'enseignant, profil connecté
 │   ├── cours/              E2, E3 (pages) : liste des cours, import, versions, pages insérées, aperçu PDF
-│   ├── quiz/               E3 (questions) : contenu des questions (UC4, en place), barème, déroulé (UC5, UC13, UC14)
+│   ├── quiz/               E3 (questions) : contenu (UC4) et barème (UC13) des questions, en place ; déroulé (UC5, UC14)
 │   ├── seance/             E5, E7, E8, E9 : lancement, présentation projetée, parcours étudiant, temps réel
 │   ├── classement/         E4, E6 : classements, podium projeté
 │   ├── resultat/           E10, E11 : résultats d'une séance, correction des réponses libres, export CSV
@@ -128,7 +128,7 @@ absentes du build de production.
 |---|---|---|---|
 | `/connexion` | E1 Connexion | Public | Page vide provisoire (UC1 à venir) ; paramètre `retour` : écran à rouvrir après la connexion |
 | `/cours` | E2 Mes cours | Enseignant | Page d'accueil de l'enseignant ; **en place** (UC2) |
-| `/cours/:idCours/editeur` | E3 Éditeur cours + quiz | Enseignant | **En place** (UC3, éléments 1 à 4). Ouvre la dernière version ; sélection de page dans l'état ; hook `useEditeurCours` ; identifiant non entier → « Cours introuvable. » ; routes de lecture livrées par le back (cours, pages avec titre du quiz, PDF) ; retirer et déplacer une page de quiz (`DELETE` / `PATCH /api/pages/{idPage}`) ; **UC4** : éléments 4 à 7, 10, 13 et 18, contenu des questions par `useContenusQuestions` (`quiz/application`), monté par `app/useQuestionsEditeur` : lecture de toutes les questions, brouillons gardés par question, enregistrement en un `PUT`, image téléversée aussitôt, complétude qui désactive « Lancer » |
+| `/cours/:idCours/editeur` | E3 Éditeur cours + quiz | Enseignant | **En place** (UC3, éléments 1 à 4). Ouvre la dernière version ; sélection de page dans l'état ; hook `useEditeurCours` ; identifiant non entier → « Cours introuvable. » ; routes de lecture livrées par le back (cours, pages avec titre du quiz, PDF) ; retirer et déplacer une page de quiz (`DELETE` / `PATCH /api/pages/{idPage}`) ; **UC4** : éléments 4 à 7, 10, 13 et 18, contenu des questions par `useContenusQuestions` (`quiz/application`), monté par `app/useQuestionsEditeur` : lecture de toutes les questions, brouillons gardés par question, enregistrement en un `PUT`, image téléversée aussitôt, complétude qui désactive « Lancer » ; **UC13** : barème et durée de chaque question (éléments 8 et 12) lus avec le contenu (`GET .../bareme`), enregistrés par le même bouton « Enregistrer » (`PUT .../bareme` après le contenu), détail « QCM · 30 s » de la bande des pages |
 | `/classements` | E4 Classements | Enseignant | |
 | `/seances/:idSession` | E5 Quiz en cours, E6 Classement | Enseignant | **E5 en place** (UC7), en `lazy` : ouvert par « Lancer la présentation » (E3, élément 11), état relu par `GET /api/sessions/{idSession}` (un rechargement reprend la séance) ; hook `useSeanceEnDirect`. E6 et pages du cours à venir (UC11, UC14) |
 | `/rejoindre/:codeAcces` | E7 Rejoindre | Public | **En place** (UC8). Cible du lien et du QR code ; hook `useRejoindreQuiz`, écran `EcranRejoindre` |
