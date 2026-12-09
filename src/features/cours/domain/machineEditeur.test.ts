@@ -62,6 +62,14 @@ const retrait = () => reduireEditeur(confirmationRetrait(), { type: 'CONFIRMER_R
 const choixDeplacement = () => reduireEditeur(quizChoisi(), { type: 'DEMANDER_DEPLACEMENT' })
 const deplacement = () => reduireEditeur(choixDeplacement(), { type: 'DEPLACER', emplacement: EMPLACEMENT })
 
+// Page de quiz dont le back donne la question (QUIZZARD-143).
+const PAGE_QUESTION = { ...PAGE_QUIZ, idQuiz: 40, idQuestion: 70 } as const
+const CHARGE_QUESTION: ActionEditeur = { ...CHARGE, pages: [PAGE_QUESTION] } as ActionEditeur
+const questionChoisie = () =>
+  suite(CHARGE_QUESTION, { type: 'SELECTIONNER', selection: { genre: 'PAGE_INSEREE', idPage: 1, titreQuiz: 'Quiz 1' } })
+const confirmationSuppression = () => reduireEditeur(questionChoisie(), { type: 'DEMANDER_SUPPRESSION' })
+const suppression = () => reduireEditeur(confirmationSuppression(), { type: 'CONFIRMER_SUPPRESSION' })
+
 function enPret(etat: EtatEditeur) {
   if (etat.nom !== 'PRET') throw new Error(`état PRET attendu, obtenu ${etat.nom}`)
   return etat
@@ -277,6 +285,9 @@ describe('aucune autre transition que celles du §6 (B6)', () => {
     { type: 'DEPLACEMENT_REUSSI', pages: [] },
     { type: 'MODIFICATION_REFUSEE', erreur: { statut: 500, error: null } },
     { type: 'ECHEC_RESEAU_MODIFICATION', pages: null },
+    { type: 'DEMANDER_SUPPRESSION' },
+    { type: 'CONFIRMER_SUPPRESSION' },
+    { type: 'SUPPRESSION_REUSSIE', pages: [] },
   ]
   const bloque = () => reduireEditeur(envoi(), {
     type: 'INSERTION_REFUSEE',
@@ -306,6 +317,13 @@ describe('aucune autre transition que celles du §6 (B6)', () => {
     ['PRET / RETRAIT', retrait, ['RETRAIT_REUSSI', 'MODIFICATION_REFUSEE', 'ECHEC_RESEAU_MODIFICATION']],
     ['PRET / CHOIX_DEPLACEMENT', choixDeplacement, ['RECHARGER', 'ANNULER_CHOIX', 'DEPLACER']],
     ['PRET / DEPLACEMENT', deplacement, ['DEPLACEMENT_REUSSI', 'MODIFICATION_REFUSEE', 'ECHEC_RESEAU_MODIFICATION']],
+    [
+      'PRET / AUCUNE, page de quiz avec sa question sélectionnée',
+      questionChoisie,
+      ['RECHARGER', 'SELECTIONNER', 'OUVRIR_CHOIX', 'DEMANDER_RETRAIT', 'DEMANDER_DEPLACEMENT', 'DEMANDER_SUPPRESSION'],
+    ],
+    ['PRET / CONFIRMATION_SUPPRESSION', confirmationSuppression, ['RECHARGER', 'ANNULER_CHOIX', 'CONFIRMER_SUPPRESSION']],
+    ['PRET / SUPPRESSION', suppression, ['SUPPRESSION_REUSSIE', 'MODIFICATION_REFUSEE', 'ECHEC_RESEAU_MODIFICATION']],
   ]
 
   it.each(ETATS)('%s : seules les actions prévues changent l\'état', (_nom, etat, prevues) => {
@@ -484,3 +502,53 @@ describe('retrait et déplacement d\'une page de classement (UC11, plan D10)', (
     expect(etat.insertion).toEqual({ nom: 'CHOIX_DEPLACEMENT', page: PAGE_CLASSEMENT })
   })
 })
+
+describe('suppression de la question d\'une page de quiz (QUIZZARD-143)', () => {
+  it('seulement sur une page de quiz dont la question est connue', () => {
+    const sansQuestion = quizChoisi()
+    expect(reduireEditeur(sansQuestion, { type: 'DEMANDER_SUPPRESSION' })).toBe(sansQuestion)
+    expect(enPret(confirmationSuppression()).insertion).toEqual({ nom: 'CONFIRMATION_SUPPRESSION', page: PAGE_QUESTION })
+  })
+
+  it('confirmée → SUPPRESSION, boutons désactivés (un double clic n\'envoie rien de plus)', () => {
+    expect(enPret(suppression()).insertion).toEqual({ nom: 'SUPPRESSION', page: PAGE_QUESTION })
+    expect(insertionPossible(suppression())).toBe(false)
+    const enCours = suppression()
+    expect(reduireEditeur(enCours, { type: 'CONFIRMER_SUPPRESSION' })).toBe(enCours)
+  })
+
+  it('204 : pages relues (rangs du back), page du PDF qui précédait sélectionnée, quiz toujours listé', () => {
+    const etat = enPret(reduireEditeur(suppression(), { type: 'SUPPRESSION_REUSSIE', pages: [] }))
+    expect(etat).toMatchObject({ insertion: { nom: 'AUCUNE' }, pages: [], erreur: null })
+    expect(etat.selection).toEqual({ genre: 'PAGE_PDF', numeroPage: 2 })
+    expect(etat.quiz).toEqual([{ idQuiz: 40, titre: 'Quiz 1' }, { idQuiz: 41, titre: 'Quiz 2' }])
+  })
+
+  it('409 QUIZ_EN_SEANCE : message du back (même texte que l\'UC3), page gardée', () => {
+    const etat = enPret(reduireEditeur(suppression(), {
+      type: 'MODIFICATION_REFUSEE',
+      erreur: { statut: 409, code: 'QUIZ_EN_SEANCE', error: 'Ce quiz est en cours de séance : réessayez après sa clôture.' },
+    }))
+    expect(etat.erreur?.message).toBe('Ce quiz est en cours de séance : réessayez après sa clôture.')
+    expect(etat.pages).toEqual([PAGE_QUESTION])
+    expect(etat.selection).toMatchObject({ genre: 'PAGE_INSEREE', idPage: 1 })
+  })
+
+  it('404 QUESTION_INTROUVABLE : message reçu, pages relues, page disparue désélectionnée', () => {
+    const error = 'Question introuvable : rechargez l\'éditeur.'
+    const etat = enPret(reduireEditeur(suppression(), {
+      type: 'MODIFICATION_REFUSEE', erreur: { statut: 404, code: 'QUESTION_INTROUVABLE', error }, pages: [],
+    }))
+    expect(etat.erreur?.message).toBe(error)
+    expect(etat.pages).toEqual([])
+    expect(etat.selection).toEqual({ genre: 'PAGE_PDF', numeroPage: 2 })
+  })
+
+  it('401 : CONNEXION ; « Annuler » : AUCUNE, page toujours sélectionnée', () => {
+    expect(reduireEditeur(suppression(), { type: 'MODIFICATION_REFUSEE', erreur: { statut: 401, error: null } }).nom)
+      .toBe('CONNEXION')
+    const annule = enPret(reduireEditeur(confirmationSuppression(), { type: 'ANNULER_CHOIX' }))
+    expect(annule).toMatchObject({ insertion: { nom: 'AUCUNE' }, selection: { genre: 'PAGE_INSEREE', idPage: 1 } })
+  })
+})
+

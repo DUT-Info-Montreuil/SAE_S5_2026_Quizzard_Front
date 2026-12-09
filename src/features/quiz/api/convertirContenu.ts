@@ -25,17 +25,30 @@ function estListe<T>(valeur: unknown, lireElement: (element: unknown) => T | nul
 const TYPES: readonly TypeQuestion[] = ['QCM', 'POINTS_A_RELIER', 'REPONSE_LIBRE']
 const MODES: readonly ModeMotif[] = ['SIMPLE', 'REGEX']
 
+/**
+ * Image facultative d'une réponse (QUIZZARD-147) : absente ou `null` → `null` ; présente mais mal formée →
+ * `undefined`, qui rend la réponse mal formée (comme l'image de la question).
+ */
+function lireImageFacultative(valeur: unknown): ImageQuestion | null | undefined {
+  if (valeur === undefined || valeur === null) return null
+  return lireImage(valeur) ?? undefined
+}
+
 function lireProposition(valeur: unknown) {
   if (!estObjet(valeur)) return null
   const { libelle, estCorrecte, rang } = valeur
-  if (!estTexte(libelle) || typeof estCorrecte !== 'boolean' || !estEntier(rang)) return null
-  return { libelle, estCorrecte, rang }
+  const image = lireImageFacultative(valeur.image)
+  if (!estTexte(libelle) || typeof estCorrecte !== 'boolean' || !estEntier(rang) || image === undefined) return null
+  return { libelle, estCorrecte, rang, image }
 }
 
 function lirePaire(valeur: unknown) {
   if (!estObjet(valeur)) return null
   const { elementGauche, elementDroit } = valeur
-  return estTexte(elementGauche) && estTexte(elementDroit) ? { elementGauche, elementDroit } : null
+  const imageGauche = lireImageFacultative(valeur.imageGauche)
+  const imageDroite = lireImageFacultative(valeur.imageDroite)
+  if (!estTexte(elementGauche) || !estTexte(elementDroit) || imageGauche === undefined || imageDroite === undefined) return null
+  return { elementGauche, elementDroit, imageGauche, imageDroite }
 }
 
 function lireMotif(valeur: unknown) {
@@ -53,7 +66,9 @@ function lireImage(valeur: unknown): ImageQuestion | null {
 /**
  * `GET` et `PUT /api/questions/{idQuestion}/contenu` : `{idQuestion, idQuestionRemplacee, type, enonce, verrouillee,
  * propositions, paires, motifs, image, complete, manques, pointsPartielsDesactives}` ; `null` si mal formé. Les
- * propositions sont rangées par `rang`.
+ * propositions sont rangées par `rang`. Images des réponses (QUIZZARD-147) : `propositions[i].image`,
+ * `paires[i].imageGauche` et `paires[i].imageDroite`, `{idImage, url, largeur, hauteur}` ou `null` (`url` non lue :
+ * l'aperçu passe par `GET /api/images/{idImage}`).
  */
 export function convertirContenuQuestion(valeur: unknown): ContenuEnregistre | null {
   if (!estObjet(valeur)) return null

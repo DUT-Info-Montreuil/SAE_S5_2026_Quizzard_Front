@@ -1,9 +1,10 @@
 // E8 « Question » : charte §1 et §9 (E8-1 à E8-5) ; plan UC9, D8, D9, D13, D15.
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { questionARelier, questionQcm } from '../../../test/fabriques.ts'
+import type { CibleImageSeance } from '../api/imagesSeance.ts'
 import type { Lien, Question, ReponseSaisie } from '../domain/question.ts'
 import { saisieVide } from '../domain/question.ts'
 import { EcranQuestion } from './EcranQuestion.tsx'
@@ -16,6 +17,9 @@ interface Options {
   onChangerSaisie?: (saisie: ReponseSaisie) => void
 }
 
+/** Adresse factice d'une image de la séance (QUIZZARD-148) : la cible se lit dans l'adresse. */
+const adresse = (cible: CibleImageSeance) => `/image/${JSON.stringify(cible)}`
+
 function afficher(question: Question, options: Options = {}) {
   return render(
     <EcranQuestion
@@ -27,6 +31,7 @@ function afficher(question: Question, options: Options = {}) {
       erreur={null}
       arriveeEnCours={false}
       onValider={options.onValider ?? (() => {})}
+      adresseImage={adresse}
     />,
   )
 }
@@ -81,13 +86,39 @@ describe('E8 : affichage', () => {
     expect(screen.getByRole('timer')).toHaveTextContent('0:15')
   })
 
-  it('image affichée sous l\'énoncé si elle existe, avec un texte alternatif', () => {
-    afficher(questionQcm({ image: '/images/question-1.png' }))
-    // Le logo de l'IUT est aussi une image : on cherche celle de la question.
-    const image = screen.getAllByRole('img').find((e) => e.getAttribute('src') === '/images/question-1.png')
-    expect(image).toBeDefined()
-    expect(image).toHaveAttribute('alt')
-    expect(image?.getAttribute('alt')).not.toBe('')
+  it('image affichée sous l\'énoncé si elle existe, avec un texte alternatif et sa place réservée (QUIZZARD-148)', () => {
+    afficher(questionQcm({ image: { largeur: 1200, hauteur: 800 } }))
+    const image = screen.getByRole('img', { name: 'Image de la question' })
+    expect(image).toHaveAttribute('src', adresse({ genre: 'QUESTION' }))
+    expect(image.parentElement).toHaveStyle({ aspectRatio: '1200 / 800' })
+  })
+
+  it('image introuvable (404 hors de la question courante) : masquée', () => {
+    afficher(questionQcm({ image: { largeur: 1200, hauteur: 800 } }))
+    fireEvent.error(screen.getByRole('img', { name: 'Image de la question' }))
+    expect(screen.queryByRole('img', { name: 'Image de la question' })).toBeNull()
+  })
+
+  it('images des propositions et des éléments à relier ; libellé vide = image seule, nommée par son texte', () => {
+    const { unmount } = afficher(questionQcm({
+      propositions: [
+        { idProposition: 41, libelle: '', image: { largeur: 600, hauteur: 400 } },
+        { idProposition: 42, libelle: 'SMTP' },
+      ],
+    }))
+    expect(screen.getByRole('img', { name: 'Image de la réponse A' }))
+      .toHaveAttribute('src', adresse({ genre: 'PROPOSITION', idProposition: 41 }))
+    expect(screen.getByRole('radio', { name: /Réponse A/ })).toBeInTheDocument()
+    unmount()
+    afficher(questionARelier({
+      elementsGauche: [{ id: 1, libelle: '', image: { largeur: 300, hauteur: 300 } }, { id: 2, libelle: 'TCP' }],
+      elementsDroite: [{ id: 1, libelle: 'Couche 4' }, { id: 2, libelle: '', image: { largeur: 300, hauteur: 200 } }],
+    }))
+    expect(screen.getByRole('img', { name: 'Image de l\'élément 1 à gauche' }))
+      .toHaveAttribute('src', adresse({ genre: 'ELEMENT', cote: 'gauche', id: 1 }))
+    expect(screen.getByRole('img', { name: 'Image de l\'élément 2 à droite' }))
+      .toHaveAttribute('src', adresse({ genre: 'ELEMENT', cote: 'droite', id: 2 }))
+    expect(screen.getByRole('button', { name: '1. Image de l\'élément 1 à gauche' })).toBeInTheDocument()
   })
 
   it('aucune image si le champ est absent', () => {

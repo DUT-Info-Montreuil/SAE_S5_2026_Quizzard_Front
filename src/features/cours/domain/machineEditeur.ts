@@ -45,10 +45,21 @@
 //   CHOIX_DEPLACEMENT ──DEPLACER (emplacement)──────────────────▶ DEPLACEMENT (message effacé, boutons désactivés)
 //   DEPLACEMENT       ──DEPLACEMENT_REUSSI (200)────────────────▶ AUCUNE : pages = réponse, page toujours
 //                                                                  sélectionnée
-//   CHOIX_CONTENU | CONFIRMATION_RETRAIT | CHOIX_DEPLACEMENT ──ANNULER_CHOIX──▶ AUCUNE
-//   RETRAIT | DEPLACEMENT ──MODIFICATION_REFUSEE──────────────▶ comme INSERTION_REFUSEE (lireErreurModification)
-//   RETRAIT | DEPLACEMENT ──ECHEC_RESEAU_MODIFICATION──────────▶ comme ECHEC_RESEAU_INSERTION (texte provisoire)
-//   RETRAIT | DEPLACEMENT : RECHARGER et SELECTIONNER ignorés, comme pendant ENVOI
+//
+//   PRET, suppression de la question d'une page de quiz (QUIZZARD-143, `DELETE /api/questions/{idQuestion}`) :
+//   AUCUNE            ──DEMANDER_SUPPRESSION (page de quiz avec question sélectionnée, non bloqué)──▶
+//                                                                  CONFIRMATION_SUPPRESSION
+//   CONFIRMATION_SUPPRESSION ──CONFIRMER_SUPPRESSION───────────▶ SUPPRESSION (message effacé, boutons désactivés)
+//   SUPPRESSION       ──SUPPRESSION_REUSSIE (204, pages relues)──▶ comme RETRAIT_REUSSI : la question est archivée et
+//                                                                  sa page retirée par le back ; le quiz reste listé
+//
+//   CHOIX_CONTENU | CONFIRMATION_RETRAIT | CONFIRMATION_SUPPRESSION | CHOIX_DEPLACEMENT ──ANNULER_CHOIX──▶ AUCUNE
+//   RETRAIT | DEPLACEMENT | SUPPRESSION ──MODIFICATION_REFUSEE──▶ comme INSERTION_REFUSEE (lireErreurModification) ;
+//                                                                  pages relues jointes (404 QUESTION_INTROUVABLE) :
+//                                                                  liste remplacée, sélection sur la page du PDF si la
+//                                                                  page sélectionnée a disparu
+//   RETRAIT | DEPLACEMENT | SUPPRESSION ──ECHEC_RESEAU_MODIFICATION──▶ comme ECHEC_RESEAU_INSERTION (texte provisoire)
+//   RETRAIT | DEPLACEMENT | SUPPRESSION : RECHARGER et SELECTIONNER ignorés, comme pendant ENVOI
 //
 // « Erreur d'insertion » : PRET, insertion AUCUNE, `erreur` non nulle (bandeau). Elle s'efface à la tentative
 // suivante (CONFIRMER) ou au rechargement.
@@ -96,6 +107,9 @@ export type Insertion =
   | { nom: 'ENVOI', emplacement: Emplacement, contenu: ContenuPage }
   | { nom: 'CONFIRMATION_RETRAIT', page: PageInseree }
   | { nom: 'RETRAIT', page: PageInseree }
+  /** Suppression de la question de la page (QUIZZARD-143) : `idQuestion` connu. */
+  | { nom: 'CONFIRMATION_SUPPRESSION', page: PageInseree }
+  | { nom: 'SUPPRESSION', page: PageInseree }
   | { nom: 'CHOIX_DEPLACEMENT', page: PageInseree }
   | { nom: 'DEPLACEMENT', page: PageInseree, emplacement: Emplacement }
 
@@ -139,7 +153,12 @@ export type ActionEditeur =
   /** `emplacement` : celui à envoyer au back (`emplacementDeplacement` du domaine). */
   | { type: 'DEPLACER', emplacement: Emplacement }
   | { type: 'DEPLACEMENT_REUSSI', pages: PageInseree[] }
-  | { type: 'MODIFICATION_REFUSEE', erreur: ErreurRecue }
+  | { type: 'DEMANDER_SUPPRESSION' }
+  | { type: 'CONFIRMER_SUPPRESSION' }
+  /** `pages` : pages relues après le `204` ; `null` si la relecture a échoué. */
+  | { type: 'SUPPRESSION_REUSSIE', pages: PageInseree[] | null }
+  /** `pages` : pages relues après le refus (404 `QUESTION_INTROUVABLE`), sinon absentes ; `null` : relecture échouée. */
+  | { type: 'MODIFICATION_REFUSEE', erreur: ErreurRecue, pages?: PageInseree[] | null }
   /** `pages` : pages relues après la panne ; `null` si la relecture a échoué. */
   | { type: 'ECHEC_RESEAU_MODIFICATION', pages: PageInseree[] | null }
 
@@ -166,7 +185,13 @@ export function emplacementsActifs(etat: EtatEditeur): boolean {
 
 /** Opération qui attend la réponse du back : rechargement et sélection ignorés. */
 function envoiEnCours(insertion: Insertion): boolean {
-  return insertion.nom === 'ENVOI' || insertion.nom === 'RETRAIT' || insertion.nom === 'DEPLACEMENT'
+  return insertion.nom === 'ENVOI' || modificationEnCours(insertion)
+}
+
+/** Page de quiz sélectionnée dont le back donne la question (cible de « Supprimer la question »), sinon `null`. */
+export function pageQuestionSelectionnee(etat: DonneesEditeur): PageInseree | null {
+  const page = pageInsereeSelectionnee(etat)
+  return page?.type === 'QUIZ' && page.idQuestion !== undefined ? page : null
 }
 
 /**
@@ -222,7 +247,8 @@ export function reduireEditeur(etat: EtatEditeur, action: ActionEditeur): EtatEd
     case 'ANNULER_CHOIX': {
       if (etat.nom !== 'PRET') return etat
       const { nom } = etat.insertion
-      if (nom !== 'CHOIX_CONTENU' && nom !== 'CONFIRMATION_RETRAIT' && nom !== 'CHOIX_DEPLACEMENT') return etat
+      if (nom !== 'CHOIX_CONTENU' && nom !== 'CONFIRMATION_RETRAIT' && nom !== 'CONFIRMATION_SUPPRESSION'
+        && nom !== 'CHOIX_DEPLACEMENT') return etat
       return { ...etat, insertion: { nom: 'AUCUNE' } }
     }
     case 'CONFIRMER':
@@ -300,11 +326,21 @@ export function reduireEditeur(etat: EtatEditeur, action: ActionEditeur): EtatEd
       const nom = action.type === 'DEMANDER_RETRAIT' ? 'CONFIRMATION_RETRAIT' : 'CHOIX_DEPLACEMENT'
       return { ...etat, insertion: { nom, page } }
     }
+    case 'DEMANDER_SUPPRESSION': {
+      if (etat.nom !== 'PRET' || !insertionPossible(etat)) return etat
+      const page = pageQuestionSelectionnee(etat)
+      return page === null ? etat : { ...etat, insertion: { nom: 'CONFIRMATION_SUPPRESSION', page } }
+    }
     case 'CONFIRMER_RETRAIT':
       if (etat.nom !== 'PRET' || etat.insertion.nom !== 'CONFIRMATION_RETRAIT') return etat
       return { ...etat, insertion: { nom: 'RETRAIT', page: etat.insertion.page }, erreur: null }
-    case 'RETRAIT_REUSSI': {
-      if (etat.nom !== 'PRET' || etat.insertion.nom !== 'RETRAIT') return etat
+    case 'CONFIRMER_SUPPRESSION':
+      if (etat.nom !== 'PRET' || etat.insertion.nom !== 'CONFIRMATION_SUPPRESSION') return etat
+      return { ...etat, insertion: { nom: 'SUPPRESSION', page: etat.insertion.page }, erreur: null }
+    case 'RETRAIT_REUSSI':
+    case 'SUPPRESSION_REUSSIE': {
+      const attendue = action.type === 'RETRAIT_REUSSI' ? 'RETRAIT' : 'SUPPRESSION'
+      if (etat.nom !== 'PRET' || etat.insertion.nom !== attendue) return etat
       const { page } = etat.insertion
       // Relecture échouée : la page est ôtée, mais les autres gardent leur ancien rang jusqu'au rechargement.
       const { message, affichage, action: bouton, bloquer } = lireErreurChargement(null)
@@ -331,7 +367,16 @@ export function reduireEditeur(etat: EtatEditeur, action: ActionEditeur): EtatEd
       if (etat.nom !== 'PRET' || !modificationEnCours(etat.insertion)) return etat
       const erreur = lireErreurModification(action.erreur)
       if (erreur.affichage === 'REDIRECTION') return { nom: 'CONNEXION' }
-      return { ...etat, insertion: { nom: 'AUCUNE' }, erreur, bloquee: etat.bloquee || erreur.bloquer }
+      const refus = { ...etat, insertion: { nom: 'AUCUNE' } as const, erreur, bloquee: etat.bloquee || erreur.bloquer }
+      if (!action.pages) return refus
+      // Pages relues (question déjà supprimée) : la liste du back fait foi ; une page disparue n'est plus sélectionnée.
+      const { selection } = etat
+      const disparue = selection.genre === 'PAGE_INSEREE' && !action.pages.some((p) => p.idPage === selection.idPage)
+      return {
+        ...refus,
+        pages: action.pages,
+        selection: disparue ? { genre: 'PAGE_PDF', numeroPage: Math.max(1, etat.insertion.page.numeroPage) } : selection,
+      }
     }
     case 'ECHEC_RESEAU_MODIFICATION':
       if (etat.nom !== 'PRET' || !modificationEnCours(etat.insertion)) return etat
@@ -344,6 +389,8 @@ export function reduireEditeur(etat: EtatEditeur, action: ActionEditeur): EtatEd
   }
 }
 
-function modificationEnCours(insertion: Insertion): boolean {
-  return insertion.nom === 'RETRAIT' || insertion.nom === 'DEPLACEMENT'
+function modificationEnCours(insertion: Insertion): insertion is Extract<Insertion, { page: PageInseree }> & {
+  nom: 'RETRAIT' | 'DEPLACEMENT' | 'SUPPRESSION'
+} {
+  return insertion.nom === 'RETRAIT' || insertion.nom === 'DEPLACEMENT' || insertion.nom === 'SUPPRESSION'
 }

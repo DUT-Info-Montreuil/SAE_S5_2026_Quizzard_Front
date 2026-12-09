@@ -7,6 +7,7 @@ import { estEnDeveloppement } from '../../../shared/config/config.ts'
 import type { ActionReponse } from '../domain/machineReponse.ts'
 import type { ElementARelier, Proposition, Question, RangConnu, ResultatQuestion, ScoreEtat } from '../domain/question.ts'
 import type { CanalSeance } from './destinationsSeance.ts'
+import { avecImage, lireDimensionsImage } from './imagesSeance.ts'
 
 type Objet = Record<string, unknown>
 
@@ -30,26 +31,32 @@ function avertir(origine: string) {
 
 function lireProposition(valeur: unknown): Proposition | null {
   if (!estObjet(valeur) || !estNombre(valeur.idProposition) || typeof valeur.libelle !== 'string') return null
-  return { idProposition: valeur.idProposition, libelle: valeur.libelle }
+  const image = lireDimensionsImage(valeur.image)
+  if (image === undefined) return null
+  return { idProposition: valeur.idProposition, libelle: valeur.libelle, ...avecImage(image) }
 }
 
+/** Élément à relier : `id` = place dans sa colonne (QUIZZARD-148), gardé tel quel pour les liens. */
 function lireElement(valeur: unknown): ElementARelier | null {
   if (!estObjet(valeur) || !estNombre(valeur.id) || typeof valeur.libelle !== 'string') return null
-  return { id: valeur.id, libelle: valeur.libelle }
+  const image = lireDimensionsImage(valeur.image)
+  if (image === undefined) return null
+  return { id: valeur.id, libelle: valeur.libelle, ...avecImage(image) }
 }
 
 /** Question telle que décrite dans le plan UC9 §3 ; `null` si elle est mal formée. */
 function lireQuestion(valeur: unknown): Question | null {
   if (!estObjet(valeur)) return null
-  const { idQuestion, position, enonce, dureeSec, echeance, image } = valeur
+  const { idQuestion, position, enonce, dureeSec, echeance } = valeur
+  // Image de la question (QUIZZARD-148) : `{largeur, hauteur}`, champ absent sans image.
+  const image = lireDimensionsImage(valeur.image)
   if (
     !estNombre(idQuestion) || !estNombre(position) || typeof enonce !== 'string' || !estNombre(dureeSec) ||
-    dureeSec <= 0 || (typeof echeance !== 'string' && !estNombre(echeance)) ||
-    (image !== undefined && typeof image !== 'string')
+    dureeSec <= 0 || (typeof echeance !== 'string' && !estNombre(echeance)) || image === undefined
   ) {
     return null
   }
-  const commun = { idQuestion, position, enonce, dureeSec, echeance, ...(image === undefined ? {} : { image }) }
+  const commun = { idQuestion, position, enonce, dureeSec, echeance, ...avecImage(image) }
 
   switch (valeur.type) {
     case 'QCM': {

@@ -30,6 +30,13 @@ export const LIBELLES = {
   deplacer: 'Déplacer',
   retraitTitre: 'Retirer cette page de quiz ?',
   retraitTexte: (titreQuiz: string) => `La question reste enregistrée dans le quiz « ${titreQuiz} ».`,
+  // Suppression de la question d'une page de quiz (QUIZZARD-143) : absents du cahier des charges. Valeurs provisoires,
+  // à valider ; seul « Supprimer la question » vient des consignes du back.
+  supprimerQuestion: 'Supprimer la question',
+  supprimer: 'Supprimer',
+  suppressionTitre: 'Supprimer cette question ?',
+  suppressionTexte: (titreQuiz: string) => 'La question et sa page seront retirées du cours. C\'est définitif : vous ne '
+    + `pourrez pas la restaurer. Le quiz « ${titreQuiz} » et les résultats des séances passées sont conservés.`,
   // Élément 9 (UC6) : libellé de la maquette (docs/maquettes/Capture d'écran 2026-11-26 102631.png).
   reappliquer: (version: number) => `Réappliquer les quiz de la v${version}`,
   quizAReappliquer: (nombre: number) => `${nombre} quiz à réappliquer`,

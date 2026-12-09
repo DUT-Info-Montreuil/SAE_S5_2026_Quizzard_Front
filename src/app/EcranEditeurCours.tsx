@@ -64,6 +64,7 @@ export function EcranEditeurCours({ idCours, options, contenus, chargerClassemen
       apercuQuiz={questions.apercuQuiz}
       panneau={questions.panneau}
       detailsPages={questions.detailsPages}
+      suppressionBloquee={questions.suppressionBloquee}
     />
   )
 }

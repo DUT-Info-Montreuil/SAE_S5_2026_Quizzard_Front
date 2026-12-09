@@ -28,6 +28,7 @@ function fausseApi(): ApiEditeurCours {
     })),
     retirerPage: vi.fn(),
     deplacerPage: vi.fn(),
+    archiverQuestion: vi.fn(),
   }
 }
 

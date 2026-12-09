@@ -4,7 +4,7 @@
 // (CLAUDE.md, règle 6) ; aucun autre champ n'est lu.
 
 import type {
-  ParticipantResultat, PointsQuestion, QuestionResultat, ResultatsSeance, SegmentRepartition, SeanceResumee, Synthese,
+  ImageSegment, ParticipantResultat, PointsQuestion, QuestionResultat, ResultatsSeance, SegmentRepartition, SeanceResumee, Synthese,
   TypeQuestion,
 } from '../domain/resultat.ts'
 
@@ -50,11 +50,21 @@ export function convertirSeances(valeur: unknown): SeanceResumee[] | null {
 
 const TYPES: readonly TypeQuestion[] = ['QCM', 'REPONSE_LIBRE', 'POINTS_A_RELIER']
 
+/** Image d'une proposition (QUIZZARD-147) : `{idImage, url, largeur, hauteur}` ; `url` non lue (lecture en binaire). */
+function lireImageSegment(v: unknown): ImageSegment | null {
+  if (!estObjet(v)) return null
+  const { idImage, largeur, hauteur } = v
+  return estEntier(idImage) && estEntier(largeur) && estEntier(hauteur) ? { idImage, largeur, hauteur } : null
+}
+
 function lireSegment(v: unknown): SegmentRepartition | null {
   if (!estObjet(v)) return null
   const { cle, libelle, nombre } = v
   if (typeof cle !== 'string' || typeof libelle !== 'string' || !estEntierPositifOuNul(nombre)) return null
-  return { cle, libelle, nombre }
+  // Champ absent sans image (QUIZZARD-147) ; présent mais mal formé, la réponse entière est mal formée.
+  if (v.image === undefined || v.image === null) return { cle, libelle, nombre }
+  const image = lireImageSegment(v.image)
+  return image === null ? null : { cle, libelle, nombre, image }
 }
 
 function lireQuestion(v: unknown): QuestionResultat | null {

@@ -11,12 +11,15 @@
 //   automatique. Le même verrou et le même parcours servent aux deux contenus.
 // - Retrait et déplacement d'une page insérée (de quiz ou de classement) : même verrou que l'insertion ; après le 204 du retrait, les pages
 //   sont relues (le front ne renumérote pas, D9). Panne réseau : pages relues, jamais de renvoi automatique.
+// - Suppression de la question d'une page de quiz (QUIZZARD-143) : même verrou ; après le 204, et après un 404
+//   QUESTION_INTROUVABLE (question déjà supprimée), les pages sont relues.
 // - Quitter l'écran annule les requêtes en cours (AbortController) et libère le document PDF.
 
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { ErreurHttp } from '../../../shared/http/ErreurHttp.ts'
 import type { DocumentPdf } from '../../../shared/pdf/documentPdf.ts'
 import {
+  archiverQuestion,
   deplacerPage,
   insererPageClassement,
   insererPageQuiz,
@@ -43,6 +46,7 @@ export interface ApiEditeurCours {
   insererPageClassement: typeof insererPageClassement
   retirerPage: typeof retirerPage
   deplacerPage: typeof deplacerPage
+  archiverQuestion: typeof archiverQuestion
 }
 
 export interface OptionsEditeurCours {
@@ -60,6 +64,7 @@ const API_COURS: ApiEditeurCours = {
   insererPageClassement,
   retirerPage,
   deplacerPage,
+  archiverQuestion,
 }
 
 // Import dynamique : PDF.js reste dans un chunk à part, chargé seulement à l'ouverture d'un document.
@@ -91,6 +96,9 @@ export interface EditeurCoursConnecte {
   onDemanderDeplacement(): void
   /** `emplacement` : bouton « Insérer un quiz ici » choisi pendant le déplacement. */
   onDeplacerVers(emplacement: Emplacement): void
+  /** « Supprimer la question » de la page de quiz sélectionnée (QUIZZARD-143) : ouvre la confirmation. */
+  onDemanderSuppression(): void
+  onConfirmerSuppression(): void
 }
 
 export function useEditeurCours(idCours: number, options: OptionsEditeurCours = {}): EditeurCoursConnecte {
@@ -209,8 +217,10 @@ export function useEditeurCours(idCours: number, options: OptionsEditeurCours = 
   }
 
   /**
-   * Retrait ou déplacement (`debut` : CONFIRMER_RETRAIT ou DEPLACER). Retrait réussi : pages relues ; refus : message ;
-   * panne réseau : pages relues (la page a peut-être bougé), jamais de renvoi.
+   * Retrait, déplacement ou suppression de la question (`debut` : CONFIRMER_RETRAIT, DEPLACER ou
+   * CONFIRMER_SUPPRESSION). Retrait ou suppression réussi : pages relues ; refus : message, et pages relues si la
+   * question n'existe plus (404 QUESTION_INTROUVABLE) ; panne réseau : pages relues (la page a peut-être bougé),
+   * jamais de renvoi.
    */
   async function modifier(debut: ActionEditeur, envoyerRequete: (signal: AbortSignal) => Promise<ResultatModification>) {
     if (insertionEnCours.current || etat.nom !== 'PRET') return
@@ -225,15 +235,22 @@ export function useEditeurCours(idCours: number, options: OptionsEditeurCours = 
     try {
       const resultat = await envoyerRequete(signal)
       if (resultat.resultat === 'REFUSEE') {
-        envoyer({ type: 'MODIFICATION_REFUSEE', erreur: resultat.erreur })
+        const { erreur } = resultat
+        if (erreur.statut === 404 && erreur.code === 'QUESTION_INTROUVABLE') {
+          const pages = await relire()
+          if (signal.aborted) return
+          envoyer({ type: 'MODIFICATION_REFUSEE', erreur, pages })
+        } else {
+          envoyer({ type: 'MODIFICATION_REFUSEE', erreur })
+        }
       } else if (resultat.resultat === 'REUSSIE' && resultat.pages !== null) {
         envoyer({ type: 'DEPLACEMENT_REUSSI', pages: resultat.pages })
       } else {
         const pages = await relire()
         if (signal.aborted) return
-        envoyer(resultat.resultat === 'REUSSIE'
-          ? { type: 'RETRAIT_REUSSI', pages }
-          : { type: 'ECHEC_RESEAU_MODIFICATION', pages })
+        if (resultat.resultat === 'ECHEC_RESEAU') envoyer({ type: 'ECHEC_RESEAU_MODIFICATION', pages })
+        else if (debut.type === 'CONFIRMER_SUPPRESSION') envoyer({ type: 'SUPPRESSION_REUSSIE', pages })
+        else envoyer({ type: 'RETRAIT_REUSSI', pages })
       }
     } catch {
       if (!signal.aborted) envoyer({ type: 'ECHEC_RESEAU_MODIFICATION', pages: null })
@@ -247,6 +264,13 @@ export function useEditeurCours(idCours: number, options: OptionsEditeurCours = 
     if (etat.nom !== 'PRET' || etat.insertion.nom !== 'CONFIRMATION_RETRAIT') return
     const { idPage } = etat.insertion.page
     void modifier({ type: 'CONFIRMER_RETRAIT' }, (signal) => api.retirerPage(idPage, signal))
+  }
+
+  function confirmerSuppression() {
+    if (etat.nom !== 'PRET' || etat.insertion.nom !== 'CONFIRMATION_SUPPRESSION') return
+    const { idQuestion } = etat.insertion.page
+    if (idQuestion === undefined) return
+    void modifier({ type: 'CONFIRMER_SUPPRESSION' }, (signal) => api.archiverQuestion(idQuestion, signal))
   }
 
   function deplacerVers(emplacementChoisi: Emplacement) {
@@ -276,5 +300,7 @@ export function useEditeurCours(idCours: number, options: OptionsEditeurCours = 
     onConfirmerRetrait: confirmerRetrait,
     onDemanderDeplacement: () => envoyer({ type: 'DEMANDER_DEPLACEMENT' }),
     onDeplacerVers: deplacerVers,
+    onDemanderSuppression: () => envoyer({ type: 'DEMANDER_SUPPRESSION' }),
+    onConfirmerSuppression: confirmerSuppression,
   }
 }

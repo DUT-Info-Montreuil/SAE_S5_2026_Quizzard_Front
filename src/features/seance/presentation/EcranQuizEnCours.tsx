@@ -31,8 +31,9 @@ const LIBELLE_SUIVANT: Record<EtapeSuivante, string> = {
  * Aucune identité d'étudiant (CLAUDE.md, règle 6) : seulement des nombres.
  */
 export function EcranQuizEnCours({ onQuitter, onAfficherClassement, ...options }: EcranQuizEnCoursProps) {
-  const { direct, refus, erreur, connexionPerdue, commandeEnCours, questionSuivante, cloreQuestion, terminer } =
-    useSeanceEnDirect(options)
+  const {
+    direct, refus, erreur, connexionPerdue, commandeEnCours, questionSuivante, cloreQuestion, terminer, adresseImage,
+  } = useSeanceEnDirect(options)
   const [confirmeFin, setConfirmeFin] = useState(false)
 
   const bandeau = connexionPerdue && <p className="bandeau-projete" role="alert">{L.connexionPerdue}</p>
@@ -92,7 +93,7 @@ export function EcranQuizEnCours({ onQuitter, onAfficherClassement, ...options }
             ) : (
               <p className="decompte-position">Question {seance.question.position} / {seance.nbQuestions}</p>
             )}
-            <QuestionProjetee seance={seance} />
+            <QuestionProjetee seance={seance} adresseImage={adresseImage} />
           </div>
         )}
         {seance.lienAcces !== null && (

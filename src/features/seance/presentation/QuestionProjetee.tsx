@@ -1,19 +1,51 @@
+import type { CibleImageSeance } from '../api/imagesSeance.ts'
+import type { ElementARelier } from '../domain/question.ts'
 import { barres } from '../domain/seanceAnimee.ts'
 import type { EtatSeance } from '../domain/seanceAnimee.ts'
+import { ImageSeance } from './ImageSeance.tsx'
 import { LIBELLES_ANIMATION as L } from './libellesAnimation.ts'
+import { LIBELLES_IMAGES } from './libellesImagesSeance.ts'
 
 /**
  * E5 : énoncé, propositions avec leur lettre et histogramme des réponses reçues, mis à jour en direct ; une fois la
  * question close, la bonne réponse et le nombre d'étudiants par réponse. Aucune identité : seulement des nombres.
- * Image de la question (UC4) et écrans intermédiaires (UC14) : hors périmètre de l'UC7.
+ * Images de la question et des réponses (QUIZZARD-148) : lues sur la route publique de la séance, place réservée,
+ * masquées si le serveur ne les sert pas. Écrans intermédiaires (UC14) : hors périmètre de l'UC7.
  */
-export function QuestionProjetee({ seance }: { seance: EtatSeance }) {
+export function QuestionProjetee({ seance, adresseImage }: {
+  seance: EtatSeance
+  /** Adresse d'une image de la question projetée ; absente : pas d'image. */
+  adresseImage?: (codeAcces: string, idQuestion: number, cible: CibleImageSeance) => string
+}) {
   const { question, repartition, correction } = seance
   if (question === null) return null
+  const adresse = adresseImage && ((cible: CibleImageSeance) => adresseImage(seance.codeAcces, question.idQuestion, cible))
+  /** Élément à relier projeté : son image, puis son libellé (vide pour une image seule). */
+  const element = (e: ElementARelier | undefined, cote: 'gauche' | 'droite', rang: number, libelle: string) => (
+    <>
+      {e?.image && adresse && (
+        <ImageSeance
+          className="image-projetee-reponse"
+          adresse={adresse({ genre: 'ELEMENT', cote, id: e.id })}
+          dimensions={e.image}
+          alt={LIBELLES_IMAGES.element(rang, cote)}
+        />
+      )}
+      {libelle}
+    </>
+  )
 
   return (
     <section className="question-projetee" aria-label={L.questionEnCours}>
       <h2 className="question-projetee-enonce">{question.enonce}</h2>
+      {question.image && adresse && (
+        <ImageSeance
+          className="image-projetee-question"
+          adresse={adresse({ genre: 'QUESTION' })}
+          dimensions={question.image}
+          alt={LIBELLES_IMAGES.question}
+        />
+      )}
 
       {question.type === 'QCM' && (
         <ol className="histogramme">
@@ -23,6 +55,14 @@ export function QuestionProjetee({ seance }: { seance: EtatSeance }) {
               <span className="histogramme-corps">
                 <span className="histogramme-libelle">
                   <span className="visuellement-cache">{b.lettre}. </span>
+                  {b.image && adresse && (
+                    <ImageSeance
+                      className="image-projetee-reponse"
+                      adresse={adresse({ genre: 'PROPOSITION', idProposition: b.idProposition })}
+                      dimensions={b.image}
+                      alt={LIBELLES_IMAGES.proposition(b.lettre)}
+                    />
+                  )}
                   {b.libelle}
                 </span>
                 {b.bonne && <span className="histogramme-marque">✓ {L.bonneReponse}</span>}
@@ -40,8 +80,8 @@ export function QuestionProjetee({ seance }: { seance: EtatSeance }) {
 
       {question.type === 'POINTS_A_RELIER' && correction === null && (
         <div className="relier-projete">
-          <ul>{question.elementsGauche.map((e) => <li key={e.id}>{e.libelle}</li>)}</ul>
-          <ul>{question.elementsDroite.map((e) => <li key={e.id}>{e.libelle}</li>)}</ul>
+          <ul>{question.elementsGauche.map((e, i) => <li key={e.id}>{element(e, 'gauche', i + 1, e.libelle)}</li>)}</ul>
+          <ul>{question.elementsDroite.map((e, i) => <li key={e.id}>{element(e, 'droite', i + 1, e.libelle)}</li>)}</ul>
         </div>
       )}
 
@@ -49,9 +89,18 @@ export function QuestionProjetee({ seance }: { seance: EtatSeance }) {
         <div className="correction-projetee">
           <p className="correction-projetee-titre">✓ {L.bonneReponse}</p>
           <ul>
-            {correction.paires.map((p) => (
-              <li key={`${p.libelleGauche}→${p.libelleDroite}`}>{p.libelleGauche} → {p.libelleDroite}</li>
-            ))}
+            {correction.paires.map((p, n) => {
+              // Les `id` de la correction désignent les éléments envoyés avec la question : leurs images s'y retrouvent.
+              const gauches = question.type === 'POINTS_A_RELIER' ? question.elementsGauche : []
+              const droites = question.type === 'POINTS_A_RELIER' ? question.elementsDroite : []
+              const g = gauches.findIndex((e) => e.id === p.gauche)
+              const d = droites.findIndex((e) => e.id === p.droite)
+              return (
+                <li key={`${p.gauche ?? p.libelleGauche}→${p.droite ?? p.libelleDroite}-${n}`}>
+                  {element(gauches[g], 'gauche', g + 1, p.libelleGauche)} → {element(droites[d], 'droite', d + 1, p.libelleDroite)}
+                </li>
+              )
+            })}
             {correction.reponsesAcceptees.map((r) => <li key={r}>{r}</li>)}
           </ul>
         </div>

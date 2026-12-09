@@ -100,7 +100,12 @@ En place (plan [docs/plans/UC4-choisir-type-question.md](docs/plans/UC4-choisir-
   fermeture de l'onglet seulement. Enregistrer toutes les questions modifiées ? Alerte à la navigation interne
   (« ← Mes cours ») (Q4).
 - `GET /api/quiz/{idQuiz}` (indicateur « prêt à lancer ») pourrait remplacer les lectures page par page (Q5).
-- L'image de la question n'est pas encore montrée aux étudiants ni sur l'écran projeté (UC7, UC9 : canal de la séance).
+
+- Images en séance (QUIZZARD-148) : faire valider les textes alternatifs provisoires (`libellesImagesSeance.ts`) ; tester
+  contre le back une fois le ticket 146 fusionné (branche `FIX/146-images-visibles-etudiants`). Limite connue : la bonne
+  réponse en texte de E9 peut avoir un côté vide si l'élément n'a qu'une image.
+- Images des réponses (QUIZZARD-147) : faire valider les libellés provisoires (« Ajouter une image à la proposition A »,
+  « Retirer l'image… », « image » dans la répartition de E10) ; tester contre le back (`develop`).
 
 ## UC13 « Paramétrer le barème d'une question » (E3 éléments 8 et 12)
 
@@ -122,7 +127,9 @@ En place (plan [docs/plans/UC13-parametrer-bareme-question.md](docs/plans/UC13-p
 Contenu des questions branché sur la route réelle (UC4, voir la section suivante). Reste :
 
 - Brancher sur le back : durée par défaut du quiz (UC5, champ de la barre du quiz), réappliquer les quiz (UC6), déroulé et
-  écrans intermédiaires (UC14), `DELETE /api/questions/{idQuestion}`.
+  écrans intermédiaires (UC14).
+- « Supprimer la question » (QUIZZARD-143) : faire valider le titre et le texte de la confirmation et le libellé
+  « Supprimer » (provisoires, `cours/presentation/libelles.ts`) ; tester contre le back (`develop`).
 - Réordonner les écrans intermédiaires (poignée de la maquette) ; ordre fixe pour l'instant.
 - Numérotation de la bande des pages : position dans le cours (UC3) ou numéro de page du PDF (maquette) ?
 - Faire valider les libellés « provisoire » de `quiz/presentation/libellesQuiz.ts`.

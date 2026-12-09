@@ -171,8 +171,11 @@ Onze écrans : six pour l'enseignant, deux projetés en salle, trois pour l'étu
 En place pour l'UC3 (éléments 1 à 4) sur `/cours/:idCours/editeur` : `EditeurCours` (présentation) branché par le
 hook `useEditeurCours`. Aperçu et zone des éléments 5 à 18 côte à côte, bande des pages en bas (Figure 30), toujours
 visible au-delà de 900 px de large (l'éditeur tient dans la fenêtre, l'aperçu défile). Page de quiz sélectionnée :
-« Déplacer » et « Retirer » sous l'aperçu (confirmation avant de retirer ; déplacement par les boutons « Insérer un
-quiz ici », « Annuler » pour sortir). Un `401`
+« Déplacer », « Retirer » et « Supprimer la question » sous l'aperçu, aussi sous l'aperçu de la question de l'UC4
+(confirmation avant de retirer ; déplacement par les boutons « Insérer un quiz ici », « Annuler » pour sortir).
+« Retirer » enlève la page et garde la question ; « Supprimer la question » (QUIZZARD-143) archive la question et retire
+sa page, après une confirmation qui dit que c'est définitif (textes **provisoires**, `cours/presentation/libelles.ts`) ;
+grisé quand le quiz a une séance préparée ou en cours (infobulle : message du `409`). Un `401`
 mène à `/connexion` ; « Recharger » relit cours, pages, quiz et PDF. Démo sans back : `/demo/editeur` (développement).
 
 **UC11 (en place)** : le « + » ouvre un dialogue qui commence par le type de page (« Page de quiz » par défaut, ou
@@ -213,7 +216,11 @@ réelle, `app/EcranEditeurCours` (avec le hook `app/useQuestionsEditeur`) branch
   l'alerte « Question incomplète » (phrases du back : « Ajoutez au moins 2 propositions. »…) et le bandeau d'une question
   déjà jouée. Une saisie est gardée quand on change de page ; les lignes vides ne sont pas envoyées. Changer de type
   après avoir saisi des réponses demande une confirmation. Image (élément 18) : téléversée aussitôt, retirée par
-  « Retirer », rattachée à « Enregistrer » ; messages du dossier UC4 pour chaque refus. Motifs : mode « Texte » ou
+  « Retirer », rattachée à « Enregistrer » ; messages du dossier UC4 pour chaque refus. Image d'une réponse
+  (QUIZZARD-147) : bouton image au bout de chaque proposition et de chaque élément à relier (pas pour un motif), même
+  envoi et mêmes contrôles que l'image de la question, vignette avec « × » pour la retirer, message d'un refus sous la
+  réponse ; l'aperçu montre l'image dans la carte de la réponse, place réservée à ses proportions ; le texte devient
+  facultatif. Motifs : mode « Texte » ou
   « Expression régulière » et test d'un exemple par le serveur (le navigateur n'exécute jamais un motif). Libellés absents
   du dossier : marqués « provisoire » dans `quiz/presentation/libellesQuiz.ts`.
 - Durée maximale en secondes (bornes **(à valider)**, par exemple 10 s à 10 min).
@@ -252,7 +259,9 @@ maquette E5 dans le dépôt : mise en page d'après ce paragraphe et le §2.1. A
 lien en grand avec « Démarrer » ; pendant une question, décompte (`Decompte` de l'UC9), énoncé, histogramme et accès en
 colonne ; en bas « Clore », « Suivant » (« Terminer » après la dernière question) et « Clore le quiz » (avec
 confirmation). Libellés absents de la spec : `seance/presentation/libellesAnimation.ts` **(à valider)**. Écrans
-intermédiaires (UC14) et image de la question (UC4) à venir.
+intermédiaires (UC14) à venir. Images (QUIZZARD-148) : image de la question sous l'énoncé, image d'une proposition
+dans sa ligne de l'histogramme, image d'un élément à relier dans sa colonne et dans la correction (retrouvé par les
+`id` de la correction) ; place réservée aux proportions reçues, image masquée si le serveur ne la sert pas.
 
 - Énoncé en grand, dès l'ouverture de la question ; propositions avec leur lettre.
 - QR code (image générée par le back) et lien d'accès ; invalides après la clôture.
@@ -320,6 +329,10 @@ n'est pas relu par REST. Démo sans back en développement : `/demo/question`.
 - Énoncé en lecture seule.
 - Zone de réponse selon le type : QCM, boutons avec lettre et couleur ; points à relier, deux colonnes ; réponse
   libre, zone de texte (1000 caractères au plus).
+- Images (QUIZZARD-148) : image de la question sous l'énoncé (40 % de la hauteur au plus), image d'une proposition ou
+  d'un élément à relier dans sa carte, avant le libellé ; place réservée aux proportions reçues ; masquée si le
+  serveur ne la sert pas (`404` hors de la question courante). Une réponse à libellé vide n'a que son image : son nom
+  lu est le texte de l'image (« Image de l'élément 2 à droite », **provisoire**, `libellesImagesSeance.ts`).
 - « Valider » : une seule validation par question, non modifiable ensuite.
 - Bandeau d'arrivée en cours de route pour un retardataire.
 
@@ -344,6 +357,8 @@ n'est pas relu par REST. Démo sans back en développement : `/demo/question`.
 - Résultats par participant : rang, pseudonyme ou identité (quiz noté), score, détail des réponses ; participants à
   identité non vérifiée signalés.
 - « Réponses libres à corriger » avec le nombre de réponses à examiner : ouvre E11.
+- Répartition d'un QCM : vignette de l'image d'une proposition dans la légende (QUIZZARD-147), « image » lu à la place
+  d'un libellé vide.
 - « Exporter en CSV » : télécharge les résultats de la séance choisie.
 - Un quiz noté qui a encore des réponses à examiner est signalé comme non utilisable pour l'évaluation.
 
