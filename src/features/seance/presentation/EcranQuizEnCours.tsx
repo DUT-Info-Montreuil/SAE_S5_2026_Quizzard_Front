@@ -55,6 +55,7 @@ export function EcranQuizEnCours({ onQuitter, ...options }: EcranQuizEnCoursProp
   const close = seance.question !== null && !seance.questionOuverte
   const ecran = close && direct.ecran?.idQuestion === seance.question?.idQuestion ? direct.ecran : null
   const prochainPassage = close ? direct.prochainPassage ?? null : null
+  const classement = direct.classement ?? null
 
   if (estTerminee(seance)) {
     return (
@@ -94,7 +95,7 @@ export function EcranQuizEnCours({ onQuitter, ...options }: EcranQuizEnCoursProp
             )}
             {prochainPassage !== null && <PassageAutomatique prochainPassage={prochainPassage} />}
             {ecran?.typeEcran === 'CLASSEMENT'
-              ? <EcranIntermediaire ecran={ecran} />
+              ? <EcranIntermediaire ecran={ecran} classement={classement} />
               : (
                 <>
                   {ecran && <EcranIntermediaire ecran={ecran} />}

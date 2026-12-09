@@ -26,7 +26,8 @@ En place (plan [docs/plans/UC7-lancer-quiz-seance.md](docs/plans/UC7-lancer-quiz
 En place côté front, d'après le contrat du dossier UC14 (route `/api/quiz/{idQuiz}/deroule` pas encore livrée par le
 back). Reste :
 
-- Vérifier le front contre le back une fois la route livrée (forme de `champs` des 422, texte de `DEROULE_INCOHERENT`).
+- Vérifier le front contre le back une fois la PR back UC14 fusionnée (forme de `champs` des 422, texte de
+  `DEROULE_INCOHERENT`) ; `/ecran` et `/classement` suivent déjà son `docs/API.md`.
 - Régler `nbLignes` du classement et `afficherPourcentages` de la répartition (envoyés avec leurs défauts : 5, vrai).
 - Délai proposé au passage en automatique (10 s) et libellés « provisoire » à valider.
 - `modeModifie` (mode noté changé) : lu mais non affiché.

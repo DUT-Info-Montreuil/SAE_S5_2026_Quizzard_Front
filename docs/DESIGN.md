@@ -234,7 +234,8 @@ lien en grand avec « Démarrer » ; pendant une question, décompte (`Decompte`
 colonne ; en bas « Clore », « Suivant » (« Terminer » après la dernière question) et « Clore le quiz » (avec
 confirmation). Libellés absents de la spec : `seance/presentation/libellesAnimation.ts` **(à valider)**. Écrans
 intermédiaires (UC14, `…/ecran`) : après la clôture, titre de l'écran au-dessus de la correction ; le classement
-(lignes du message) remplace la question projetée ; `prochainPassage` de `…/etat` affiche « Question suivante dans N s ».
+(`nbLignes` premières lignes de `…/classement` : rang, pseudonyme, score, évolution ▲ / ▼ / =) remplace la question
+projetée ; `prochainPassage` de `…/etat` affiche « Question suivante dans N s ».
 Image de la question (UC4) à venir.
 
 - Énoncé en grand, dès l'ouverture de la question ; propositions avec leur lettre.

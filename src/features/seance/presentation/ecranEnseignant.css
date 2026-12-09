@@ -383,7 +383,7 @@ body:has(.ecran-projete) {
 .classement-projete { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .classement-projete-ligne {
   display: grid;
-  grid-template-columns: 3ch 1fr auto;
+  grid-template-columns: 3ch 1fr auto 5ch;
   align-items: center;
   gap: var(--espace);
   padding: 8px 16px;
@@ -395,5 +395,8 @@ body:has(.ecran-projete) {
 .classement-projete-rang,
 .classement-projete-score { font-variant-numeric: tabular-nums; }
 .classement-projete-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.classement-projete-evolution { text-align: end; font-variant-numeric: tabular-nums; }
+.classement-projete-evolution-hausse { color: var(--couleur-succes); }
+.classement-projete-evolution-baisse { color: var(--couleur-action); }
 .classement-projete-total { color: color-mix(in srgb, var(--couleur-texte) 75%, var(--couleur-fond)); }
 .passage-automatique { align-self: flex-end; font-weight: 700; font-variant-numeric: tabular-nums; }

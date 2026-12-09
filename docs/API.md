@@ -157,8 +157,8 @@ Destinations du back et usage par le front :
 | `/topic/sessions/{codeAcces}/connectes` | `{nombre}` | E5 | Compteur de connectés |
 | `/topic/sessions/{codeAcces}/repartition` | Nombre de réponses par proposition, total | E5 | Histogramme en direct (au plus un message toutes les 300 ms) |
 | `/topic/sessions/{codeAcces}/correction` | Bonnes réponses, répartition finale | E5, E8 | Révèle la bonne réponse ; côté étudiant, passage à E9 |
-| `/topic/sessions/{codeAcces}/ecran` | `{idQuestion, typeEcran, rang, contenu}` ; `contenu` du classement : `{lignes: [{rang, pseudonyme, scoreTotal, evolution}], nombreParticipants}` | E5 (UC14) | Titre de l'écran après la clôture ; le classement remplace la question projetée. Écran d'une autre question ou de rang inférieur au dernier reçu : ignoré |
-| `/topic/sessions/{codeAcces}/classement` | Classement complet (pseudonymes, scores, évolution) | E5, E6 (à venir, UC11) | Classement projeté et podium animé |
+| `/topic/sessions/{codeAcces}/ecran` | `{idQuestion, position, type, rang, delaiApresClotureSec, parametres}` (contrat du back, PR back UC14) ; `parametres.nbLignes` (classement, 5 par défaut) | E5 (UC14) | Titre de l'écran après la clôture ; le classement remplace la question projetée. Écran d'une autre question ou de rang inférieur au dernier reçu : ignoré |
+| `/topic/sessions/{codeAcces}/classement` | Même corps que `GET /api/sessions/{idSession}/classement` : `{titre, position, cumule, nombreParticipants, lignes: [{rang, pseudonyme, scoreTotal, evolution}]}`, après chaque clôture | E5 (UC14), E6 (UC11) | E5 : lignes de l'écran « Classement » (les `nbLignes` premières, avec l'évolution) ; classement plus ancien que le dernier reçu : ignoré. Écran « Classement » affiché sans classement de cette question : relu par `GET /api/sessions/{idSession}/classement` |
 | `/user/queue/resultat` | `{points, scoreTotal, rang, nombreParticipants, evolution}` | E9 | Points, score total, rang de l'étudiant |
 
 D'après la documentation du back, `connectes`, `repartition`, `ecran` et `classement` sont destinés à l'enseignant :
