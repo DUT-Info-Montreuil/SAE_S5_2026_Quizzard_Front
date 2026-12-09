@@ -3,13 +3,14 @@ import type { ReactNode } from 'react'
 import type { Emplacement } from '../domain/cours.ts'
 import type { ErreurEditeur } from '../domain/erreursEditeur.ts'
 import { ERREURS_INSERTION } from '../domain/erreursEditeur.ts'
-import { emplacementsActifs, insertionPossible } from '../domain/machineEditeur.ts'
+import { emplacementsActifs, insertionPossible, pageQuestionSelectionnee } from '../domain/machineEditeur.ts'
 import type { EtatEditeur, Selection } from '../domain/machineEditeur.ts'
 import { DUREE_POP_IN_MS, PopIn, ZonePopIns } from '../../../shared/ui/PopIn.tsx'
 import { ApercuPage } from './ApercuPage.tsx'
 import { BandeauErreur } from './BandeauErreur.tsx'
 import { DialogueChoixQuiz } from './DialogueChoixQuiz.tsx'
 import { DialogueConfirmationRetrait } from './DialogueConfirmationRetrait.tsx'
+import { DialogueSuppressionQuestion } from './DialogueSuppressionQuestion.tsx'
 import './EditeurCours.css'
 import { EnteteEditeur } from './EnteteEditeur.tsx'
 import { LIBELLES } from './libelles.ts'
@@ -30,6 +31,16 @@ interface Props {
   onDemanderDeplacement(): void
   /** Bouton « Insérer un quiz ici » choisi pendant un déplacement. */
   onDeplacerVers(emplacement: Emplacement): void
+  /**
+   * « Supprimer la question » de la page de quiz sélectionnée (QUIZZARD-143) ; sans eux (démo de l'UC3), pas de bouton.
+   */
+  onDemanderSuppression?(): void
+  onConfirmerSuppression?(): void
+  /**
+   * Suppression refusée d'avance : le quiz a une séance préparée ou en cours (`modifiable` faux dans le barème lu par
+   * `app`) ; le back répondrait `409 QUIZ_EN_SEANCE`.
+   */
+  suppressionBloquee?: boolean
   /**
    * Éléments fournis par l'assemblage (`app`), une feature n'importe pas l'autre (CLAUDE.md, règle 1) :
    * - `retour` : lien de retour vers l'écran d'origine (« ← Mes cours », QUIZZARD-142), aussi quand le cours ne se
@@ -125,6 +136,16 @@ export function EditeurCours(props: Props) {
                 props.onDemanderDeplacement()
               },
               onAnnulerDeplacement: props.onAnnulerChoix,
+              suppressionQuestion: props.onDemanderSuppression && pageQuestionSelectionnee(pret) !== null
+                ? {
+                  desactivee: props.suppressionBloquee === true,
+                  motif: props.suppressionBloquee ? ERREURS_INSERTION.QUIZ_EN_SEANCE.message : null,
+                  onSupprimer: (bouton) => {
+                    setBoutonOuvrant(bouton)
+                    props.onDemanderSuppression?.()
+                  },
+                }
+                : undefined,
             }}
           />
         </div>
@@ -153,6 +174,13 @@ export function EditeurCours(props: Props) {
           quiz={pret.quiz}
           idQuizPropose={pret.insertion.idQuizPropose}
           onConfirmer={props.onConfirmer}
+          onAnnuler={props.onAnnulerChoix}
+        />
+      )}
+      {pret?.insertion.nom === 'CONFIRMATION_SUPPRESSION' && props.onConfirmerSuppression && (
+        <DialogueSuppressionQuestion
+          titreQuiz={pret.insertion.page.titreQuiz ?? ''}
+          onConfirmer={props.onConfirmerSuppression}
           onAnnuler={props.onAnnulerChoix}
         />
       )}

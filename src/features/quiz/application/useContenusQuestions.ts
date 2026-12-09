@@ -164,8 +164,20 @@ export function useContenusQuestions(options: OptionsContenusQuestions): Contenu
     }
   }, [epoque, urls])
 
-  // Lecture du contenu de chaque question pas encore lue.
+  // Questions qui ne sont plus dans le cours (page retirée, question supprimée) : lecture annulée, entrée oubliée.
   const cle = idsQuestions.join(',')
+  useEffect(() => {
+    if (!actif) return
+    const ids = cle === '' ? [] : cle.split(',').map(Number)
+    for (const [idQuestion, controleur] of lecturesEnCours.current) {
+      if (ids.includes(idQuestion)) continue
+      controleur.abort()
+      lecturesEnCours.current.delete(idQuestion)
+    }
+    envoyer({ type: 'GARDER', idsQuestions: ids })
+  }, [actif, cle])
+
+  // Lecture du contenu de chaque question pas encore lue.
   useEffect(() => {
     if (!actif || cle === '') return
     for (const idQuestion of cle.split(',').map(Number)) {

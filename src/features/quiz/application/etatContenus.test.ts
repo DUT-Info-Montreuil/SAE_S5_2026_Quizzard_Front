@@ -257,3 +257,13 @@ describe('image d\'une réponse (QUIZZARD-147)', () => {
     expect(pret(etat, 20)).toMatchObject({ erreurImage: null, erreurImageReponse: { cible, message: 'L\'image dépasse 2 Mo.' } })
   })
 })
+describe('questions qui quittent le cours (QUIZZARD-143)', () => {
+  it('GARDER oublie les questions absentes, brouillon compris ; rien à oublier : même état', () => {
+    const etat = appliquer(charger(20), charger(21), modifier(21, { type: 'ENONCE', valeur: 'Brouillon' }))
+    const apres = reduireContenus(etat, { type: 'GARDER', idsQuestions: [20] })
+    expect(Object.keys(apres.entrees)).toEqual(['20'])
+    expect(brouillonModifie(apres)).toBe(false)
+    expect(reduireContenus(apres, { type: 'GARDER', idsQuestions: [20, 22] })).toBe(apres)
+  })
+})
+

@@ -54,6 +54,11 @@ export const ETAT_CONTENUS_INITIAL: EtatContenus = { entrees: {}, apercus: {}, e
 
 export type ActionContenus =
   | { type: 'OUBLIER' }
+  /**
+   * Seules ces questions restent dans le cours : les autres sont oubliées (page retirée, question supprimée,
+   * QUIZZARD-143), avec leur brouillon. Une question supprimée n'est plus lisible (`404`).
+   */
+  | { type: 'GARDER', idsQuestions: readonly number[] }
   | { type: 'CHARGEE', epoque: number, enregistre: ContenuEnregistre, bareme: BaremeEnregistre }
   | { type: 'LECTURE_ECHOUEE', epoque: number, idQuestion: number, erreur: ErreurContenu }
   | { type: 'RELIRE', idQuestion: number }
@@ -92,6 +97,13 @@ export function reduireContenus(etat: EtatContenus, action: ActionContenus): Eta
   switch (action.type) {
     case 'OUBLIER':
       return { entrees: {}, apercus: {}, epoque: etat.epoque + 1 }
+
+    case 'GARDER': {
+      const gardees = new Set(action.idsQuestions)
+      const ids = Object.keys(etat.entrees).map(Number)
+      if (ids.every((id) => gardees.has(id))) return etat
+      return { ...etat, entrees: Object.fromEntries(ids.filter((id) => gardees.has(id)).map((id) => [id, etat.entrees[id]])) }
+    }
 
     case 'CHARGEE': {
       if (action.epoque !== etat.epoque) return etat

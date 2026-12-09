@@ -171,8 +171,11 @@ Onze écrans : six pour l'enseignant, deux projetés en salle, trois pour l'étu
 En place pour l'UC3 (éléments 1 à 4) sur `/cours/:idCours/editeur` : `EditeurCours` (présentation) branché par le
 hook `useEditeurCours`. Aperçu et zone des éléments 5 à 18 côte à côte, bande des pages en bas (Figure 30), toujours
 visible au-delà de 900 px de large (l'éditeur tient dans la fenêtre, l'aperçu défile). Page de quiz sélectionnée :
-« Déplacer » et « Retirer » sous l'aperçu (confirmation avant de retirer ; déplacement par les boutons « Insérer un
-quiz ici », « Annuler » pour sortir). Un `401`
+« Déplacer », « Retirer » et « Supprimer la question » sous l'aperçu, aussi sous l'aperçu de la question de l'UC4
+(confirmation avant de retirer ; déplacement par les boutons « Insérer un quiz ici », « Annuler » pour sortir).
+« Retirer » enlève la page et garde la question ; « Supprimer la question » (QUIZZARD-143) archive la question et retire
+sa page, après une confirmation qui dit que c'est définitif (textes **provisoires**, `cours/presentation/libelles.ts`) ;
+grisé quand le quiz a une séance préparée ou en cours (infobulle : message du `409`). Un `401`
 mène à `/connexion` ; « Recharger » relit cours, pages, quiz et PDF. Démo sans back : `/demo/editeur` (développement).
 
 Maquette : `docs/maquettes/Capture d'écran 2026-11-26 102631.png` (éléments 1 à 18) et règles de la « Charte Editeur »
