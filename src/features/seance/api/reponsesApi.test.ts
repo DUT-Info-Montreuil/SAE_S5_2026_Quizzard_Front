@@ -77,4 +77,27 @@ describe('lireEtat', () => {
     expect(etat.dejaRepondu).toBe(false)
     expect(etat.ecartMs).not.toBeNull()
   })
+
+  // QUIZZARD-84 : score et rang de la dernière question close (docs/API.md du back §3.5).
+  it('score total, rang et nombre de participants de la dernière question close', async () => {
+    fauxFetch(() => json({ question: null, dejaRepondu: true, scoreTotal: 1250, rang: 3, nombreParticipants: 28 }, 200))
+    const etat = await lireEtat('AB12', 'jeton')
+    expect(etat.score).toEqual({ scoreTotal: 1250, rang: 3, nombreParticipants: 28 })
+  })
+
+  it('rang absent avant la première clôture : rang nul', async () => {
+    fauxFetch(() => json({ question: null, scoreTotal: 0, nombreParticipants: 28 }, 200))
+    expect((await lireEtat('AB12', 'jeton')).score).toEqual({ scoreTotal: 0, rang: null, nombreParticipants: 28 })
+  })
+
+  it.each([
+    ['sans score', {}],
+    ['score mal formé', { scoreTotal: '1250', rang: 3, nombreParticipants: 28 }],
+    ['rang mal formé', { scoreTotal: 1250, rang: 'troisième', nombreParticipants: 28 }],
+  ])('%s : score nul, l\'état reste lisible', async (_cas, champs) => {
+    fauxFetch(() => json({ question: null, dejaRepondu: true, ...champs }, 200))
+    const etat = await lireEtat('AB12', 'jeton')
+    expect(etat.score).toBeNull()
+    expect(etat.dejaRepondu).toBe(true)
+  })
 })

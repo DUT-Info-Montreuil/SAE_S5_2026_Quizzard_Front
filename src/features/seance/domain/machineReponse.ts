@@ -37,6 +37,8 @@
 //     RESULTAT_RECU ──▶ rang du message (dans tout état, même si l'écran n'affiche pas le résultat)
 //     RANG_LU (GET …/classement/moi, après chaque connexion STOMP) ──▶ rang relu, sauf s'il est plus ancien que le
 //                   dernier message reçu (position inférieure)
+//     RESYNCHRONISEE avec un score (GET …/etat, QUIZZARD-84) ──▶ score et rang relus, seulement si aucun rang n'est
+//                   encore connu : un message ou `classement/moi` (avec évolution et position) l'emporte toujours
 //
 // « Nouvelle » question : identifiant différent de la question courante ; la même question rediffusée est ignorée.
 // Bandeau « connexion perdue » (`connexionInterrompue`) : temps réel coupé, ou réponse en attente de son renvoi.
@@ -46,8 +48,8 @@ import type { CorpsReponse } from './corpsReponse.ts'
 import { codeErreur, lireErreurEnvoi } from './erreursReponse.ts'
 import type { ErreurAffichee, ErreurEnvoi } from './erreursReponse.ts'
 import { reponseComplete } from './question.ts'
-import { rangDeResultat, rangPlusRecent } from './question.ts'
-import type { Question, RangConnu, ReponseSaisie, ResultatQuestion } from './question.ts'
+import { rangDeEtat, rangDeResultat, rangPlusRecent } from './question.ts'
+import type { Question, RangConnu, ReponseSaisie, ResultatQuestion, ScoreEtat } from './question.ts'
 
 export type Ecran =
   | { nom: 'CHARGEMENT' }
@@ -70,9 +72,9 @@ export interface EtatReponse {
 }
 
 export type ActionReponse =
-  // TODO(UC9): forme de GET .../etat inconnue (plan UC9, question B7). Valeur provisoire : question en cours et
-  // `dejaRepondu`, déjà convertis par la couche api.
-  | { type: 'RESYNCHRONISEE', question: Question | null, dejaRepondu: boolean }
+  // Question en cours, `dejaRepondu` et, si le back les donne, score et rang de la dernière question close
+  // (QUIZZARD-84), déjà convertis par la couche api.
+  | { type: 'RESYNCHRONISEE', question: Question | null, dejaRepondu: boolean, score?: ScoreEtat | null }
   | { type: 'QUESTION_RECUE', question: Question }
   | { type: 'VALIDER', saisie: ReponseSaisie, resteDuTemps: boolean }
   | { type: 'TEMPS_ECOULE' }
@@ -115,26 +117,43 @@ export function connexionInterrompue(etat: EtatReponse): boolean {
   return etat.connexionPerdue || (etat.ecran.nom === 'ENVOI' && etat.ecran.renvoi)
 }
 
+/**
+ * Score et rang relus par `GET …/etat` (QUIZZARD-84) : gardés seulement si aucun rang n'est encore connu, ou si le rang
+ * connu est encore vide alors que l'état en donne un. Un résultat reçu ou un rang relu par `classement/moi` porte la
+ * position et l'évolution : il n'est jamais remplacé par cette lecture, qui peut être partie avant la clôture.
+ */
+function avecScoreEtat(etat: EtatReponse, score: ScoreEtat | null): EtatReponse {
+  if (score === null || score.rang === null) return etat
+  if (etat.rang !== null && etat.rang.rang !== null) return etat
+  return { ...etat, rang: rangDeEtat(score) }
+}
+
+/** Écran corrigé par l'état relu (RESYNCHRONISEE), sans effacer ce que l'appareil sait déjà. */
+function resynchroniserEcran(etat: EtatReponse, question: Question | null, dejaRepondu: boolean): EtatReponse {
+  const { ecran } = etat
+  if (question === null) {
+    if (ecran.nom === 'CHARGEMENT' && dejaRepondu) return vers(etat, { nom: 'CONFIRMEE', idQuestion: null })
+    // Question close pendant la coupure (SAISIE) ; les écrans E9 et un envoi en cours sont gardés.
+    if (ecran.nom === 'CHARGEMENT' || ecran.nom === 'SAISIE') return vers(etat, { nom: 'ATTENTE' })
+    return etat
+  }
+  if (question.idQuestion !== idQuestionCourante(ecran)) {
+    return vers(etat, dejaRepondu
+      ? { nom: 'CONFIRMEE', idQuestion: question.idQuestion }
+      : { nom: 'SAISIE', question, erreur: null })
+  }
+  if (dejaRepondu && ecran.nom === 'SAISIE') return vers(etat, { nom: 'CONFIRMEE', idQuestion: question.idQuestion })
+  return etat
+}
+
 export function reducerReponse(etat: EtatReponse, action: ActionReponse): EtatReponse {
   const { ecran } = etat
   if (ecran.nom === 'SESSION_EXPIREE') return etat
 
   switch (action.type) {
     case 'RESYNCHRONISEE': {
-      const { question, dejaRepondu } = action
-      if (question === null) {
-        if (ecran.nom === 'CHARGEMENT' && dejaRepondu) return vers(etat, { nom: 'CONFIRMEE', idQuestion: null })
-        // Question close pendant la coupure (SAISIE) ; les écrans E9 et un envoi en cours sont gardés.
-        if (ecran.nom === 'CHARGEMENT' || ecran.nom === 'SAISIE') return vers(etat, { nom: 'ATTENTE' })
-        return etat
-      }
-      if (question.idQuestion !== idQuestionCourante(ecran)) {
-        return vers(etat, dejaRepondu
-          ? { nom: 'CONFIRMEE', idQuestion: question.idQuestion }
-          : { nom: 'SAISIE', question, erreur: null })
-      }
-      if (dejaRepondu && ecran.nom === 'SAISIE') return vers(etat, { nom: 'CONFIRMEE', idQuestion: question.idQuestion })
-      return etat
+      const { question, dejaRepondu, score = null } = action
+      return resynchroniserEcran(avecScoreEtat(etat, score), question, dejaRepondu)
     }
 
     case 'QUESTION_RECUE':

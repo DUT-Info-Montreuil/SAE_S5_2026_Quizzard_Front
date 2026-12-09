@@ -58,6 +58,9 @@ En place (dossier UC12, partie 4.9) : dernier rang gardé, rang absent avant la 
 - Vérifier avec le back de l'UC12 (QUIZZARD-125) une fois fusionné : route, forme de `MonRangResponse` et `position`
   dans `/user/queue/resultat`.
 - Faire valider « Le quiz est terminé. » et « Ton rang s'affichera après la première question. » (textes du dossier).
+- QUIZZARD-84 : score total et rang de la dernière question close affichés dès la validation (lus aussi dans
+  `GET …/etat`). Faire confirmer au client que « les points dès la validation » veut bien dire le score **avant** la
+  question en cours (choix du back : ses points n'arrivent qu'à la clôture). Libellé « Score total : N pts » provisoire.
 
 ## UC7 « Lancer un quiz en séance » (E3 élément 11, E5)
 

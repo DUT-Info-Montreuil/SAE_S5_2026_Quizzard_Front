@@ -151,7 +151,8 @@ export function saisieVide(question: Question): ReponseSaisie {
 
 /**
  * Dernier rang connu de l'étudiant (UC12, E9-3) : reçu à chaque clôture sur `/user/queue/resultat`, ou relu par
- * `GET …/classement/moi` après une (re)connexion, le broker ne rejouant pas les messages manqués.
+ * `GET …/classement/moi` après une (re)connexion, le broker ne rejouant pas les messages manqués. À défaut, score et
+ * rang relus par `GET …/etat` (QUIZZARD-84), sans évolution ni points de la question.
  */
 export interface RangConnu {
   /** Position de la dernière question close (0 avant la première) ; `null` si le message ne la donne pas. */
@@ -159,9 +160,27 @@ export interface RangConnu {
   /** `null` avant la première clôture : « Ton rang s'affichera après la première question. » */
   rang: number | null
   nombreParticipants: number
-  evolution: number
-  points: number
+  /** `null` si inconnue (rang relu par `GET …/etat`, qui ne la donne pas) : elle n'est pas affichée. */
+  evolution: number | null
+  /** Points de la dernière question close ; `null` si inconnus (`GET …/etat`). */
+  points: number | null
   scoreTotal: number
+}
+
+/**
+ * Score et rang de la **dernière question close**, lus dans `GET …/etat` (QUIZZARD-84, docs/API.md du back §3.5) : les
+ * points d'une question encore ouverte n'y entrent pas, sinon le score dirait si la réponse est juste avant la
+ * clôture. `rang` est `null` avant la première clôture.
+ */
+export interface ScoreEtat {
+  scoreTotal: number
+  rang: number | null
+  nombreParticipants: number
+}
+
+/** Rang connu tiré de `GET …/etat` : sans position, ce qui laisse une relecture ou un message le remplacer. */
+export function rangDeEtat({ scoreTotal, rang, nombreParticipants }: ScoreEtat): RangConnu {
+  return { position: null, rang, nombreParticipants, evolution: null, points: null, scoreTotal }
 }
 
 export function rangDeResultat(resultat: ResultatQuestion): RangConnu {
