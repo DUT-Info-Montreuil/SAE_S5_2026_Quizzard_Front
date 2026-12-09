@@ -41,7 +41,7 @@ describe('aperçu de la question (éléments 4 et 18)', () => {
   const question = {
     ...questionVide('QCM'),
     enonce: 'Quelle structure ?',
-    propositions: [{ id: 1, libelle: 'Pile', correcte: false }, { id: 2, libelle: 'Table', correcte: true }],
+    propositions: [{ id: 1, libelle: 'Pile', correcte: false, image: null }, { id: 2, libelle: 'Table', correcte: true, image: null }],
   }
   const props = { titreQuiz: 'Quiz 1', numero: 1, total: 3, question, onChoisirImage: () => {}, onRetirerImage: () => {} }
 
@@ -103,5 +103,29 @@ describe('Enregistrer (élément 10)', () => {
     const evenement = new Event('beforeunload', { cancelable: true })
     window.dispatchEvent(evenement)
     expect(evenement.defaultPrevented).toBe(true)
+  })
+})
+
+describe('aperçu : images des réponses (QUIZZARD-147)', () => {
+  it('une proposition qui n\'a qu\'une image s\'affiche avec son image, place réservée à ses proportions', () => {
+    const question = {
+      ...questionVide('QCM'),
+      enonce: 'Quel logo ?',
+      propositions: [
+        { id: 1, libelle: '', correcte: true, image: { idImage: 32, largeur: 600, hauteur: 400 } },
+        { id: 2, libelle: 'Aucun', correcte: false, image: null },
+      ],
+    }
+    render(
+      <ApercuQuestion
+        titreQuiz="Quiz 1" numero={1} total={1} question={question}
+        apercusReponses={{ 32: { url: 'blob:32' } }}
+        onChoisirImage={() => {}} onRetirerImage={() => {}}
+      />,
+    )
+    const image = screen.getByRole('img', { name: 'Image de la proposition A' })
+    expect(image).toHaveAttribute('src', 'blob:32')
+    expect(image.parentElement).toHaveStyle({ aspectRatio: '600 / 400' })
+    expect(screen.getByText('Aucun')).toBeVisible()
   })
 })

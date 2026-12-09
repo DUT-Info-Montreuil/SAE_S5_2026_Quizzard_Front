@@ -86,6 +86,8 @@ En place (plan [docs/plans/UC4-choisir-type-question.md](docs/plans/UC4-choisir-
   (« ← Mes cours ») (Q4).
 - `GET /api/quiz/{idQuiz}` (indicateur « prêt à lancer ») pourrait remplacer les lectures page par page (Q5).
 - L'image de la question n'est pas encore montrée aux étudiants ni sur l'écran projeté (UC7, UC9 : canal de la séance).
+- Images des réponses (QUIZZARD-147) : faire valider les libellés provisoires (« Ajouter une image à la proposition A »,
+  « Retirer l'image… », « image » dans la répartition de E10) ; tester contre le back (`develop`).
 
 ## UC13 « Paramétrer le barème d'une question » (E3 éléments 8 et 12)
 

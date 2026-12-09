@@ -366,3 +366,30 @@ describe('E3 branché sur le barème et la durée (UC13)', () => {
     expect(partiels).toHaveAccessibleDescription('Sans objet pour une réponse libre : tout ou rien.')
   })
 })
+
+describe('E3 : image d\'une réponse (QUIZZARD-147)', () => {
+  it('image choisie pour la proposition B : téléversée, puis envoyée avec « Enregistrer » sur cette proposition seulement', async () => {
+    const api = fausseApiContenus({
+      televerserImage: vi.fn<ApiContenus['televerserImage']>(async () => ({
+        idImage: 32, largeur: 600, hauteur: 400, typeMime: 'image/png', tailleOctets: 10,
+      })),
+    })
+    monter(fausseApiEditeur(), api)
+    await screen.findByRole('button', { name: 'Lancer la présentation' })
+    await userEvent.click(pagesQuiz()[0])
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Énoncé' })).toHaveValue('Quel protocole ?'))
+    const ajout = screen.getByRole('button', { name: 'Ajouter une image à la proposition B' })
+    const champ = ajout.previousElementSibling as HTMLInputElement
+    await userEvent.upload(champ, new File([new Uint8Array([0x89, 0x50])], 'b.png', { type: 'image/png' }))
+    await waitFor(() => expect(api.televerserImage).toHaveBeenCalledTimes(1))
+    expect(await screen.findByRole('button', { name: 'Retirer l\'image de la proposition B' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() => expect(api.enregistrerContenu).toHaveBeenCalledTimes(1))
+    const [, corps] = api.enregistrerContenu.mock.calls[0]
+    expect(corps.propositions).toEqual([
+      { libelle: 'LDAP', estCorrecte: true },
+      { libelle: 'SMTP', estCorrecte: false, idImage: 32 },
+    ])
+  })
+})

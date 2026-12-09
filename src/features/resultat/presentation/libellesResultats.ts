@@ -62,6 +62,8 @@ export const LIBELLES_RESULTATS = {
   typeLibre: 'Libre',
   typeRelier: 'Relier',
   aucuneReponse: 'Aucune réponse',
+  // QUIZZARD-147 : texte de remplacement de l'image d'une proposition. Provisoire, absent du dossier.
+  imageProposition: (cle: string) => `Image de la proposition ${cle}`,
   // Élément 3 : par participant
   parParticipant: 'Résultats par participant',
   colRang: 'Rang',

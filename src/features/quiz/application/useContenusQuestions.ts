@@ -17,8 +17,8 @@ import { enregistrerBareme, lireBareme } from '../api/baremeApi.ts'
 import { enregistrerContenu, lireContenu, lireImage, televerserImage, testerMotif } from '../api/contenuApi.ts'
 import { controlerBareme, corpsBareme, dureeAffichee, erreursBaremeDuServeur } from '../domain/bareme.ts'
 import type { BaremeEnregistre, ErreursBareme } from '../domain/bareme.ts'
-import { preparerEnvoi } from '../domain/contenuQuestion.ts'
-import type { Completude, ModeMotif } from '../domain/contenuQuestion.ts'
+import { imagesDesReponses, preparerEnvoi } from '../domain/contenuQuestion.ts'
+import type { CibleImageReponse, Completude, ModeMotif } from '../domain/contenuQuestion.ts'
 import { lireErreurContenu, MESSAGES_CONTENU, repartirChamps } from '../domain/erreursContenu.ts'
 import type { ErreurContenu } from '../domain/erreursContenu.ts'
 import { refusImage, typeImageDepuisOctets } from '../domain/imageQuestion.ts'
@@ -95,8 +95,12 @@ export type VueQuestion =
     enregistree: boolean
     erreur: ErreurEnregistrement | null
     erreurImage: string | null
+    /** Fichier refusé ou envoi échoué pour l'image d'une réponse (QUIZZARD-147). */
+    erreurImageReponse: { cible: CibleImageReponse, message: string } | null
     /** Aperçu de l'image de la question ; `null` tant qu'il n'est pas lu ou sans image. */
     apercu: ApercuImage | null
+    /** Aperçus des images connues, par `idImage` (images des réponses, QUIZZARD-147). */
+    apercus: Readonly<Record<number, ApercuImage>>
   }
 
 export type ResultatTestMotif = { ok: true, correspond: boolean } | { ok: false, message: string }
@@ -109,7 +113,8 @@ export interface ContenusQuestions {
   brouillonModifie: boolean
   modifier(idQuestion: number, action: ActionQuestion): void
   enregistrer(idQuestion: number): void
-  choisirImage(idQuestion: number, fichier: File): void
+  /** `cible` : la réponse dont c'est l'image (QUIZZARD-147) ; absente : l'image de la question. */
+  choisirImage(idQuestion: number, fichier: File, cible?: CibleImageReponse): void
   testerMotif(motif: string, modeMotif: ModeMotif, exemple: string): Promise<ResultatTestMotif>
   /** Relit une question dont la lecture a échoué. */
   relire(idQuestion: number): void
@@ -187,37 +192,43 @@ export function useContenusQuestions(options: OptionsContenusQuestions): Contenu
     }
   }, [actif, cle, etat.entrees, epoque, api])
 
-  // Aperçu de l'image de la question affichée, quand elle est déjà enregistrée sur le serveur.
+  // Aperçus des images de la question affichée (la sienne et celles de ses réponses, QUIZZARD-147), quand elles sont
+  // déjà enregistrées sur le serveur : un fichier téléversé a déjà son aperçu.
   const entreeAffichee = idQuestionAffichee === null ? undefined : etat.entrees[idQuestionAffichee]
-  const idImageAffichee = entreeAffichee?.statut === 'PRET' ? (entreeAffichee.courant.image?.idImage ?? null) : null
+  const imagesAffichees = entreeAffichee?.statut === 'PRET'
+    ? [entreeAffichee.courant.image, ...imagesDesReponses(entreeAffichee.courant)].flatMap((image) => image === null ? [] : [image.idImage])
+    : []
+  const cleImages = imagesAffichees.join(',')
   useEffect(() => {
-    if (!actif || idImageAffichee === null) return
-    if (idImageAffichee in etat.apercus || apercusEnCours.current.has(idImageAffichee)) return
-    const controleur = new AbortController()
-    apercusEnCours.current.set(idImageAffichee, controleur)
-    const { signal } = controleur
-    api.lireImage(idImageAffichee, signal).then(
-      (octets) => {
-        if (signal.aborted) return
-        apercusEnCours.current.delete(idImageAffichee)
-        const type = typeImageDepuisOctets(new Uint8Array(octets))
-        if (type === null) {
-          envoyer({ type: 'APERCU', idImage: idImageAffichee, apercu: { erreur: MESSAGES_CONTENU.lectureImageEchouee } })
-          return
-        }
-        const url = urls.creer(new Blob([octets], { type }))
-        urlsCreees.current.push(url)
-        envoyer({ type: 'APERCU', idImage: idImageAffichee, apercu: { url } })
-      },
-      (erreur: unknown) => {
-        if (signal.aborted) return
-        apercusEnCours.current.delete(idImageAffichee)
-        const decision = lireErreurContenu(erreur, 'LIRE_IMAGE')
-        if (decision.decision === 'CONNEXION') rappels.current.onNonConnecte()
-        else envoyer({ type: 'APERCU', idImage: idImageAffichee, apercu: { erreur: decision.erreur.message } })
-      },
-    )
-  }, [actif, idImageAffichee, etat.apercus, api, urls])
+    if (!actif || cleImages === '') return
+    for (const idImage of cleImages.split(',').map(Number)) {
+      if (idImage in etat.apercus || apercusEnCours.current.has(idImage)) continue
+      const controleur = new AbortController()
+      apercusEnCours.current.set(idImage, controleur)
+      const { signal } = controleur
+      api.lireImage(idImage, signal).then(
+        (octets) => {
+          if (signal.aborted) return
+          apercusEnCours.current.delete(idImage)
+          const type = typeImageDepuisOctets(new Uint8Array(octets))
+          if (type === null) {
+            envoyer({ type: 'APERCU', idImage, apercu: { erreur: MESSAGES_CONTENU.lectureImageEchouee } })
+            return
+          }
+          const url = urls.creer(new Blob([octets], { type }))
+          urlsCreees.current.push(url)
+          envoyer({ type: 'APERCU', idImage, apercu: { url } })
+        },
+        (erreur: unknown) => {
+          if (signal.aborted) return
+          apercusEnCours.current.delete(idImage)
+          const decision = lireErreurContenu(erreur, 'LIRE_IMAGE')
+          if (decision.decision === 'CONNEXION') rappels.current.onNonConnecte()
+          else envoyer({ type: 'APERCU', idImage, apercu: { erreur: decision.erreur.message } })
+        },
+      )
+    }
+  }, [actif, cleImages, etat.apercus, api, urls])
 
   async function enregistrer(idQuestion: number) {
     const entree = etat.entrees[idQuestion]
@@ -277,13 +288,14 @@ export function useContenusQuestions(options: OptionsContenusQuestions): Contenu
     }
   }
 
-  async function choisirImage(idQuestion: number, fichier: File) {
+  /** Image de la question, ou d'une réponse si `cible` est donnée (QUIZZARD-147) : même envoi (`POST /api/images`). */
+  async function choisirImage(idQuestion: number, fichier: File, cible?: CibleImageReponse) {
     const entree = etat.entrees[idQuestion]
     if (entree?.statut !== 'PRET' || entree.envoi || entree.televersement) return
     const refus = refusImage(fichier)
     if (refus !== null) {
       const message = refus === 'TYPE' ? MESSAGES_CONTENU.imageTypeInvalide : MESSAGES_CONTENU.imageTropVolumineuse
-      envoyer({ type: 'IMAGE_REFUSEE', idQuestion, message })
+      envoyer({ type: 'IMAGE_REFUSEE', idQuestion, message, cible })
       return
     }
     const controleur = new AbortController()
@@ -296,12 +308,12 @@ export function useContenusQuestions(options: OptionsContenusQuestions): Contenu
       // Aperçu immédiat depuis le fichier choisi : pas de second téléchargement.
       const url = urls.creer(fichier)
       urlsCreees.current.push(url)
-      envoyer({ type: 'IMAGE_TELEVERSEE', idQuestion, image: { idImage, largeur, hauteur }, url })
+      envoyer({ type: 'IMAGE_TELEVERSEE', idQuestion, image: { idImage, largeur, hauteur }, url, cible })
     } catch (erreur) {
       if (signal.aborted) return
       const decision = lireErreurContenu(erreur, 'TELEVERSER')
       if (decision.decision === 'CONNEXION') rappels.current.onNonConnecte()
-      else envoyer({ type: 'IMAGE_REFUSEE', idQuestion, message: decision.erreur.message })
+      else envoyer({ type: 'IMAGE_REFUSEE', idQuestion, message: decision.erreur.message, cible })
     } finally {
       operations.current.delete(controleur)
     }
@@ -350,14 +362,16 @@ export function useContenusQuestions(options: OptionsContenusQuestions): Contenu
         enregistree: entree.enregistree,
         erreur: entree.erreur,
         erreurImage: entree.erreurImage,
+        erreurImageReponse: entree.erreurImageReponse,
         apercu: idImage === undefined ? null : (etat.apercus[idImage] ?? null),
+        apercus: etat.apercus,
       }
     },
     quizPret: (ids) => quizPret(etat, ids),
     brouillonModifie: brouillonModifie(etat),
     modifier: (idQuestion, action) => envoyer({ type: 'MODIFIER', idQuestion, action }),
     enregistrer: (idQuestion) => void enregistrer(idQuestion),
-    choisirImage: (idQuestion, fichier) => void choisirImage(idQuestion, fichier),
+    choisirImage: (idQuestion, fichier, cible) => void choisirImage(idQuestion, fichier, cible),
     testerMotif: tester,
     relire: (idQuestion) => envoyer({ type: 'RELIRE', idQuestion }),
   }

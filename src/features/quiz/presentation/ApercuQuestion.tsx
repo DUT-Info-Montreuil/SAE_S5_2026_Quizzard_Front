@@ -1,6 +1,7 @@
 import { useId, useRef } from 'react'
 import { Icone } from '../../../shared/ui/Icone.tsx'
-import type { ContenuEdite } from '../domain/contenuQuestion.ts'
+import type { ApercuImage } from '../application/etatContenus.ts'
+import type { ContenuEdite, ImageQuestion } from '../domain/contenuQuestion.ts'
 import { TYPES_IMAGE } from '../domain/imageQuestion.ts'
 import './EditeurQuiz.css'
 import { LIBELLES_QUIZ as L } from './libellesQuiz.ts'
@@ -27,8 +28,20 @@ interface ApercuQuestionProps {
   /** Question enregistrée depuis la dernière modification : annonce polie. */
   enregistree?: boolean
   lectureSeule?: boolean
+  /** Aperçus des images des réponses, par `idImage` (QUIZZARD-147). */
+  apercusReponses?: Readonly<Record<number, ApercuImage>>
   onChoisirImage(fichier: File): void
   onRetirerImage(): void
+}
+
+/** Image d'une réponse dans l'aperçu : place réservée aux proportions de l'image, avant même que le fichier soit lu. */
+function ImageDeReponse({ image, apercu, alt }: { image: ImageQuestion, apercu: ApercuImage | undefined, alt: string }) {
+  const url = apercu !== undefined && 'url' in apercu ? apercu.url : null
+  return (
+    <span className="apercu-reponse-image" style={{ aspectRatio: `${image.largeur} / ${image.hauteur}` }}>
+      {url !== null && <img src={url} alt={alt} />}
+    </span>
+  )
 }
 
 const lettre = (i: number) => String.fromCharCode(65 + i)
@@ -40,7 +53,8 @@ const lettre = (i: number) => String.fromCharCode(65 + i)
  */
 export function ApercuQuestion({
   titreQuiz, numero, total, question, dureeSec, reponseJuste = null, urlImage = null, erreurImage = null, televersement = false,
-  manques = [], verrouillee = false, enregistree = false, lectureSeule = false, onChoisirImage, onRetirerImage,
+  manques = [], verrouillee = false, enregistree = false, lectureSeule = false, apercusReponses = {}, onChoisirImage,
+  onRetirerImage,
 }: ApercuQuestionProps) {
   const fichier = useRef<HTMLInputElement>(null)
   const idFormats = useId()
@@ -121,10 +135,17 @@ export function ApercuQuestion({
 
       {question.type === 'QCM' && (
         <ul className="apercu-reponses">
-          {question.propositions.filter((p) => p.libelle.trim() !== '').map((p, i) => (
+          {question.propositions.filter((p) => p.libelle.trim() !== '' || p.image !== null).map((p, i) => (
             <li key={p.id} className={p.correcte ? 'apercu-reponse apercu-reponse-bonne' : 'apercu-reponse'}>
               <span className={`apercu-reponse-lettre reponse-${i % 4}`} aria-hidden="true">{lettre(i)}</span>
               <span className="visuellement-cache">{lettre(i)}. </span>
+              {p.image !== null && (
+                <ImageDeReponse
+                  image={p.image}
+                  apercu={apercusReponses[p.image.idImage]}
+                  alt={L.imageReponse(L.reponseProposition(lettre(i)))}
+                />
+              )}
               <span className="apercu-reponse-libelle">{p.libelle}</span>
               {p.correcte && (
                 <span className="apercu-reponse-coche">
@@ -139,13 +160,33 @@ export function ApercuQuestion({
 
       {question.type === 'POINTS_A_RELIER' && (
         <ul className="apercu-paires">
-          {question.paires.filter((p) => p.gauche.trim() !== '' || p.droite.trim() !== '').map((p) => (
-            <li key={p.id} className="apercu-paire">
-              <span className="apercu-reponse">{p.gauche}</span>
-              <span aria-hidden="true">→</span>
-              <span className="apercu-reponse">{p.droite}</span>
-            </li>
-          ))}
+          {question.paires
+            .filter((p) => p.gauche.trim() !== '' || p.droite.trim() !== '' || p.imageGauche !== null || p.imageDroite !== null)
+            .map((p, i) => (
+              <li key={p.id} className="apercu-paire">
+                <span className="apercu-reponse">
+                  {p.imageGauche !== null && (
+                    <ImageDeReponse
+                      image={p.imageGauche}
+                      apercu={apercusReponses[p.imageGauche.idImage]}
+                      alt={L.imageReponse(L.reponseElement(i + 1, 'gauche'))}
+                    />
+                  )}
+                  {p.gauche}
+                </span>
+                <span aria-hidden="true">→</span>
+                <span className="apercu-reponse">
+                  {p.imageDroite !== null && (
+                    <ImageDeReponse
+                      image={p.imageDroite}
+                      apercu={apercusReponses[p.imageDroite.idImage]}
+                      alt={L.imageReponse(L.reponseElement(i + 1, 'droite'))}
+                    />
+                  )}
+                  {p.droite}
+                </span>
+              </li>
+            ))}
         </ul>
       )}
 
