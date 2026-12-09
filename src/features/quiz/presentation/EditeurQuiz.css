@@ -389,8 +389,17 @@
   background: var(--couleur-succes);
 }
 
-.case-bonne:disabled {
+/* Non sélectionnables : grisés (QUIZZARD-66) */
+.case-bonne:disabled,
+.bouton-icone:disabled,
+.bouton-ajout:disabled,
+.interrupteur:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
+}
+
+.bouton-icone:disabled:hover {
+  background: transparent;
 }
 
 .bouton-icone {
@@ -549,4 +558,164 @@
 .barre-quiz .segment-libelle {
   padding: 0 10px;
   font-size: 0.75rem;
+}
+
+/* ---------- Contenu de la question (UC4) : erreurs, motifs, bandeaux ---------- */
+.ligne-reponse-erreur {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Message du back sous une ligne fautive : texte, jamais la couleur seule. */
+.erreur-ligne,
+.zone-image-erreur {
+  margin: 0;
+  color: color-mix(in srgb, var(--couleur-action) 75%, var(--couleur-texte));
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.champ[aria-invalid="true"] {
+  border-color: var(--couleur-action);
+}
+
+.ligne-motif {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 6px;
+  border-bottom: var(--bordure);
+}
+
+.ligne-motif-saisie,
+.ligne-motif-options,
+.ligne-motif-test {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ligne-motif-options {
+  justify-content: space-between;
+}
+
+.ligne-motif-test {
+  flex-wrap: wrap;
+}
+
+.ligne-motif-test .champ {
+  flex: 1;
+}
+
+.ligne-motif-resultat {
+  display: inline-flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 4px;
+  min-height: 1.25em;
+  margin: 0;
+  font-weight: 700;
+}
+
+/* Question déjà jouée et question incomplète (aperçu) */
+.bandeau-question {
+  margin: 0;
+  padding: var(--espace-petit) 12px;
+  border: 1px solid;
+  border-radius: var(--rayon);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.bandeau-question-jouee {
+  border-color: color-mix(in srgb, var(--couleur-structure) 45%, var(--couleur-carte));
+  background: color-mix(in srgb, var(--couleur-structure) 8%, var(--couleur-carte));
+}
+
+.bandeau-question-incomplete {
+  border-color: var(--couleur-alerte);
+  background: color-mix(in srgb, var(--couleur-alerte) 14%, var(--couleur-carte));
+}
+
+.bandeau-question-titre {
+  margin: 0 0 4px;
+  font-weight: 800;
+}
+
+.bandeau-question ul {
+  margin: 0;
+  padding-left: 1.25em;
+}
+
+/* Erreurs de lecture et d'enregistrement du contenu d'une question (UC4) */
+.bandeau-contenu {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: var(--espace-petit) 12px;
+  border: 1px solid var(--couleur-action);
+  border-radius: var(--rayon);
+  background: color-mix(in srgb, var(--couleur-action) 8%, var(--couleur-carte));
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.bandeau-contenu p {
+  margin: 0;
+}
+
+.bandeau-contenu-reference {
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.question-attente {
+  margin: 0;
+  padding: var(--espace);
+  color: color-mix(in srgb, var(--couleur-texte) 75%, var(--couleur-fond));
+}
+
+/* Barème et durée (UC13) */
+.champ-duree {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.champ-duree-saisie {
+  width: 11ch;
+  padding: 2px 6px;
+  border: var(--bordure);
+  border-radius: 8px;
+  text-align: right;
+}
+
+.champ-duree-saisie::placeholder {
+  color: color-mix(in srgb, var(--couleur-texte) 55%, var(--couleur-fond));
+  font-size: 0.6875rem;
+  font-weight: 400;
+}
+
+.champ-points[aria-invalid="true"] {
+  border-color: var(--couleur-action);
+}
+
+.note-reglage {
+  margin: 0;
+  color: color-mix(in srgb, var(--couleur-texte) 70%, var(--couleur-fond));
+  font-size: 0.75rem;
+}
+
+.interrupteur:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.apercu-question-bareme {
+  margin: 0;
+  color: color-mix(in srgb, var(--couleur-texte) 75%, var(--couleur-fond));
+  font-size: 0.875rem;
+  font-weight: 600;
 }

@@ -1,0 +1,424 @@
+/* Écran E11 « Correction des réponses libres » (UC16), d'après docs/maquettes/E11.png (figure 39). Règles limitées à
+   .ecran-correction ; couleurs : variables de tokens.css uniquement (docs/DESIGN.md). Écran d'ordinateur de l'enseignant :
+   pas de contrainte de projection. Statut et choix sont toujours écrits : la couleur ne porte jamais seule le sens. */
+body:has(.ecran-correction) { margin: 0; background: var(--couleur-fond); }
+
+.ecran-correction {
+  --texte-doux: color-mix(in srgb, var(--couleur-texte) 70%, var(--couleur-carte));
+  --lavande: color-mix(in srgb, var(--couleur-structure) 30%, var(--couleur-carte));
+  --pastille: color-mix(in srgb, var(--couleur-structure) 12%, var(--couleur-carte));
+
+  box-sizing: border-box;
+  min-height: 100dvh;
+  color: var(--couleur-texte);
+  font-family: var(--police);
+  font-size: var(--taille-texte);
+
+  & *, & *::before, & *::after { box-sizing: border-box; }
+  & h1, & h2, & h3, & p, & ul { margin: 0; }
+
+  & .visuellement-cache {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  & :focus-visible {
+    outline: 3px solid var(--couleur-structure);
+    outline-offset: 2px;
+  }
+}
+
+/* ---------- En-tête ---------- */
+.correction-entete {
+  display: flex;
+  align-items: center;
+  gap: var(--espace);
+  padding: var(--espace-petit) calc(var(--espace) * 1.5);
+  border-bottom: var(--bordure);
+  background: var(--couleur-carte);
+}
+
+.correction-titre-page {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.correction-retour {
+  margin-left: auto;
+  padding: var(--espace-petit) var(--espace);
+  border: var(--bordure);
+  border-radius: var(--rayon);
+  color: var(--couleur-texte);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.correction-retour:hover { background: var(--pastille); }
+
+.correction-corps {
+  display: block;
+  padding: calc(var(--espace) * 1.5);
+}
+
+/* ---------- Question, motifs et test d'un motif (éléments 1 et 4) ---------- */
+.correction-question {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-petit);
+  margin-bottom: var(--espace);
+}
+
+.correction-enonce {
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.correction-motifs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-petit);
+  color: var(--texte-doux);
+  font-size: 0.875rem;
+}
+
+.correction-motifs ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.correction-motif {
+  padding: 2px 10px;
+  border: var(--bordure);
+  border-radius: 8px;
+  background: var(--couleur-carte);
+  color: var(--couleur-texte);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.correction-test {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-petit);
+}
+
+.correction-champ {
+  width: min(100%, 20rem);
+  min-height: 36px;
+  padding: 4px 10px;
+  border: var(--bordure);
+  border-radius: 10px;
+  background: var(--couleur-carte);
+  color: var(--couleur-texte);
+  font: inherit;
+}
+
+.correction-mode {
+  display: flex;
+  gap: var(--espace);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 0.875rem;
+}
+
+.correction-mode label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.correction-lien-bouton {
+  min-height: 36px;
+  padding: 0 var(--espace-petit);
+  border: 0;
+  background: transparent;
+  color: var(--couleur-structure);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.correction-lien-bouton:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.correction-test-resultat {
+  flex-basis: 100%;
+  min-height: 1.25em;
+  color: var(--texte-doux);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.correction-reste {
+  margin-bottom: var(--espace-petit);
+  color: var(--texte-doux);
+  font-weight: 600;
+}
+
+/* ---------- Colonnes : groupes et effet ---------- */
+.correction-colonnes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+  gap: var(--espace);
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .correction-colonnes { grid-template-columns: minmax(0, 1fr); }
+}
+
+.correction-vide {
+  padding: var(--espace);
+  border: 2px dashed var(--lavande);
+  border-radius: var(--rayon);
+  color: var(--texte-doux);
+  text-align: center;
+}
+
+/* ---------- Groupes de réponses (éléments 2 et 3) ---------- */
+.correction-groupes-zone {
+  overflow-x: auto;
+}
+
+.correction-groupes {
+  width: 100%;
+  min-width: 34rem;
+  border-collapse: separate;
+  border-spacing: 0 8px;
+}
+
+.correction-groupes th,
+.correction-groupes td {
+  padding: 12px var(--espace-petit);
+  border-block: var(--bordure);
+  background: var(--couleur-carte);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.correction-groupes tr > :first-child {
+  padding-left: var(--espace);
+  border-left: var(--bordure);
+  border-radius: var(--rayon) 0 0 var(--rayon);
+}
+
+.correction-groupes tr > :last-child {
+  padding-right: var(--espace);
+  border-right: var(--bordure);
+  border-radius: 0 var(--rayon) var(--rayon) 0;
+}
+
+.correction-reponse {
+  min-width: 8rem;
+  max-width: 18rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.correction-effectif {
+  white-space: nowrap;
+}
+
+.correction-effectif strong {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.correction-effectif span {
+  color: var(--texte-doux);
+  font-size: 0.6875rem;
+}
+
+.correction-statut {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.correction-statut-acceptee_par_motif { background: color-mix(in srgb, var(--couleur-succes) 15%, var(--couleur-carte)); color: color-mix(in srgb, var(--couleur-succes) 80%, var(--couleur-texte)); }
+.correction-statut-a_examiner { background: color-mix(in srgb, var(--couleur-alerte) 25%, var(--couleur-carte)); color: color-mix(in srgb, var(--couleur-alerte) 40%, var(--couleur-texte)); }
+.correction-statut-validee { background: var(--couleur-succes); color: var(--couleur-action-texte); }
+.correction-statut-refusee { background: var(--pastille); color: var(--couleur-structure); }
+
+.correction-decision {
+  white-space: nowrap;
+}
+
+.correction-bouton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  margin-right: 6px;
+  padding: 0 12px;
+  border: var(--bordure);
+  border-radius: 10px;
+  background: var(--couleur-carte);
+  color: var(--couleur-texte);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.correction-bouton:disabled { cursor: not-allowed; opacity: 0.6; }
+
+/* Choix actuel : fond plein (vert d'eau pour « Valider », bleu nuit pour « Refuser »), jamais la couleur seule : le
+   bouton est aussi annoncé comme appuyé (`aria-pressed`) et marqué par sa coche. */
+.correction-valider[aria-pressed="true"] {
+  border-color: var(--couleur-succes);
+  background: var(--couleur-succes);
+  color: var(--couleur-action-texte);
+}
+
+.correction-refuser[aria-pressed="true"] {
+  border-color: var(--couleur-texte);
+  background: var(--couleur-texte);
+  color: var(--couleur-carte);
+}
+
+.correction-a-enregistrer {
+  color: var(--couleur-structure);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* ---------- Effet sur les scores et enregistrement (éléments 5 et 6) ---------- */
+.correction-effet {
+  position: sticky;
+  top: var(--espace);
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-petit);
+  padding: var(--espace);
+  border-radius: calc(var(--rayon) * 1.5);
+  background: var(--couleur-structure);
+  color: var(--couleur-action-texte);
+}
+
+.correction-effet-titre {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.correction-effet-total {
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.correction-effet-attente,
+.correction-effet-repartis,
+.correction-effet-resume {
+  font-size: 0.875rem;
+}
+
+.correction-effet-resume { opacity: 0.9; }
+
+.correction-participants {
+  max-height: 14rem;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  border-top: 1px solid color-mix(in srgb, var(--couleur-action-texte) 35%, transparent);
+  list-style: none;
+}
+
+.correction-participants li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--espace-petit);
+  padding: 6px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--couleur-action-texte) 25%, transparent);
+  font-size: 0.8125rem;
+}
+
+.correction-pseudo { font-weight: 700; overflow-wrap: anywhere; }
+.correction-variation { white-space: nowrap; }
+
+.correction-effet :focus-visible {
+  outline-color: var(--couleur-action-texte);
+}
+
+.correction-recalculer {
+  min-height: var(--hauteur-touche-min);
+  border: 0;
+  border-radius: var(--rayon);
+  background: var(--couleur-action);
+  box-shadow: 0 var(--arete) 0 color-mix(in srgb, var(--couleur-action) 60%, var(--couleur-texte));
+  color: var(--couleur-action-texte);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.correction-recalculer:active:not(:disabled) {
+  box-shadow: none;
+  transform: translateY(var(--arete));
+}
+
+.correction-recalculer:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* ---------- Erreurs ---------- */
+.correction-erreur {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-bottom: var(--espace);
+  padding: var(--espace-petit) var(--espace);
+  border: 1px solid var(--couleur-action);
+  border-radius: var(--rayon);
+  background: color-mix(in srgb, var(--couleur-action) 8%, var(--couleur-carte));
+  font-weight: 600;
+}
+
+.correction-reference {
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.correction-erreur button,
+.correction-erreur a {
+  min-height: 34px;
+  padding: 4px var(--espace);
+  border: var(--bordure);
+  border-radius: 10px;
+  background: var(--couleur-carte);
+  color: var(--couleur-texte);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .correction-bouton,
+  .correction-recalculer { transition: background var(--duree-animation), color var(--duree-animation); }
+}
