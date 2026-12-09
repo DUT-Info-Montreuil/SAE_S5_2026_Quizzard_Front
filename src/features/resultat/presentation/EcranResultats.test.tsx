@@ -450,3 +450,65 @@ describe('confidentialité (CLAUDE.md, règle 6)', () => {
     expect(document.title).not.toMatch(/Camille|Roux|Capybara/)
   })
 })
+
+describe('accès à la correction des réponses libres (UC16, plan UC16, D2)', () => {
+  it('avec E11 branchée, « 12 réponses libres à corriger » est actif et ouvre la première question à examiner', async () => {
+    const onCorriger = vi.fn()
+    afficher(fausseApi(), { idSeanceInitiale: 31, onCorriger })
+    await attendreSeance('6 octobre')
+    const bouton = screen.getByRole('button', { name: '12 réponses libres à corriger' })
+    expect(bouton).toBeEnabled()
+    expect(bouton).not.toHaveAttribute('title')
+    expect(screen.queryByText(/À venir \(UC16\)/)).toBeNull()
+    await userEvent.click(bouton)
+    expect(onCorriger).toHaveBeenCalledExactlyOnceWith(31, 2)
+  })
+
+  it('chaque question à réponse libre porte « Corriger » ; les autres types n\'en ont pas', async () => {
+    const onCorriger = vi.fn()
+    afficher(fausseApi(), { idSeanceInitiale: 31, onCorriger })
+    await attendreSeance('6 octobre')
+    expect(screen.getAllByRole('button', { name: /^Corriger les réponses de la question/ })).toHaveLength(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Corriger les réponses de la question 2' }))
+    expect(onCorriger).toHaveBeenCalledWith(31, 2)
+  })
+
+  it('séance non notée sans réponse à examiner : pas de bouton, mais le lien « Corriger » reste pour revoir une décision', async () => {
+    const onCorriger = vi.fn()
+    afficher(fausseApi(), { idSeanceInitiale: 32, onCorriger })
+    await attendreSeance('13 octobre')
+    expect(screen.queryByRole('button', { name: /réponses? libres? à corriger/ })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Corriger les réponses de la question 2' }))
+    expect(onCorriger).toHaveBeenCalledWith(32, 2)
+  })
+
+  it('le bouton ouvre la première question qui a des réponses à examiner, pas forcément la première question libre', async () => {
+    const libre = (idQuestion: number, position: number, aExaminer: number): QuestionResultat => ({
+      idQuestion, position, enonce: `Question libre ${position}`, type: 'REPONSE_LIBRE', tauxReussite: 0.5, tempsMoyenMs: 1000,
+      repartition: [{ cle: 'ACCEPTEES', libelle: 'Acceptées', nombre: 3 }, { cle: 'A_EXAMINER', libelle: 'À examiner', nombre: aExaminer }],
+    })
+    const questions = [libre(10, 1, 0), libre(11, 2, 4), libre(12, 3, 2)]
+    const api = fausseApi({ lireResultats: vi.fn(async () => resultats(S_NOTEE, { nbReponsesAExaminer: 6, questions, nbQuestions: 3 })) })
+    const onCorriger = vi.fn()
+    afficher(api, { idSeanceInitiale: 31, onCorriger })
+    await attendreSeance('6 octobre')
+    await userEvent.click(screen.getByRole('button', { name: '6 réponses libres à corriger' }))
+    expect(onCorriger).toHaveBeenCalledWith(31, 11)
+  })
+
+  it('sans E11 (pas d\'onCorriger) : bouton désactivé « À venir (UC16) » et aucun lien « Corriger »', async () => {
+    afficher(fausseApi(), { idSeanceInitiale: 31 })
+    await attendreSeance('6 octobre')
+    expect(screen.getByRole('button', { name: /12 réponses libres à corriger/ })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /^Corriger les réponses/ })).toBeNull()
+  })
+
+  it('bouton actif sans question à réponse libre dans la séance : il reste désactivé (rien à ouvrir)', async () => {
+    const api = fausseApi({
+      lireResultats: vi.fn(async () => resultats(S_NOTEE, { nbReponsesAExaminer: 3, questions: [QUESTIONS[0]], nbQuestions: 1 })),
+    })
+    afficher(api, { idSeanceInitiale: 31, onCorriger: vi.fn() })
+    await attendreSeance('6 octobre')
+    expect(screen.getByRole('button', { name: /3 réponses libres à corriger/ })).toBeDisabled()
+  })
+})

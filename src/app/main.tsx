@@ -23,6 +23,11 @@ const routeur = createBrowserRouter([
     path: '/cours/:idCours/resultats',
     lazy: async () => ({ Component: (await import('./RouteResultats.tsx')).RouteResultats }),
   },
+  // E11 « Correction des réponses libres » (UC16), en `lazy` comme E10.
+  {
+    path: '/cours/:idCours/resultats/:idSession/corrections/:idQuestion',
+    lazy: async () => ({ Component: (await import('./RouteCorrection.tsx')).RouteCorrection }),
+  },
   { path: '/classements', element: <PageAVenir titre="Mes classements" /> },
   // E5 « Quiz en cours » (enseignant, projeté), en `lazy` comme l'éditeur.
   { path: '/seances/:idSession', lazy: async () => ({ Component: (await import('./RouteSeance.tsx')).RouteSeance }) },
@@ -30,6 +35,7 @@ const routeur = createBrowserRouter([
   ...(import.meta.env.DEV
     ? [
       { path: '/demo/question', lazy: async () => ({ Component: (await import('./demo/DemoQuestion.tsx')).default }) },
+      { path: '/demo/correction', lazy: async () => ({ Component: (await import('./demo/DemoCorrection.tsx')).default }) },
       { path: '/demo/rejoindre', lazy: async () => ({ Component: (await import('./demo/DemoRejoindre.tsx')).default }) },
       { path: '/demo/editeur', lazy: async () => ({ Component: (await import('./demo/DemoEditeur.tsx')).default }) },
       { path: '/demo/resultats', lazy: async () => ({ Component: (await import('./demo/DemoResultats.tsx')).default }) },

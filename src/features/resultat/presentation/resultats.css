@@ -295,3 +295,17 @@ body:has(.ecran-resultats) { margin: 0; background: var(--couleur-fond); }
   .ecran-resultats .col-question { width: 46%; }
   .ecran-resultats .col-repartition { width: 30%; }
 }
+
+/* UC16 : lien « Corriger » d'une question à réponse libre vers E11 */
+.ecran-resultats .question-corriger {
+  margin-left: var(--espace-petit);
+  padding: 0 var(--espace-petit);
+  border: 0;
+  background: transparent;
+  color: var(--couleur-structure);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}

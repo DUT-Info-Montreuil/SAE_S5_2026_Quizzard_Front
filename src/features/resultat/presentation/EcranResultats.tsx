@@ -4,7 +4,7 @@ import { useResultatsCours } from '../application/useResultatsCours.ts'
 import type { ApiResultats } from '../application/useResultatsCours.ts'
 import type { ErreurResultat } from '../domain/erreursResultat.ts'
 import { anneeDeLaDate, formaterDateLongue } from '../domain/formats.ts'
-import { filtrerParticipants, utilisablePourEvaluation } from '../domain/resultat.ts'
+import { filtrerParticipants, premiereQuestionACorriger, utilisablePourEvaluation } from '../domain/resultat.ts'
 import { ActionsSeance } from './ActionsSeance.tsx'
 import { CartesSynthese } from './CartesSynthese.tsx'
 import { EnteteResultats } from './EnteteResultats.tsx'
@@ -22,6 +22,8 @@ interface Props {
   idSeanceInitiale?: number | null
   /** 401 : retour à l'écran de connexion. */
   onNonConnecte: () => void
+  /** Ouvre E11 « Correction des réponses libres » sur une question de la séance (UC16) ; absent : emplacement désactivé. */
+  onCorriger?: (idSession: number, idQuestion: number) => void
   /** Fausses routes pour les tests et la démo. */
   api?: ApiResultats
 }
@@ -43,7 +45,9 @@ function BlocErreur({ erreur, onReessayer }: { erreur: ErreurResultat, onReessay
  * seule. Une erreur de la liste remplace l'écran ; une erreur du détail laisse la liste et les filtres utilisables.
  * Le focus passe au titre de la séance après un choix, et une zone polie annonce le changement (plan UC17, D14).
  */
-export function EcranResultats({ idCours, titreCours = null, archive = false, idSeanceInitiale = null, onNonConnecte, api }: Props) {
+export function EcranResultats({
+  idCours, titreCours = null, archive = false, idSeanceInitiale = null, onNonConnecte, onCorriger, api,
+}: Props) {
   const r = useResultatsCours({ idCours, idSeanceInitiale, onNonConnecte, api })
   const titre = useRef<HTMLHeadingElement>(null)
   // Posé par le choix de l'enseignant, consommé quand les résultats de cette séance sont affichés.
@@ -56,6 +60,13 @@ export function EcranResultats({ idCours, titreCours = null, archive = false, id
       focusApresChoix.current = false
     }
   }, [detailPret, r.idSelectionne])
+
+  // Bouton « Réponses libres à corriger » : actif seulement si E11 est branchée et que la séance a une question à réponse libre.
+  const ouvrirCorrection = (idSession: number, idQuestion: number | undefined) =>
+    onCorriger === undefined || idQuestion === undefined ? undefined : () => onCorriger(idSession, idQuestion)
+
+  // Séance dont les résultats sont affichés (valeur utilisée seulement quand le détail est prêt).
+  const idSeanceAffichee = r.detail.phase === 'PRET' ? r.detail.resultats.idSession : 0
 
   const historiqueLu = r.liste.phase === 'PRETE' && r.seances.length > 0
   const anneeReference = r.seances.length > 0 ? anneeDeLaDate(r.seances[0].dateCloture) : 0
@@ -103,13 +114,19 @@ export function EcranResultats({ idCours, titreCours = null, archive = false, id
                   {L.resume(r.detail.resultats.nbQuestions, r.detail.resultats.nbParticipants, r.detail.resultats.estNote)}
                 </p>
               </div>
-              <ActionsSeance nbReponsesAExaminer={r.detail.resultats.nbReponsesAExaminer} />
+              <ActionsSeance
+                nbReponsesAExaminer={r.detail.resultats.nbReponsesAExaminer}
+                onCorriger={ouvrirCorrection(r.detail.resultats.idSession, premiereQuestionACorriger(r.detail.resultats.questions)?.idQuestion)}
+              />
             </div>
             {!utilisablePourEvaluation(r.detail.resultats) && (
               <p className="resultats-bandeau" role="status">{L.nonUtilisable(r.detail.resultats.nbReponsesAExaminer)}</p>
             )}
             <CartesSynthese resultats={r.detail.resultats} />
-            <TableauQuestions questions={r.detail.resultats.questions} />
+            <TableauQuestions
+              questions={r.detail.resultats.questions}
+              onCorriger={onCorriger === undefined ? undefined : (idQuestion) => onCorriger(idSeanceAffichee, idQuestion)}
+            />
             <TableauParticipants
               estNote={r.detail.resultats.estNote}
               questions={r.detail.resultats.questions}

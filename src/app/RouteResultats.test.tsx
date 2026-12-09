@@ -1,5 +1,6 @@
 // Route de E10 (plan UC17, D1 et D2) : `/cours/:idCours/resultats`. Faux `fetch`, aucun serveur.
 import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { RouteResultats } from './RouteResultats.tsx'
@@ -23,6 +24,11 @@ function Connexion() {
   return <p>connexion : {pathname + search}</p>
 }
 
+function Correction() {
+  const { pathname } = useLocation()
+  return <p>correction : {pathname}</p>
+}
+
 function monter(entree: string, repondre: (chemin: string) => Response) {
   const faux = vi.fn<typeof fetch>(async (url) => repondre(new URL(String(url)).pathname))
   vi.stubGlobal('fetch', faux)
@@ -31,6 +37,7 @@ function monter(entree: string, repondre: (chemin: string) => Response) {
       <Routes>
         <Route path="/cours/:idCours/resultats" element={<RouteResultats />} />
         <Route path="/connexion" element={<Connexion />} />
+        <Route path="/cours/:idCours/resultats/:idSession/corrections/:idQuestion" element={<Correction />} />
       </Routes>
     </MemoryRouter>,
   )
@@ -90,5 +97,32 @@ describe('RouteResultats', () => {
     monter('/cours/4/resultats', (chemin) => (chemin === '/api/cours/4/sessions' ? reponse([]) : routeNormale(chemin)))
     expect(await screen.findByText('Aucune séance terminée pour ce cours.')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('CM 1 Programmation avancée'))
+  })
+
+  it('« Réponses libres à corriger » ouvre E11 sur la première question à examiner de la séance (UC16)', async () => {
+    const libre = (idQuestion: number, position: number, aExaminer: number) => ({
+      idQuestion, position, enonce: `Question ${position}`, type: 'REPONSE_LIBRE', tauxReussite: 0.5, tempsMoyenMs: 1000,
+      repartition: [{ cle: 'ACCEPTEES', libelle: 'Acceptées', nombre: 3 }, { cle: 'A_EXAMINER', libelle: 'À examiner', nombre: aExaminer }],
+    })
+    monter('/cours/4/resultats?seance=31', (chemin) => {
+      const m = /^\/api\/sessions\/(\d+)\/resultats$/.exec(chemin)
+      if (m) return reponse({ ...resultats(31), nbReponsesAExaminer: 5, nbQuestions: 2, questions: [libre(10, 1, 0), libre(11, 2, 5)] })
+      return routeNormale(chemin)
+    })
+    await userEvent.click(await screen.findByRole('button', { name: '5 réponses libres à corriger' }))
+    expect(screen.getByText('correction : /cours/4/resultats/31/corrections/11')).toBeInTheDocument()
+  })
+
+  it('le lien « Corriger » d\'une question ouvre E11 sur cette question', async () => {
+    const question = {
+      idQuestion: 10, position: 1, enonce: 'Question 1', type: 'REPONSE_LIBRE', tauxReussite: 0.5, tempsMoyenMs: 1000,
+      repartition: [{ cle: 'ACCEPTEES', libelle: 'Acceptées', nombre: 3 }],
+    }
+    monter('/cours/4/resultats?seance=32', (chemin) => {
+      const m = /^\/api\/sessions\/(\d+)\/resultats$/.exec(chemin)
+      return m ? reponse({ ...resultats(Number(m[1])), nbQuestions: 1, questions: [question] }) : routeNormale(chemin)
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'Corriger les réponses de la question 1' }))
+    expect(screen.getByText('correction : /cours/4/resultats/32/corrections/10')).toBeInTheDocument()
   })
 })

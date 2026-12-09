@@ -2,9 +2,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   FILTRES_VIDES, filtrerParticipants, filtrerSeances, heureDeLaDate, jourDeLaDate, joursDesSeances, participantNonVerifie,
-  pointsALaQuestion, segmentsAffiches, texteSegment, trierSeances, utilisablePourEvaluation,
+  pointsALaQuestion, segmentsAffiches, texteSegment, trierSeances, utilisablePourEvaluation, premiereQuestionACorriger, reponsesAExaminer,
 } from './resultat.ts'
-import type { ParticipantResultat, SeanceResumee } from './resultat.ts'
+import type { ParticipantResultat, QuestionResultat, SeanceResumee } from './resultat.ts'
 
 const seance = (idSession: number, dateCloture: string, estNote = false): SeanceResumee =>
   ({ idSession, dateCloture, idQuiz: 7, titreQuiz: 'Quiz 1', estNote, nbParticipants: 10 })
@@ -177,5 +177,28 @@ describe('segmentsAffiches (D8) : barre de répartition', () => {
     expect(texteSegment('QCM', { cle: 'A', libelle: 'Tableau', nombre: 3 })).toBe('A (Tableau) : 3')
     expect(texteSegment('REPONSE_LIBRE', { cle: 'A_EXAMINER', libelle: 'À examiner', nombre: 6 })).toBe('6 à examiner')
     expect(texteSegment('POINTS_A_RELIER', { cle: 'TOUTES', libelle: 'Toutes les paires', nombre: 5 })).toBe('5 toutes les paires')
+  })
+})
+
+describe('correction des réponses libres : question à ouvrir (UC16)', () => {
+  const question = (idQuestion: number, type: QuestionResultat['type'], aExaminer?: number): QuestionResultat => ({
+    idQuestion, position: idQuestion, enonce: 'Q', type, tauxReussite: null, tempsMoyenMs: null,
+    repartition: aExaminer === undefined ? [] : [{ cle: 'ACCEPTEES', libelle: 'Acceptées', nombre: 9 }, { cle: 'A_EXAMINER', libelle: 'À examiner', nombre: aExaminer }],
+  })
+
+  it('réponses à examiner : la clé A_EXAMINER de la répartition, 0 sans elle', () => {
+    expect(reponsesAExaminer(question(1, 'REPONSE_LIBRE', 6))).toBe(6)
+    expect(reponsesAExaminer(question(2, 'QCM'))).toBe(0)
+  })
+
+  it('première question libre qui a des réponses à examiner', () => {
+    const questions = [question(1, 'QCM'), question(2, 'REPONSE_LIBRE', 0), question(3, 'REPONSE_LIBRE', 4), question(4, 'REPONSE_LIBRE', 9)]
+    expect(premiereQuestionACorriger(questions)?.idQuestion).toBe(3)
+  })
+
+  it('aucune à examiner : la première question libre ; aucune question libre : null', () => {
+    expect(premiereQuestionACorriger([question(1, 'QCM'), question(2, 'REPONSE_LIBRE', 0)])?.idQuestion).toBe(2)
+    expect(premiereQuestionACorriger([question(1, 'QCM'), question(2, 'POINTS_A_RELIER')])).toBeNull()
+    expect(premiereQuestionACorriger([])).toBeNull()
   })
 })
