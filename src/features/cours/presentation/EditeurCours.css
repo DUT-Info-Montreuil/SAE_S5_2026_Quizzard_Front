@@ -220,15 +220,6 @@ body:has(.editeur-cours) {
   background: color-mix(in srgb, var(--couleur-alerte) 22%, var(--couleur-carte));
 }
 
-.statut-insertion {
-  margin: 0 calc(var(--espace) * 1.5);
-  font-weight: 600;
-}
-
-.statut-insertion:empty {
-  display: none;
-}
-
 /* Corps : aperçu (élément 4) et emplacement des éléments 5 à 18 */
 .editeur-cours-corps {
   flex: 1;
