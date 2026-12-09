@@ -3,6 +3,7 @@ import type { Ecran } from '../domain/machineReponse.ts'
 import type { RangConnu } from '../domain/question.ts'
 import { CarteRang } from './CarteRang.tsx'
 import { CarteScore } from './CarteScore.tsx'
+import { CarteScoreTotal } from './CarteScoreTotal.tsx'
 import './ecranEtudiant.css'
 import './EcranResultat.css'
 
@@ -70,10 +71,16 @@ export function EcranResultat({ ecran, rang = null, onRejoindre, onRecharger }: 
         </>
       )}
 
-      {/* E9-3 en dehors du résultat d'une question : dernier rang connu, gardé après la fin du quiz (UC12). */}
+      {/* E9-2 et E9-3 en dehors du résultat d'une question : score total et rang à la dernière question close, dès la
+          validation d'une réponse (QUIZZARD-84) et après la fin du quiz (UC12). */}
       {ecran.nom !== 'RESULTAT' && ecran.nom !== 'SESSION_EXPIREE' && (
         rang?.rang != null
-          ? <CarteRang resultat={{ ...rang, rang: rang.rang }} />
+          ? (
+            <>
+              <CarteScoreTotal scoreTotal={rang.scoreTotal} />
+              <CarteRang resultat={{ ...rang, rang: rang.rang }} />
+            </>
+          )
           : attendQuestion && <p className="ecran-resultat-rang-a-venir">{LIBELLES_E9.rangAVenir}</p>
       )}
 

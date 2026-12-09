@@ -1,7 +1,8 @@
 import type { ResultatQuestion } from '../domain/question.ts'
 
 interface CarteRangProps {
-  resultat: Pick<ResultatQuestion, 'rang' | 'nombreParticipants' | 'evolution'>
+  /** `evolution` nulle : inconnue (rang relu par `GET …/etat`, QUIZZARD-84), elle n'est pas affichée. */
+  resultat: Pick<ResultatQuestion, 'rang' | 'nombreParticipants'> & { evolution: number | null }
 }
 
 /** Symbole et texte lu par les lecteurs d'écran : la couleur ne porte jamais seule le sens (charte §1). */
@@ -18,7 +19,6 @@ function decrireEvolution(evolution: number) {
 /** E9-3 : rang de l'étudiant sur le nombre de participants, et son évolution. Jamais le classement des autres. */
 export function CarteRang({ resultat }: CarteRangProps) {
   const { rang, nombreParticipants, evolution } = resultat
-  const { sens, symbole, nombre, texte } = decrireEvolution(evolution)
 
   return (
     // Zone polie : le changement de rang est annoncé sans interrompre (docs/DESIGN.md, accessibilité).
@@ -30,10 +30,18 @@ export function CarteRang({ resultat }: CarteRangProps) {
         <span className="carte-rang-total"> / {nombreParticipants}</span>
         <span className="visuellement-cache"> participants</span>
       </p>
-      <p className="carte-rang-evolution" data-sens={sens}>
-        <span aria-hidden="true">{symbole}{nombre !== null && ` ${nombre}`}</span>
-        <span className="visuellement-cache">{texte}</span>
-      </p>
+      {evolution !== null && <Evolution evolution={evolution} />}
     </section>
+  )
+}
+
+/** Évolution du rang : symbole visible, texte pour les lecteurs d'écran. */
+function Evolution({ evolution }: { evolution: number }) {
+  const { sens, symbole, nombre, texte } = decrireEvolution(evolution)
+  return (
+    <p className="carte-rang-evolution" data-sens={sens}>
+      <span aria-hidden="true">{symbole}{nombre !== null && ` ${nombre}`}</span>
+      <span className="visuellement-cache">{texte}</span>
+    </p>
   )
 }

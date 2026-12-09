@@ -287,7 +287,10 @@ n'est pas relu par REST. Démo sans back en développement : `/demo/question`.
 ### E9 – Résultat et classement (étudiant) · UC9, UC12
 
 - Confirmation après la validation ou à l'expiration du temps.
-- Points de la question et score total.
+- Points de la question et score total. **QUIZZARD-84** : dès la validation d'une réponse (et à l'expiration du temps,
+  en attente, après la fin du quiz), E9 affiche le score total et le rang de la **dernière question close**, sans
+  attendre la clôture de la question en cours ; les points de cette question n'arrivent qu'à sa clôture, sinon ils
+  diraient si la réponse est juste. Rien avant la première question close.
 - Rang sur le nombre de participants, avec l'évolution ; l'étudiant ne voit que son propre rang. **En place (UC12)** :
   le dernier rang connu reste affiché en attendant la question suivante et après la fin du quiz (« Le quiz est
   terminé. ») ; avant la première question close : « Ton rang s'affichera après la première question. » ; relu par

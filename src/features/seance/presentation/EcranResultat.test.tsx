@@ -129,3 +129,38 @@ describe('E9 : dernier rang connu (UC12)', () => {
     expect(container.querySelectorAll('.carte-rang')).toHaveLength(1)
   })
 })
+
+describe('E9 : score total et rang dès la validation (QUIZZARD-84)', () => {
+  const rang: RangConnu = { position: 2, rang: 5, nombreParticipants: 24, evolution: -1, points: 300, scoreTotal: 1900 }
+
+  it('réponse enregistrée : score total et rang de la dernière question close, sans attendre la clôture', () => {
+    afficher({ nom: 'CONFIRMEE', idQuestion: 3 }, () => {}, rang)
+    expect(screen.getByText('Réponse enregistrée')).toBeInTheDocument()
+    expect(screen.getByText(/^Score total : 1\s900 pts$/)).toBeInTheDocument()
+    expect(screen.getByText('5')).toBeInTheDocument()
+    // Jamais les points de la question encore ouverte : ils diraient si la réponse est juste.
+    expect(screen.queryByText(/^\+/)).not.toBeInTheDocument()
+  })
+
+  it('temps écoulé et attente : score total affiché aussi', () => {
+    afficher({ nom: 'TEMPS_ECOULE', idQuestion: 3 }, () => {}, rang)
+    expect(screen.getByText(/^Score total :/)).toBeInTheDocument()
+  })
+
+  it('aucune question close : ni score total ni rang', () => {
+    afficher({ nom: 'CONFIRMEE', idQuestion: 3 }, () => {}, { ...rang, rang: null })
+    expect(screen.queryByText(/^Score total :/)).not.toBeInTheDocument()
+  })
+
+  it('rang relu par l\'état, sans évolution : l\'évolution n\'est pas affichée', () => {
+    const { container } = afficher({ nom: 'CONFIRMEE', idQuestion: 3 }, () => {}, { ...rang, evolution: null })
+    expect(screen.getByText('5')).toBeInTheDocument()
+    expect(container.querySelector('.carte-rang-evolution')).toBeNull()
+  })
+
+  it('résultat d\'une question : une seule ligne « Score total », celle de la carte du résultat', () => {
+    afficher({ nom: 'RESULTAT', resultat }, () => {}, rang)
+    expect(screen.getAllByText(/^Score total :/)).toHaveLength(1)
+  })
+})
+
