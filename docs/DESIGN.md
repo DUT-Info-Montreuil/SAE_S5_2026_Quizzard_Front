@@ -306,7 +306,7 @@ En place pour l'UC17 (lecture seule) sur `/cours/:idCours/resultats` : `EcranRes
 `useResultatsCours`. Maquette : `docs/maquettes/E10.png` (figure 38). En-tête blanc (logo, « ← Mes cours », « Résultats ·
 titre du cours », étiquette « Cours archivé », filtres « Noté », « Étudiant… », « Date » et sélecteur de séance : date,
 heure, quiz, noté ou non, participants) ; titre « Séance du 6 octobre » et résumé ; éléments 4 et 5 **désactivés** (« À
-venir (UC16) », « À venir (UC18) ») ; quatre cartes de synthèse (une carte sans valeur du back est masquée, aucune
+venir (UC16) » tant que E11 n'est pas branchée, « À venir (UC18) ») ; quatre cartes de synthèse (une carte sans valeur du back est masquée, aucune
 moyenne n'est calculée par le front) ; une ligne par question (énoncé coupé sur une ligne, type, barre segmentée,
 taux de réussite, temps moyen) ; tableau des participants (rang, identité en quiz noté seulement, pseudo, points par
 question, total) avec en-têtes et colonnes d'identification collants, défilant dans sa carte, sans virtualisation
@@ -327,6 +327,26 @@ résultat ; une erreur du détail laisse la liste et les filtres utilisables. Li
 - « Ajouter un motif » : appliqué aux réponses de la séance.
 - Effet sur les scores : participants et scores modifiés, mis à jour à chaque décision.
 - « Enregistrer et recalculer » : recalcule scores et classements.
+
+En place pour l'UC16 sur `/cours/:idCours/resultats/:idSession/corrections/:idQuestion` : `EcranCorrection` branché par le
+hook `useCorrection`. Maquette : `docs/maquettes/E11.png` (figure 39). En-tête (logo, « Correction des réponses libres »,
+« ← Résultats »), énoncé en titre de niveau 2 qui reçoit le focus à l'ouverture, motifs de la question en pastilles
+(lecture seule), puis deux colonnes : tableau des groupes (réponse, nombre d'étudiants, statut **écrit**, « Valider » /
+« Refuser » en bascule `aria-pressed`, marque « À enregistrer » sur les choix pas encore envoyés) et panneau violet
+« Effet sur les scores ». **Rien n'est écrit avant « Enregistrer et recalculer »** : les choix sont locaux, un retour à
+l'état enregistré annule le choix local, et l'écran prévient avant de quitter la page s'il reste des choix. Le back ne
+donne l'effet qu'**après** l'enregistrement (ni simulation, ni route de recalcul) : avant, le panneau dit combien de
+décisions sont à enregistrer ; après, il montre le total de points gagnés ou perdus et la liste des participants
+modifiés (pseudonyme, ancien → nouveau score, jamais l'identité). Le champ « Motif à tester » (mode « Texte » ou
+« Expression régulière ») **teste** un motif sur les groupes à examiner et propose « Valider » pour ceux qu'il accepte,
+sans écraser un choix déjà fait ; le motif n'est pas ajouté à la question (verrouillée depuis la séance), les décisions
+enregistrées font foi. La réponse d'un étudiant est affichée comme texte seulement, coupée en CSS avec le texte complet
+en infobulle. Sur petit écran le tableau défile dans sa zone (région au clavier), pas la page. Erreurs : messages du
+dossier (409 « La correction se fait après la séance : clôturez-la d'abord. », 422 « Les réponses ont changé : rechargez la
+page. » avec « Recharger », etc.), référence de la requête, « Réessayer », « Retour aux résultats » ; les décisions locales
+sont conservées. Libellés absents de la spec : `resultat/presentation/libellesCorrection.ts` et
+`domain/erreursCorrection.ts` **(à valider)**, dont « Tester un motif » (la maquette dit « + Ajouter un motif »). Démo :
+`/demo/correction` (développement).
 
 ### États communs
 
