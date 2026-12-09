@@ -1,7 +1,10 @@
 import { LogoIut } from '../../../shared/ui/LogoIut.tsx'
+import type { CibleImageSeance } from '../api/imagesSeance.ts'
 import { reponseComplete } from '../domain/question.ts'
 import type { Question, ReponseSaisie } from '../domain/question.ts'
 import { Decompte } from './Decompte.tsx'
+import { ImageSeance } from './ImageSeance.tsx'
+import { LIBELLES_IMAGES } from './libellesImagesSeance.ts'
 import { ZoneQcm } from './ZoneQcm.tsx'
 import { ZoneRelier } from './ZoneRelier.tsx'
 import { ZoneReponseLibre } from './ZoneReponseLibre.tsx'
@@ -20,6 +23,8 @@ interface EcranQuestionProps {
   /** L'étudiant arrive alors que la question est déjà ouverte. */
   arriveeEnCours: boolean
   onValider: () => void
+  /** Adresse d'une image de la question (QUIZZARD-148) ; absente : les images ne sont pas affichées. */
+  adresseImage?: (cible: CibleImageSeance) => string
 }
 
 /** Écran E8 « Question » : présentation seule, toutes les données et actions arrivent par props. */
@@ -32,6 +37,7 @@ export function EcranQuestion({
   erreur,
   arriveeEnCours,
   onValider,
+  adresseImage,
 }: EcranQuestionProps) {
   const verrouille = envoiEnCours || tempsRestantMs <= 0
   const validerDesactive = verrouille || !reponseComplete(question, saisie)
@@ -54,10 +60,13 @@ export function EcranQuestion({
 
       <h1 className="ecran-question-enonce">{question.enonce}</h1>
 
-      {question.image && (
+      {question.image && adresseImage && (
         <figure className="ecran-question-image">
-          {/* TODO(UC9): texte alternatif absent du message de question (D15, question B12). Valeur provisoire. */}
-          <img src={question.image} alt="Image de la question" />
+          <ImageSeance
+            adresse={adresseImage({ genre: 'QUESTION' })}
+            dimensions={question.image}
+            alt={LIBELLES_IMAGES.question}
+          />
         </figure>
       )}
 
@@ -68,6 +77,7 @@ export function EcranQuestion({
           choix={saisie.propositions}
           onChanger={(propositions) => onChangerSaisie({ type: 'QCM', propositions })}
           desactive={verrouille}
+          adresseImage={adresseImage}
         />
       )}
       {question.type === 'POINTS_A_RELIER' && saisie.type === 'POINTS_A_RELIER' && (
@@ -78,6 +88,7 @@ export function EcranQuestion({
           liens={saisie.liens}
           onChanger={(liens) => onChangerSaisie({ type: 'POINTS_A_RELIER', liens })}
           desactive={verrouille}
+          adresseImage={adresseImage}
         />
       )}
       {question.type === 'REPONSE_LIBRE' && saisie.type === 'REPONSE_LIBRE' && (

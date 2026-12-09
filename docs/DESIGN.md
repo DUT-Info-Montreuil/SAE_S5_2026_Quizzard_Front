@@ -246,7 +246,9 @@ maquette E5 dans le dépôt : mise en page d'après ce paragraphe et le §2.1. A
 lien en grand avec « Démarrer » ; pendant une question, décompte (`Decompte` de l'UC9), énoncé, histogramme et accès en
 colonne ; en bas « Clore », « Suivant » (« Terminer » après la dernière question) et « Clore le quiz » (avec
 confirmation). Libellés absents de la spec : `seance/presentation/libellesAnimation.ts` **(à valider)**. Écrans
-intermédiaires (UC14) et image de la question (UC4) à venir.
+intermédiaires (UC14) à venir. Images (QUIZZARD-148) : image de la question sous l'énoncé, image d'une proposition
+dans sa ligne de l'histogramme, image d'un élément à relier dans sa colonne et dans la correction (retrouvé par les
+`id` de la correction) ; place réservée aux proportions reçues, image masquée si le serveur ne la sert pas.
 
 - Énoncé en grand, dès l'ouverture de la question ; propositions avec leur lettre.
 - QR code (image générée par le back) et lien d'accès ; invalides après la clôture.
@@ -303,6 +305,10 @@ n'est pas relu par REST. Démo sans back en développement : `/demo/question`.
 - Énoncé en lecture seule.
 - Zone de réponse selon le type : QCM, boutons avec lettre et couleur ; points à relier, deux colonnes ; réponse
   libre, zone de texte (1000 caractères au plus).
+- Images (QUIZZARD-148) : image de la question sous l'énoncé (40 % de la hauteur au plus), image d'une proposition ou
+  d'un élément à relier dans sa carte, avant le libellé ; place réservée aux proportions reçues ; masquée si le
+  serveur ne la sert pas (`404` hors de la question courante). Une réponse à libellé vide n'a que son image : son nom
+  lu est le texte de l'image (« Image de l'élément 2 à droite », **provisoire**, `libellesImagesSeance.ts`).
 - « Valider » : une seule validation par question, non modifiable ensuite.
 - Bandeau d'arrivée en cours de route pour un retardataire.
 

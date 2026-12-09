@@ -1,22 +1,36 @@
 // Types du domaine de l'UC9 « Répondre à une question » et règles de saisie (plan UC9, B2).
 // Domaine pur : aucun import de React, du réseau ni de STOMP.
 
+/**
+ * Dimensions d'une image de la séance (QUIZZARD-148, ticket back 146) : le fichier se lit sur la route publique de la
+ * séance (`adresseImageSeance`), la place est réservée avec ces proportions pour que l'écran ne saute pas.
+ */
+export interface DimensionsImage {
+  largeur: number
+  hauteur: number
+}
+
 /** Proposition d'un QCM. */
 export interface Proposition {
   idProposition: number
+  /** Vide pour une proposition qui n'a qu'une image. */
   libelle: string
+  image?: DimensionsImage
 }
 
-/** Élément d'une question « points à relier ». */
-// TODO(UC9): forme du message de question pour POINTS_A_RELIER inconnue (plan UC9, questions B6 et B9).
-// Valeur provisoire : deux listes d'éléments, chacun avec un identifiant et un libellé.
+/**
+ * Élément d'une question « points à relier » (QUIZZARD-148). `id` = place de l'élément dans sa colonne (1, 2, 3…),
+ * colonnes mélangées par le serveur, dans le même ordre pour tous : le même `id` à gauche et à droite ne veut rien
+ * dire, aucune paire ne se déduit des `id`.
+ */
 export interface ElementARelier {
   id: number
+  /** Vide pour un élément qui n'a qu'une image. */
   libelle: string
+  image?: DimensionsImage
 }
 
-/** Lien entre un élément de gauche et un élément de droite (identifiants des éléments). */
-// TODO(UC9): que désignent `gauche` et `droite` dans `liens` (plan UC9, question B9) ?
+/** Lien entre un élément de gauche et un élément de droite : les `id` reçus, renvoyés tels quels (QUIZZARD-148). */
 export interface Lien {
   gauche: number
   droite: number
@@ -29,9 +43,8 @@ interface QuestionCommune {
   dureeSec: number
   /** Échéance telle qu'envoyée par le back ; à lire avec `lireInstantServeur` uniquement (D11). */
   echeance: string | number
-  /** Image affichée sous l'énoncé, si elle existe (D15). */
-  // TODO(UC9): route et en-tête pour charger l'image (plan UC9, question B12). Valeur provisoire : une URL.
-  image?: string
+  /** Image affichée sous l'énoncé, si elle existe (D15 ; QUIZZARD-148 : dimensions, fichier sur la route publique). */
+  image?: DimensionsImage
 }
 
 // TODO(UC9): valeur exacte du type QCM envoyée par le back inconnue (plan UC9, question B6). Valeur provisoire : 'QCM'.

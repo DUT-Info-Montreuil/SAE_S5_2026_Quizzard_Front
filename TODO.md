@@ -85,7 +85,9 @@ En place (plan [docs/plans/UC4-choisir-type-question.md](docs/plans/UC4-choisir-
   fermeture de l'onglet seulement. Enregistrer toutes les questions modifiées ? Alerte à la navigation interne
   (« ← Mes cours ») (Q4).
 - `GET /api/quiz/{idQuiz}` (indicateur « prêt à lancer ») pourrait remplacer les lectures page par page (Q5).
-- L'image de la question n'est pas encore montrée aux étudiants ni sur l'écran projeté (UC7, UC9 : canal de la séance).
+- Images en séance (QUIZZARD-148) : faire valider les textes alternatifs provisoires (`libellesImagesSeance.ts`) ; tester
+  contre le back une fois le ticket 146 fusionné (branche `FIX/146-images-visibles-etudiants`). Limite connue : la bonne
+  réponse en texte de E9 peut avoir un côté vide si l'élément n'a qu'une image.
 
 ## UC13 « Paramétrer le barème d'une question » (E3 éléments 8 et 12)
 

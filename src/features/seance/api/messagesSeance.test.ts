@@ -17,9 +17,18 @@ describe('convertirMessage : messages du contrat', () => {
     expect(convertirMessage('question', JSON.stringify(QUESTION))).toEqual({ type: 'QUESTION_RECUE', question: QUESTION })
   })
 
-  it('/question avec choixMultiple et image : champs gardés', () => {
-    const avecChamps = { ...QUESTION, choixMultiple: true, image: '/images/1.png' }
+  it('/question avec choixMultiple et image (dimensions, QUIZZARD-148) : champs gardés', () => {
+    const avecChamps = { ...QUESTION, choixMultiple: true, image: { largeur: 1200, hauteur: 800 } }
     expect(convertirMessage('question', JSON.stringify(avecChamps))).toEqual({ type: 'QUESTION_RECUE', question: avecChamps })
+  })
+
+  it('/question : images des propositions lues, libellé vide gardé ; image mal formée → message ignoré', () => {
+    const avecImages = {
+      ...QUESTION,
+      propositions: [{ idProposition: 41, libelle: '', image: { largeur: 600, hauteur: 400 } }, { idProposition: 42, libelle: 'SMTP' }],
+    }
+    expect(convertirMessage('question', JSON.stringify(avecImages))).toEqual({ type: 'QUESTION_RECUE', question: avecImages })
+    expect(convertirMessage('question', JSON.stringify({ ...QUESTION, image: '/images/1.png' }))).toBeNull()
   })
 
   it('/etat avec etat = CLOTUREE → SEANCE_CLOTUREE', () => {
