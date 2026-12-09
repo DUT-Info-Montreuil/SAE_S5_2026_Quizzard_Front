@@ -389,8 +389,17 @@
   background: var(--couleur-succes);
 }
 
-.case-bonne:disabled {
+/* Non sélectionnables : grisés (QUIZZARD-66) */
+.case-bonne:disabled,
+.bouton-icone:disabled,
+.bouton-ajout:disabled,
+.interrupteur:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
+}
+
+.bouton-icone:disabled:hover {
+  background: transparent;
 }
 
 .bouton-icone {
