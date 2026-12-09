@@ -122,6 +122,14 @@ body:has(.editeur-cours) {
   cursor: not-allowed;
 }
 
+/* « Insérer » du dialogue reste inactif tant qu'aucun classement n'est choisi (UC11) : visiblement grisé. */
+.editeur-cours .bouton-action:disabled {
+  background: color-mix(in srgb, var(--couleur-structure) 20%, var(--couleur-fond));
+  color: color-mix(in srgb, var(--couleur-texte) 75%, var(--couleur-fond));
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
 .editeur-cours .bouton-petit {
   min-height: 32px;
   padding: 0 12px;
@@ -545,6 +553,35 @@ body:has(.editeur-cours) {
 .dialogue-quiz-option:has(input:checked) {
   border-color: var(--couleur-structure);
   background: color-mix(in srgb, var(--couleur-structure) 10%, var(--couleur-carte));
+}
+
+/* UC11 : choix du type de page (deux options côte à côte) et états de la liste des classements */
+.dialogue-quiz-type {
+  flex-direction: row;
+  margin-bottom: var(--espace);
+}
+
+.dialogue-quiz-type .dialogue-quiz-option {
+  flex: 1;
+}
+
+.dialogue-quiz-message {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-petit);
+  align-items: flex-start;
+  margin: 0;
+  padding: var(--espace-petit) 0;
+  overflow-wrap: anywhere;
+}
+
+.dialogue-quiz-message p {
+  margin: 0;
+}
+
+.dialogue-quiz-message a {
+  color: var(--couleur-structure);
+  font-weight: 600;
 }
 
 .dialogue-quiz-actions {

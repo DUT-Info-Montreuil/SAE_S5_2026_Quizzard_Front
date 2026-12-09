@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ErreurHttp } from '../../../shared/http/ErreurHttp.ts'
 import { fauxDocumentPdf, installerFauxNavigateur } from '../../../test/fauxNavigateur.ts'
-import type { Cours, PageInseree, PageQuizInseree } from '../domain/cours.ts'
+import type { Cours, PageClassementInseree, PageInseree, PageQuizInseree } from '../domain/cours.ts'
 import { EditeurCours } from '../presentation/EditeurCours.tsx'
 import { useEditeurCours } from './useEditeurCours.ts'
 import type { ApiEditeurCours, EditeurCoursConnecte } from './useEditeurCours.ts'
@@ -26,6 +26,18 @@ const REPONSE: PageQuizInseree = {
   pages: [...PAGES, { idPage: 2, numeroPage: 4, ordre: 0, type: 'QUIZ', titreQuiz: 'Quiz 2' }],
 }
 
+const REPONSE_CLASSEMENT: PageClassementInseree = {
+  idPage: 3,
+  idClassement: 5,
+  nomClassement: 'Classement du semestre',
+  numeroPage: 4,
+  ordre: 0,
+  pages: [
+    ...PAGES,
+    { idPage: 3, numeroPage: 4, ordre: 0, type: 'CLASSEMENT', titreQuiz: null, idClassement: 5, nomClassement: 'Classement du semestre' },
+  ],
+}
+
 function fausseApi(surcharge: Partial<FausseApi> = {}): FausseApi {
   return { ...apiParDefaut(), ...surcharge }
 }
@@ -39,6 +51,7 @@ function apiParDefaut() {
     lireQuizDuCours: vi.fn<ApiEditeurCours['lireQuizDuCours']>(async () => QUIZ),
     lireFichierPdf: vi.fn<ApiEditeurCours['lireFichierPdf']>(async () => new ArrayBuffer(8)),
     insererPageQuiz: vi.fn<ApiEditeurCours['insererPageQuiz']>(async () => ({ resultat: 'REUSSIE', reponse: REPONSE })),
+    insererPageClassement: vi.fn<ApiEditeurCours['insererPageClassement']>(async () => ({ resultat: 'REUSSIE', reponse: REPONSE_CLASSEMENT })),
     retirerPage: vi.fn<ApiEditeurCours['retirerPage']>(async () => ({ resultat: 'REUSSIE', pages: null })),
     deplacerPage: vi.fn<ApiEditeurCours['deplacerPage']>(async () => ({ resultat: 'REUSSIE', pages: [] })),
     archiverQuestion: vi.fn<ApiEditeurCours['archiverQuestion']>(async () => ({ resultat: 'REUSSIE', pages: null })),
@@ -258,6 +271,173 @@ describe('retrait et déplacement', () => {
     act(() => editeur().onDeplacerVers({ numeroPage: 2, ordre: 1 }))
     expect(donnees(editeur).insertion.nom).toBe('AUCUNE')
     expect(api.deplacerPage).not.toHaveBeenCalled()
+  })
+})
+
+// UC11 : insertion d'un classement (plan UC11, B3 et B7).
+describe('insertion d\'un classement (UC11)', () => {
+  /** Ouvre le dialogue puis confirme un classement ; attend la fin de l'envoi. */
+  async function insererClassement(editeur: () => EditeurCoursConnecte, idClassement = 5) {
+    act(() => editeur().onOuvrirChoix(EMPLACEMENT))
+    act(() => editeur().onConfirmerClassement(idClassement))
+    await waitFor(() => {
+      const etat = editeur().etat
+      expect(etat.nom !== 'PRET' || etat.insertion.nom === 'AUCUNE').toBe(true)
+    })
+  }
+
+  it('201 : liste remplacée par la réponse, nouvelle page de classement sélectionnée, quiz inchangés', async () => {
+    const { api, editeur } = monter()
+    await attendrePret(editeur)
+    await insererClassement(editeur)
+
+    expect(api.insererPageClassement).toHaveBeenCalledOnce()
+    expect(api.insererPageQuiz).not.toHaveBeenCalled()
+    const etat = donnees(editeur)
+    expect(etat.pages).toEqual(REPONSE_CLASSEMENT.pages)
+    expect(etat.selection).toEqual({ genre: 'PAGE_INSEREE', idPage: 3, titreQuiz: null })
+    expect(etat.quiz).toEqual(QUIZ)
+    expect(etat.idDernierClassement).toBe(5)
+  })
+
+  it('requête : emplacement choisi, classement choisi, repère extrait de la page numeroPage', async () => {
+    const { api, document, editeur } = monter()
+    await attendrePret(editeur)
+    await insererClassement(editeur, 5)
+    expect(document.lireTextePage).toHaveBeenCalledWith(4)
+    expect(api.insererPageClassement).toHaveBeenCalledWith(
+      7,
+      { idVersion: 3, emplacement: EMPLACEMENT, idClassement: 5, repereTexte: 'Texte de la page 4' },
+      expect.any(AbortSignal),
+    )
+  })
+
+  it('double confirmation avant le rendu suivant : une seule requête (verrou synchrone, D12)', async () => {
+    const { api, editeur } = monter()
+    await attendrePret(editeur)
+    act(() => editeur().onOuvrirChoix(EMPLACEMENT))
+    act(() => {
+      const { onConfirmerClassement, onConfirmer } = editeur()
+      onConfirmerClassement(5)
+      onConfirmerClassement(5)
+      onConfirmer(40)
+    })
+    await waitFor(() => expect(donnees(editeur).insertion.nom).toBe('AUCUNE'))
+    expect(api.insererPageClassement).toHaveBeenCalledOnce()
+    expect(api.insererPageQuiz).not.toHaveBeenCalled()
+  })
+
+  it('extraction du repère en échec : requête envoyée sans repereTexte', async () => {
+    const document = fauxDocumentPdf(12, async () => {
+      throw new Error('texte illisible')
+    })
+    const { api, editeur } = monter(fausseApi(), document)
+    await attendrePret(editeur)
+    await insererClassement(editeur)
+    expect(api.insererPageClassement.mock.calls[0][1].repereTexte).toBeUndefined()
+  })
+
+  it('404 CLASSEMENT_INTROUVABLE : message du dossier, boutons réactivés, aucune relecture', async () => {
+    const erreur = new ErreurHttp(404, { error: 'texte du back', request_id: 'r', code: 'CLASSEMENT_INTROUVABLE' })
+    const api = fausseApi({
+      insererPageClassement: vi.fn<ApiEditeurCours['insererPageClassement']>(async () => ({ resultat: 'REFUSEE', erreur })),
+    })
+    const { editeur } = monter(api)
+    await attendrePret(editeur)
+    await insererClassement(editeur)
+    const etat = donnees(editeur)
+    expect(etat.erreur).toMatchObject({ message: 'Classement introuvable.', action: 'AUCUNE' })
+    expect(etat.bloquee).toBe(false)
+    expect(api.lirePagesInserees).toHaveBeenCalledOnce() // chargement seulement
+  })
+
+  it('400 REQUETE_INVALIDE : « Certaines valeurs sont invalides. » (dossier UC11)', async () => {
+    const erreur = new ErreurHttp(400, { error: 'Certaines valeurs sont invalides.', request_id: 'r', code: 'REQUETE_INVALIDE' })
+    const api = fausseApi({
+      insererPageClassement: vi.fn<ApiEditeurCours['insererPageClassement']>(async () => ({ resultat: 'REFUSEE', erreur })),
+    })
+    const { editeur } = monter(api)
+    await attendrePret(editeur)
+    await insererClassement(editeur)
+    expect(donnees(editeur).erreur).toMatchObject({ message: 'Certaines valeurs sont invalides.', action: 'AUCUNE' })
+  })
+
+  it('panne réseau : pages relues, message et « Recharger », aucun renvoi automatique', async () => {
+    const api = fausseApi({
+      insererPageClassement: vi.fn<ApiEditeurCours['insererPageClassement']>(async () => ({ resultat: 'ECHEC_RESEAU' })),
+    })
+    const { editeur } = monter(api)
+    await attendrePret(editeur)
+    api.lirePagesInserees.mockResolvedValueOnce(REPONSE_CLASSEMENT.pages)
+    await insererClassement(editeur)
+    expect(api.lirePagesInserees).toHaveBeenCalledTimes(2) // chargement, puis relecture
+    const etat = donnees(editeur)
+    expect(etat.pages).toEqual(REPONSE_CLASSEMENT.pages)
+    expect(etat.erreur).toMatchObject({ message: 'L\'insertion a échoué, réessayez.', action: 'RECHARGER' })
+    await new Promise((fin) => setTimeout(fin, 20))
+    expect(api.insererPageClassement).toHaveBeenCalledOnce()
+  })
+
+  it('401 : état CONNEXION ; 401 sur la liste des classements (onSessionExpiree) : aussi', async () => {
+    const erreur = new ErreurHttp(401, { error: 'Non authentifié', request_id: 'r' })
+    const api = fausseApi({
+      insererPageClassement: vi.fn<ApiEditeurCours['insererPageClassement']>(async () => ({ resultat: 'REFUSEE', erreur })),
+    })
+    const { editeur } = monter(api)
+    await attendrePret(editeur)
+    await insererClassement(editeur)
+    expect(editeur().etat).toEqual({ nom: 'CONNEXION' })
+
+    const seconde = monter()
+    await attendrePret(seconde.editeur)
+    act(() => seconde.editeur().onOuvrirChoix(EMPLACEMENT))
+    act(() => seconde.editeur().onSessionExpiree())
+    expect(seconde.editeur().etat).toEqual({ nom: 'CONNEXION' })
+  })
+
+  it('un quiz s\'insère toujours de la même façon (UC3 inchangée) : insererPageQuiz, pas insererPageClassement', async () => {
+    const { api, editeur } = monter()
+    await attendrePret(editeur)
+    await inserer(editeur, 40)
+    expect(api.insererPageQuiz).toHaveBeenCalledOnce()
+    expect(api.insererPageClassement).not.toHaveBeenCalled()
+  })
+})
+
+describe('retrait et déplacement d\'une page de classement (UC11, plan D10)', () => {
+  const PAGES_AVEC_CLASSEMENT = REPONSE_CLASSEMENT.pages
+  const apiAvecClassement = () => fausseApi({ lirePagesInserees: vi.fn<ApiEditeurCours['lirePagesInserees']>(async () => PAGES_AVEC_CLASSEMENT) })
+  const choisirClassement = (editeur: () => EditeurCoursConnecte) =>
+    act(() => editeur().onSelectionner({ genre: 'PAGE_INSEREE', idPage: 3, titreQuiz: null }))
+
+  it('retrait confirmé : DELETE /api/pages/{idPage} de la page de classement, pages relues', async () => {
+    const api = apiAvecClassement()
+    const { editeur } = monter(api)
+    await attendrePret(editeur)
+    choisirClassement(editeur)
+    act(() => editeur().onDemanderRetrait())
+    expect(donnees(editeur).insertion).toMatchObject({ nom: 'CONFIRMATION_RETRAIT', page: { idPage: 3, type: 'CLASSEMENT' } })
+    api.lirePagesInserees.mockResolvedValueOnce(PAGES.slice(0, 1))
+    act(() => editeur().onConfirmerRetrait())
+    await waitFor(() => expect(donnees(editeur).insertion.nom).toBe('AUCUNE'))
+    expect(api.retirerPage).toHaveBeenCalledWith(3, expect.any(AbortSignal))
+    expect(donnees(editeur).pages).toEqual(PAGES.slice(0, 1))
+  })
+
+  it('déplacement vers « après la page 6 » : PATCH (6, 0) de la page de classement', async () => {
+    const deplacees: PageInseree[] = [{ ...PAGES_AVEC_CLASSEMENT[1], numeroPage: 6, ordre: 0 }]
+    const api = fausseApi({
+      lirePagesInserees: vi.fn<ApiEditeurCours['lirePagesInserees']>(async () => PAGES_AVEC_CLASSEMENT),
+      deplacerPage: vi.fn<ApiEditeurCours['deplacerPage']>(async () => ({ resultat: 'REUSSIE', pages: deplacees })),
+    })
+    const { editeur } = monter(api)
+    await attendrePret(editeur)
+    choisirClassement(editeur)
+    act(() => editeur().onDemanderDeplacement())
+    act(() => editeur().onDeplacerVers({ numeroPage: 6, ordre: 0 }))
+    await waitFor(() => expect(donnees(editeur).insertion.nom).toBe('AUCUNE'))
+    expect(api.deplacerPage).toHaveBeenCalledWith(3, { numeroPage: 6, ordre: 0 }, expect.any(AbortSignal))
+    expect(donnees(editeur).pages).toEqual(deplacees)
   })
 })
 

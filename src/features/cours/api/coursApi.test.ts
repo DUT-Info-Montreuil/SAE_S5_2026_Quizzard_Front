@@ -4,6 +4,7 @@ import { ErreurHttp } from '../../../shared/http/ErreurHttp.ts'
 import { oublierJetonCsrf } from '../../../shared/http/csrf.ts'
 import {
   deplacerPage,
+  insererPageClassement,
   insererPageQuiz,
   lireCours,
   lireFichierPdf,
@@ -11,7 +12,7 @@ import {
   lireQuizDuCours,
   retirerPage,
 } from './coursApi.ts'
-import type { DemandeInsertion } from './coursApi.ts'
+import type { DemandeInsertion, DemandeInsertionClassement } from './coursApi.ts'
 
 const json = (corps: unknown, statut = 200) =>
   new Response(JSON.stringify(corps), { status: statut, headers: { 'Content-Type': 'application/json' } })
@@ -47,6 +48,19 @@ const REPONSE_201 = {
   numeroPage: 4,
   ordre: 1,
   pages: [...PAGES, { idPage: 9, numeroPage: 4, ordre: 1, type: 'QUIZ', titreQuiz: 'Quiz 1' }],
+}
+
+const PAGE_CLASSEMENT = {
+  idPage: 13, numeroPage: 6, ordre: 0, type: 'CLASSEMENT', idQuestion: null, idQuiz: null, titreQuiz: null,
+  idClassement: 2, nomClassement: 'Classement du semestre',
+}
+const REPONSE_CLASSEMENT_201 = {
+  idPage: 13,
+  idClassement: 2,
+  nomClassement: 'Classement du semestre',
+  numeroPage: 6,
+  ordre: 0,
+  pages: [{ idPage: 12, numeroPage: 4, ordre: 0, type: 'QUIZ', idQuestion: 40, idQuiz: 3, titreQuiz: 'Quiz 1', idClassement: null, nomClassement: null }, PAGE_CLASSEMENT],
 }
 
 beforeEach(() => oublierJetonCsrf())
@@ -231,5 +245,111 @@ describe('retirerPage, deplacerPage', () => {
     await expect(retirerPage(9)).resolves.toEqual({ resultat: 'ECHEC_RESEAU' })
     fauxFetch(() => json({ pages: 'non' }))
     await expect(deplacerPage(7, { numeroPage: 4, ordre: 1 })).resolves.toEqual({ resultat: 'ECHEC_RESEAU' })
+  })
+})
+
+// UC11 : docs/API.md du back, §3.2 « Insérer une page de classement » et « Pages d'une version ».
+describe('pages de classement lues (UC11)', () => {
+  it('idClassement et nomClassement lus pour un classement, absents (nuls) pour un quiz', async () => {
+    fauxFetch(() => json([REPONSE_CLASSEMENT_201.pages[0], PAGE_CLASSEMENT]))
+    const pages = await lirePagesInserees(1, 12)
+    expect(pages[1]).toEqual({
+      idPage: 13, numeroPage: 6, ordre: 0, type: 'CLASSEMENT', titreQuiz: null, idClassement: 2, nomClassement: 'Classement du semestre',
+    })
+    expect(pages[0]).toEqual({ idPage: 12, numeroPage: 4, ordre: 0, type: 'QUIZ', titreQuiz: 'Quiz 1', idQuiz: 3, idQuestion: 40 })
+    expect(Object.keys(pages[0])).not.toContain('idClassement')
+  })
+
+  it.each([
+    ['idClassement texte', { ...PAGE_CLASSEMENT, idClassement: 'deux' }],
+    ['nomClassement nombre', { ...PAGE_CLASSEMENT, nomClassement: 7 }],
+  ])('%s → Error (jamais une page à moitié lue)', async (_cas, page) => {
+    fauxFetch(() => json([page]))
+    await expect(lirePagesInserees(1, 12)).rejects.toThrow('Réponse mal formée')
+  })
+
+  it('les quiz du cours ignorent une page de classement', async () => {
+    fauxFetch(() => json([REPONSE_CLASSEMENT_201.pages[0], PAGE_CLASSEMENT]))
+    await expect(lireQuizDuCours(1, 12)).resolves.toEqual([{ idQuiz: 3, titre: 'Quiz 1' }])
+  })
+})
+
+describe('insererPageClassement : corps', () => {
+  const demande: DemandeInsertionClassement = {
+    idVersion: 12,
+    emplacement: { numeroPage: 6, ordre: 0 },
+    idClassement: 2,
+    repereTexte: 'fin du texte de la page 6',
+  }
+
+  it('route de la version ; idVersion dans le chemin, pas dans le corps ; jeton CSRF et cookies', async () => {
+    const faux = fauxFetch(() => json(REPONSE_CLASSEMENT_201, 201))
+    await insererPageClassement(1, demande)
+    expect(dernierAppel(faux)).toEqual({
+      chemin: '/api/cours/1/versions/12/pages',
+      methode: 'POST',
+      credentials: 'include',
+      corps: { numeroPage: 6, ordre: 0, idClassement: 2, repereTexte: 'fin du texte de la page 6' },
+    })
+    const entetes = new Headers(faux.mock.calls[faux.mock.calls.length - 1][1]?.headers)
+    expect(entetes.get('X-XSRF-TOKEN')).toBe('jeton')
+  })
+
+  it.each([undefined, ''])('repère %j : clé repereTexte absente', async (repereTexte) => {
+    const faux = fauxFetch(() => json(REPONSE_CLASSEMENT_201, 201))
+    await insererPageClassement(1, { ...demande, repereTexte })
+    expect(dernierAppel(faux).corps).toEqual({ numeroPage: 6, ordre: 0, idClassement: 2 })
+  })
+
+  it('aucun idEnseignant : lu dans la session par le back, jamais dans la requête', async () => {
+    const faux = fauxFetch(() => json(REPONSE_CLASSEMENT_201, 201))
+    await insererPageClassement(1, demande)
+    const cles = Object.keys(dernierAppel(faux).corps)
+    expect(cles.every((cle) => ['numeroPage', 'ordre', 'idClassement', 'repereTexte'].includes(cle))).toBe(true)
+  })
+})
+
+describe('insererPageClassement : résultat', () => {
+  const demande: DemandeInsertionClassement = { idVersion: 12, emplacement: { numeroPage: 6, ordre: 0 }, idClassement: 2, repereTexte: undefined }
+
+  it('201 → REUSSIE : réponse convertie, avec la liste à jour des pages', async () => {
+    fauxFetch(() => json(REPONSE_CLASSEMENT_201, 201))
+    const resultat = await insererPageClassement(1, demande)
+    expect(resultat).toMatchObject({
+      resultat: 'REUSSIE',
+      reponse: { idPage: 13, idClassement: 2, nomClassement: 'Classement du semestre', numeroPage: 6, ordre: 0 },
+    })
+    if (resultat.resultat === 'REUSSIE') expect(resultat.reponse.pages).toHaveLength(2)
+  })
+
+  it('404 CLASSEMENT_INTROUVABLE → REFUSEE avec l\'ErreurHttp', async () => {
+    fauxFetch(() => json({ error: 'Classement introuvable.', request_id: 'r', code: 'CLASSEMENT_INTROUVABLE' }, 404))
+    const resultat = await insererPageClassement(1, demande)
+    expect(resultat).toMatchObject({ resultat: 'REFUSEE', erreur: { statut: 404, code: 'CLASSEMENT_INTROUVABLE' } })
+    if (resultat.resultat === 'REFUSEE') expect(resultat.erreur).toBeInstanceOf(ErreurHttp)
+  })
+
+  it('pas de réponse du serveur → ECHEC_RESEAU, une seule requête, jamais de renvoi', async () => {
+    const faux = fauxFetch(() => Promise.reject(new TypeError('Failed to fetch')))
+    await expect(insererPageClassement(1, demande)).resolves.toEqual({ resultat: 'ECHEC_RESEAU' })
+    expect(faux.mock.calls.filter(([url]) => String(url).endsWith('/pages'))).toHaveLength(1)
+  })
+
+  it.each([
+    ['pages absentes', { ...REPONSE_CLASSEMENT_201, pages: undefined }],
+    ['nomClassement absent', { ...REPONSE_CLASSEMENT_201, nomClassement: undefined }],
+    ['idClassement absent', { ...REPONSE_CLASSEMENT_201, idClassement: undefined }],
+  ])('201 mal formé (%s) → ECHEC_RESEAU (relire avant de réessayer)', async (_cas, corps) => {
+    fauxFetch(() => json(corps, 201))
+    await expect(insererPageClassement(1, demande)).resolves.toEqual({ resultat: 'ECHEC_RESEAU' })
+  })
+
+  it('annulation : relancée telle quelle', async () => {
+    const controleur = new AbortController()
+    fauxFetch(() => {
+      controleur.abort()
+      return Promise.reject(new DOMException('Annulé', 'AbortError'))
+    })
+    await expect(insererPageClassement(1, demande, controleur.signal)).rejects.toThrow('Annulé')
   })
 })

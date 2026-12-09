@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import type { ChargeurClassements } from '../application/useListeClassements.ts'
 import type { Emplacement } from '../domain/cours.ts'
 import type { ErreurEditeur } from '../domain/erreursEditeur.ts'
 import { ERREURS_INSERTION } from '../domain/erreursEditeur.ts'
@@ -8,7 +9,7 @@ import type { EtatEditeur, Selection } from '../domain/machineEditeur.ts'
 import { DUREE_POP_IN_MS, PopIn, ZonePopIns } from '../../../shared/ui/PopIn.tsx'
 import { ApercuPage } from './ApercuPage.tsx'
 import { BandeauErreur } from './BandeauErreur.tsx'
-import { DialogueChoixQuiz } from './DialogueChoixQuiz.tsx'
+import { DialogueChoixContenu } from './DialogueChoixContenu.tsx'
 import { DialogueConfirmationRetrait } from './DialogueConfirmationRetrait.tsx'
 import { DialogueSuppressionQuestion } from './DialogueSuppressionQuestion.tsx'
 import './EditeurCours.css'
@@ -25,6 +26,10 @@ interface Props {
   onAnnulerChoix(): void
   /** `idQuiz` null : « Nouveau quiz ». */
   onConfirmer(idQuiz: number | null): void
+  /** UC11 : insérer le classement choisi dans le dialogue. Inutile sans `chargerClassements`. */
+  onConfirmerClassement?(idClassement: number): void
+  /** 401 sur la liste des classements du dialogue : retour à l'écran de connexion. */
+  onSessionExpiree?(): void
   onRecharger(): void
   onDemanderRetrait(): void
   onConfirmerRetrait(): void
@@ -51,6 +56,11 @@ interface Props {
    */
   retour?: ReactNode
   actionsEntete?: ReactNode
+  /**
+   * Lecture des classements de l'enseignant (UC11) : le dialogue propose alors aussi une page de classement. Fournie par
+   * l'assemblage (`app`), `cours` ne connaît pas `classement` (CLAUDE.md, règle 1). Absente : quiz seulement (UC3).
+   */
+  chargerClassements?: ChargeurClassements
   barreQuiz?: ReactNode
   apercuQuiz?: ReactNode
   panneau?: ReactNode
@@ -58,9 +68,12 @@ interface Props {
   detailsPages?: ReadonlyMap<number, string>
 }
 
+const aucuneAction = () => undefined
+
 /**
- * Écran E3 « Éditeur cours + quiz », périmètre UC3 (éléments 1 à 4) : composant de présentation, l'état vient du
- * reducer du domaine (`reduireEditeur`) et chaque action remonte par une prop. Éléments 5 à 18 : emplacement vide.
+ * Écran E3 « Éditeur cours + quiz », périmètre UC3 (éléments 1 à 4) et UC11 (pages de classement) : composant de
+ * présentation, l'état vient du reducer du domaine (`reduireEditeur`) et chaque action remonte par une prop. Éléments 5
+ * à 18 : emplacement vide.
  */
 export function EditeurCours(props: Props) {
   const { etat, rendrePage } = props
@@ -169,11 +182,15 @@ export function EditeurCours(props: Props) {
           props.onOuvrirChoix(emplacement)
         }}
       />
-      {pret?.insertion.nom === 'CHOIX_QUIZ' && (
-        <DialogueChoixQuiz
+      {pret?.insertion.nom === 'CHOIX_CONTENU' && (
+        <DialogueChoixContenu
           quiz={pret.quiz}
           idQuizPropose={pret.insertion.idQuizPropose}
+          idClassementPropose={pret.insertion.idClassementPropose}
+          chargerClassements={props.onConfirmerClassement === undefined ? undefined : props.chargerClassements}
+          onSessionExpiree={props.onSessionExpiree ?? aucuneAction}
           onConfirmer={props.onConfirmer}
+          onConfirmerClassement={props.onConfirmerClassement ?? aucuneAction}
           onAnnuler={props.onAnnulerChoix}
         />
       )}
@@ -186,7 +203,7 @@ export function EditeurCours(props: Props) {
       )}
       {pret?.insertion.nom === 'CONFIRMATION_RETRAIT' && (
         <DialogueConfirmationRetrait
-          titreQuiz={pret.insertion.page.titreQuiz ?? ''}
+          page={pret.insertion.page}
           onConfirmer={props.onConfirmerRetrait}
           onAnnuler={props.onAnnulerChoix}
         />
