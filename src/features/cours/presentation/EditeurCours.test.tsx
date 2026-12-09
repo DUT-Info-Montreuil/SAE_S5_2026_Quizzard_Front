@@ -413,6 +413,19 @@ describe('« Supprimer la question » (QUIZZARD-143)', () => {
     expect(screen.getByRole('button', { name: 'Retirer' })).toBeDisabled()
   })
 
+  it('page de classement (UC11) : « Déplacer » et « Retirer », jamais « Supprimer la question »', () => {
+    const PAGE_CLASSEMENT = { idPage: 2, numeroPage: 3, ordre: 0, type: 'CLASSEMENT', titreQuiz: null, idClassement: 5, nomClassement: 'Cumul' } as const
+    const etat = suite(
+      { ...CHARGE, pages: [PAGE_QUESTION, PAGE_CLASSEMENT] } as ActionEditeur,
+      { type: 'SELECTIONNER', selection: { genre: 'PAGE_INSEREE', idPage: 2, titreQuiz: null } },
+    )
+    afficher(etat, undefined, gestionnaires())
+    const actions = screen.getByRole('group', { name: 'Actions sur la page de classement' })
+    expect(within(actions).getByRole('button', { name: 'Déplacer' })).toBeEnabled()
+    expect(within(actions).getByRole('button', { name: 'Retirer' })).toBeEnabled()
+    expect(bouton()).toBeNull()
+  })
+
   it('boutons de la page toujours affichés sous l\'aperçu de la question fourni par l\'assemblage (UC4)', () => {
     afficher(avecQuestion(), undefined, { ...gestionnaires(), apercuQuiz: <p>Aperçu de la question</p> })
     expect(screen.getByText('Aperçu de la question')).toBeInTheDocument()
