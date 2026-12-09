@@ -19,16 +19,25 @@ En place (plan [docs/plans/UC7-lancer-quiz-seance.md](docs/plans/UC7-lancer-quiz
 
 - Désactiver « Lancer la présentation » quand une question est incomplète, une fois les questions connues (UC4, Q2).
 - Faire valider les libellés provisoires de E5 et du lancement (U1, U2) et la mise en page de E5 (aucune maquette).
-- Écrans intermédiaires (UC14, `…/ecran`), classement projeté E6 (UC11), image de la question (UC4), autorisation
-  « identité non vérifiée » après coup (UC15).
+- Classement projeté E6 (UC11), image de la question (UC4), autorisation « identité non vérifiée » après coup (UC15).
+
+## UC14 « Paramétrer le déroulé d'un quiz » (E3 éléments 14 à 17, E5)
+
+En place côté front, d'après le contrat du dossier UC14 (route `/api/quiz/{idQuiz}/deroule` pas encore livrée par le
+back). Reste :
+
+- Vérifier le front contre le back une fois la route livrée (forme de `champs` des 422, texte de `DEROULE_INCOHERENT`).
+- Régler `nbLignes` du classement et `afficherPourcentages` de la répartition (envoyés avec leurs défauts : 5, vrai).
+- Délai proposé au passage en automatique (10 s) et libellés « provisoire » à valider.
+- `modeModifie` (mode noté changé) : lu mais non affiché.
 
 ## E3 « Éditeur cours + quiz » : éléments 5 à 18 (maquette)
 
 Interface en place dans la démo `/demo/editeur` (état local). Reste :
 
 - Brancher sur le back : questions (UC4 : `POST /api/quiz/{idQuiz}/questions`, `PUT` / `DELETE /api/questions/{idQuestion}`,
-  image `PUT` / `DELETE .../image`), barème et durée (UC5), réappliquer les quiz (UC6), déroulé et écrans
-  intermédiaires (UC13, UC14), puis les afficher sur la route réelle `/cours/:idCours/editeur`.
-- Réordonner les écrans intermédiaires (poignée de la maquette) ; ordre fixe pour l'instant.
+  image `PUT` / `DELETE .../image`), barème et durée (UC5), réappliquer les quiz (UC6), UC13, puis les afficher sur
+  la route réelle `/cours/:idCours/editeur` (le déroulé UC14 y est déjà).
+- Réordonner les écrans intermédiaires (poignée de la maquette) ; l'ordre suit l'activation pour l'instant.
 - Numérotation de la bande des pages : position dans le cours (UC3) ou numéro de page du PDF (maquette) ?
 - Faire valider les libellés « provisoire » de `quiz/presentation/libellesQuiz.ts`.

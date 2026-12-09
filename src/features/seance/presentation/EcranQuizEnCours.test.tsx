@@ -62,7 +62,7 @@ describe('E5 « Quiz en cours »', () => {
     expect(screen.getByRole('button', { name: 'Démarrer' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Clore' })).toBeDisabled()
     expect(stomp.destinations()).toEqual(
-      ['etat', 'question', 'correction', 'repartition', 'connectes'].map((c) => `/topic/sessions/code-acces/${c}`))
+      ['etat', 'question', 'correction', 'repartition', 'connectes', 'ecran'].map((c) => `/topic/sessions/code-acces/${c}`))
     await stomp.recevoir('connectes', { nombre: 12 })
     expect(screen.getByText('12')).toBeVisible()
   })
@@ -108,6 +108,31 @@ describe('E5 « Quiz en cours »', () => {
     const { stomp } = await afficher(() => reponseJson(etatQuestionOuverteJson()))
     await stomp.recevoir('question', questionJson({ idQuestion: 13, position: 2, type: 'REPONSE_LIBRE', enonce: 'Libre ?' }))
     expect(screen.getByRole('heading', { name: 'Libre ?' })).toBeVisible()
+  })
+
+  it('écrans intermédiaires (UC14) : classement après la clôture, décompte du passage automatique', async () => {
+    const { stomp } = await afficher(() => reponseJson(etatQuestionOuverteJson()))
+    const classement = {
+      idQuestion: 12, typeEcran: 'CLASSEMENT', rang: 2,
+      contenu: { lignes: [{ rang: 1, pseudonyme: 'Renard', scoreTotal: 1800, evolution: 1 }], nombreParticipants: 9 },
+    }
+    // Question encore ouverte : rien n'est affiché.
+    await stomp.recevoir('ecran', classement)
+    expect(screen.queryByRole('heading', { name: 'Classement' })).toBeNull()
+
+    await stomp.recevoir('correction', correctionJson())
+    await stomp.recevoir('etat', { etat: 'EN_COURS', position: 1, idQuestion: 12, echeance: null, prochainPassage: new Date(Date.now() + 9_500).toISOString() })
+    expect(screen.getByRole('heading', { name: 'Classement' })).toBeVisible()
+    expect(screen.getByText('Renard')).toBeVisible()
+    expect(screen.getByText('9 participants')).toBeVisible()
+    expect(screen.getByRole('timer')).toHaveTextContent(/Question suivante dans (9|10) s/)
+
+    // Écran de rang inférieur arrivé en retard : ignoré ; question suivante : écrans et décompte effacés.
+    await stomp.recevoir('ecran', { idQuestion: 12, typeEcran: 'BONNE_REPONSE', rang: 1, contenu: {} })
+    expect(screen.getByRole('heading', { name: 'Classement' })).toBeVisible()
+    await stomp.recevoir('question', questionJson({ idQuestion: 13, position: 2 }))
+    expect(screen.queryByRole('heading', { name: 'Classement' })).toBeNull()
+    expect(screen.queryByText(/Question suivante dans/)).toBeNull()
   })
 
   it('clore la question affiche la correction renvoyée', async () => {

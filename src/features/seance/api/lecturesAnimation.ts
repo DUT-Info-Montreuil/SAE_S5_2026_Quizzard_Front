@@ -2,7 +2,8 @@
 // Chaque donnée est vérifiée champ par champ ; mal formée, elle est refusée (`null`).
 
 import type {
-  ActionSeance, Correction, EtatSeance, NombreParProposition, QuestionProjetee, Repartition, SeanceLancee,
+  ActionSeance, Correction, EcranProjete, EtatSeance, LigneClassementProjete, NombreParProposition, QuestionProjetee,
+  Repartition, SeanceLancee, TypeEcranProjete,
 } from '../domain/seanceAnimee.ts'
 import type { ElementARelier, Proposition } from '../domain/question.ts'
 import type { CanalAnimation } from './destinationsAnimation.ts'
@@ -138,6 +139,30 @@ export function lireEtatSeance(v: unknown): EtatSeance | null {
   }
 }
 
+const TYPES_ECRAN: readonly TypeEcranProjete[] = ['BONNE_REPONSE', 'REPARTITION', 'CLASSEMENT']
+
+function lireLigneClassement(v: unknown): LigneClassementProjete | null {
+  if (!estObjet(v)) return null
+  const { rang, pseudonyme, scoreTotal, evolution } = v
+  if (!estNombre(rang) || !estTexte(pseudonyme) || !estNombre(scoreTotal)) return null
+  return { rang, pseudonyme, scoreTotal, evolution: estNombre(evolution) ? evolution : 0 }
+}
+
+/**
+ * EcranMessage (UC14) : `{idQuestion, typeEcran, rang, contenu}`. Seul le contenu du classement est lu : la bonne
+ * réponse et la répartition sont déjà connues par `…/correction`.
+ */
+export function lireEcran(v: unknown): EcranProjete | null {
+  if (!estObjet(v)) return null
+  const { idQuestion, typeEcran, rang, contenu } = v
+  if (!estNombre(idQuestion) || !estNombre(rang) || !TYPES_ECRAN.includes(typeEcran as TypeEcranProjete)) return null
+  if (typeEcran !== 'CLASSEMENT') return { idQuestion, typeEcran: typeEcran as TypeEcranProjete, rang, classement: null }
+  if (!estObjet(contenu) || !estNombre(contenu.nombreParticipants)) return null
+  const lignes = lireListe(contenu.lignes, lireLigneClassement)
+  if (lignes === null) return null
+  return { idQuestion, typeEcran: 'CLASSEMENT', rang, classement: { lignes, nombreParticipants: contenu.nombreParticipants } }
+}
+
 /** Convertit un message STOMP en action du réducteur ; `null` s'il est sans effet ou mal formé. */
 export function convertirMessageAnimation(canal: CanalAnimation, corps: string, recuA: number): ActionSeance | null {
   let v: unknown
@@ -149,8 +174,13 @@ export function convertirMessageAnimation(canal: CanalAnimation, corps: string, 
   if (!estObjet(v)) return null
   switch (canal) {
     case 'etat':
-      // Les autres changements d'état arrivent, complets, par `question` et `correction`.
-      return v.etat === 'CLOTUREE' ? { type: 'SEANCE_TERMINEE' } : null
+      // Les autres changements d'état arrivent, complets, par `question` et `correction`. `prochainPassage` (UC14) :
+      // échéance du passage automatique, ou `null` ; absent des messages d'un back sans UC14 (sans effet).
+      if (v.etat === 'CLOTUREE') return { type: 'SEANCE_TERMINEE' }
+      if (v.prochainPassage === null || estTexte(v.prochainPassage)) {
+        return { type: 'PASSAGE_PREVU', prochainPassage: v.prochainPassage }
+      }
+      return null
     case 'question': {
       const question = lireQuestion(v)
       return question && { type: 'QUESTION_DEMARREE', question, recuA }
@@ -165,5 +195,9 @@ export function convertirMessageAnimation(canal: CanalAnimation, corps: string, 
     }
     case 'connectes':
       return estNombre(v.nombre) ? { type: 'CONNECTES_RECUS', nombre: v.nombre } : null
+    case 'ecran': {
+      const ecran = lireEcran(v)
+      return ecran && { type: 'ECRAN_RECU', ecran }
+    }
   }
 }

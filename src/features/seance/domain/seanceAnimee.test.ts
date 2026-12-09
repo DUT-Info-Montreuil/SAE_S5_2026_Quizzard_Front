@@ -99,3 +99,30 @@ describe('règles d\'affichage', () => {
     expect(b.map((x) => [x.lettre, x.nombre, x.part, x.bonne])).toEqual([['A', 4, 1, false], ['B', 0, 0, false]])
   })
 })
+
+describe('écrans intermédiaires et passage automatique (UC14)', () => {
+  const close = () => message(relu(null, etatQuestionOuverteJson()), 'correction', correctionJson())
+
+  it('écran d\'une autre question ou mal formé : ignoré', () => {
+    const s = close()
+    expect(message(s, 'ecran', { idQuestion: 99, typeEcran: 'REPARTITION', rang: 1, contenu: {} })).toBe(s)
+    expect(message(s, 'ecran', { idQuestion: 12, typeEcran: 'PODIUM', rang: 1, contenu: {} })).toBe(s)
+    expect(message(s, 'ecran', { idQuestion: 12, typeEcran: 'CLASSEMENT', rang: 1, contenu: { lignes: 'x' } })).toBe(s)
+  })
+
+  it('écran reçu gardé ; une relecture REST de la même étape le conserve', () => {
+    const s = message(close(), 'ecran', { idQuestion: 12, typeEcran: 'REPARTITION', rang: 2, contenu: {} })
+    expect(s?.ecran).toEqual({ idQuestion: 12, typeEcran: 'REPARTITION', rang: 2, classement: null })
+    const relue = relu(s, etatJson({ statut: 'EN_COURS', position: 1, questionOuverte: false, question: questionJson(), correction: correctionJson() }))
+    expect(relue?.ecran).toEqual(s?.ecran)
+  })
+
+  it('prochainPassage : échéance sur l\'heure du serveur ; null ou illisible : plus de passage prévu', () => {
+    const s = message(close(), 'etat', { etat: 'EN_COURS', prochainPassage: '2026-12-08T10:00:00Z' })
+    expect(s?.prochainPassage).toEqual({ echeanceMs: Date.UTC(2026, 11, 8, 10), ecartMs: 0 })
+    expect(message(s, 'etat', { etat: 'EN_COURS', prochainPassage: null })?.prochainPassage).toBeNull()
+    expect(message(s, 'etat', { etat: 'EN_COURS', prochainPassage: 'bientôt' })?.prochainPassage).toBeNull()
+    // Message sans le champ (back sans UC14) : sans effet.
+    expect(message(s, 'etat', { etat: 'EN_COURS' })).toBe(s)
+  })
+})
