@@ -13,6 +13,10 @@ En place (plan [`docs/plans/UC8-rejoindre-quiz.md`](docs/plans/UC8-rejoindre-qui
 - Questions à l'équipe et à l'enseignant : messages de panne réseau et de stockage indisponible (U1, U2, U5), texte
   de la mention E7-5 (U3), titre « Choisis ton pseudo pour rejoindre » (U4).
 - E7-4, connexion avec le compte IUT pour un quiz noté (UC15).
+- Page « Mention d'information » (`/mention-information`, QUIZZARD-79), liée depuis E7-5 : texte provisoire tiré du
+  cahier §4.4, à faire valider par le délégué à la protection des données (base légale et durées « proposées »,
+  adresse de contact absente ; quiz noté gardé 24 mois d'après le cahier, 12 mois d'après `docs/DATABASE.md` du back).
+  À lier aussi depuis E1 et la connexion LDAP d'un étudiant (UC1, UC15) ; la page tutoie, comme les écrans étudiant.
 ## UC7 « Lancer un quiz en séance » (E3 élément 11, E5)
 
 En place (plan [docs/plans/UC7-lancer-quiz-seance.md](docs/plans/UC7-lancer-quiz-seance.md)). Reste :
