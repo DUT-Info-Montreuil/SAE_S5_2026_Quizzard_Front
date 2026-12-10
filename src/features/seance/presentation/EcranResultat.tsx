@@ -47,7 +47,7 @@ export function EcranResultat({ ecran, rang = null, onRejoindre, onRecharger }: 
 
   return (
     <main className="ecran-etudiant ecran-resultat">
-      <header>
+      <header className="ecran-etudiant-entete">
         <LogoIut />
       </header>
 
@@ -65,10 +65,10 @@ export function EcranResultat({ ecran, rang = null, onRejoindre, onRecharger }: 
       {erreur && <p className="message-erreur" role="alert">{erreur.message ?? LIBELLES_E9.erreurInconnue}</p>}
 
       {ecran.nom === 'RESULTAT' && (
-        <>
+        <div className="ecran-resultat-cartes">
           <CarteScore resultat={ecran.resultat} />
           <CarteRang resultat={ecran.resultat} />
-        </>
+        </div>
       )}
 
       {/* E9-2 et E9-3 en dehors du résultat d'une question : score total et rang à la dernière question close, dès la
@@ -76,10 +76,10 @@ export function EcranResultat({ ecran, rang = null, onRejoindre, onRecharger }: 
       {ecran.nom !== 'RESULTAT' && ecran.nom !== 'SESSION_EXPIREE' && (
         rang?.rang != null
           ? (
-            <>
+            <div className="ecran-resultat-cartes">
               <CarteScoreTotal scoreTotal={rang.scoreTotal} />
               <CarteRang resultat={{ ...rang, rang: rang.rang }} />
-            </>
+            </div>
           )
           : attendQuestion && <p className="ecran-resultat-rang-a-venir">{LIBELLES_E9.rangAVenir}</p>
       )}

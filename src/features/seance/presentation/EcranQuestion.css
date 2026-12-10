@@ -226,7 +226,15 @@
 /* Responsive (QUIZZARD-144) : sur tablette et ordinateur, les propositions du QCM en grille de deux colonnes (comme
    les quatre couleurs de l'écran projeté), image et vignettes plus grandes. */
 @media (min-width: 768px) {
-  /* Énoncé de longueur de ligne limitée : la colonne est fluide (QUIZZARD-163). */
+  /* Plein écran (QUIZZARD-166) : énoncé de longueur de ligne limitée, propositions sur toute la largeur. */
+  .ecran-question-corps,
+  .ecran-question-sujet,
+  .ecran-question-reponses {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espace);
+  }
+
   .ecran-question-enonce {
     max-width: var(--longueur-ligne-max);
   }
@@ -247,5 +255,24 @@
 
   .zone-relier-colonnes {
     gap: var(--espace);
+  }
+}
+
+/* Ordinateur (QUIZZARD-166) : avec une image, énoncé et image à gauche, réponses à droite ; sans image, propositions
+   en grille sur toute la largeur (comme l'écran projeté E5). */
+@media (min-width: 1024px) {
+  .ecran-question-corps-image {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: calc(var(--espace) * 2);
+  }
+
+  .ecran-question-corps-image .zone-qcm {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ecran-question-corps-image .ecran-question-image .image-seance {
+    max-height: 60dvh;
   }
 }

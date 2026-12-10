@@ -102,12 +102,38 @@
   text-align: center;
 }
 
-/* Responsive (QUIZZARD-144, QUIZZARD-163) : dès 768 px, la colonne suit la largeur de l'écran (une part, avec un
-   plafond) au lieu de rester à la largeur d'un téléphone. Le bouton principal garde une largeur de pouce, centré. */
+/* Conteneurs de mise en page (QUIZZARD-166) : neutres sur téléphone, la colonne reste celle de la maquette. */
+.ecran-question-corps,
+.ecran-question-sujet,
+.ecran-question-reponses,
+.ecran-rejoindre-corps,
+.ecran-rejoindre-infos,
+.ecran-resultat-cartes {
+  display: contents;
+}
+
+/* Responsive (QUIZZARD-166) : dès 768 px, plein écran comme les écrans enseignant (E2, E3, E10) : pas de largeur
+   maximale sur la page, en-tête blanc sur toute la largeur, mêmes marges. Seuls les textes longs sont limités
+   (--longueur-ligne-max). « Valider » garde une largeur de pouce, centré. */
 @media (min-width: 768px) {
+  body:has(.ecran-etudiant) {
+    margin: 0;
+    background: var(--couleur-fond);
+  }
+
   .ecran-etudiant {
-    max-width: min(var(--largeur-ecran-plafond), var(--part-ecran-etudiant));
-    padding: calc(var(--espace) * 1.5) calc(var(--espace) * 2);
+    max-width: none;
+    padding: 0 var(--espace) var(--espace);
+    gap: calc(var(--espace) * 1.5);
+  }
+
+  .ecran-etudiant-entete {
+    display: flex;
+    align-items: center;
+    margin: 0 calc(-1 * var(--espace));
+    padding: 10px var(--espace);
+    border-bottom: var(--bordure);
+    background: var(--couleur-carte);
   }
 
   .ecran-etudiant-pied {

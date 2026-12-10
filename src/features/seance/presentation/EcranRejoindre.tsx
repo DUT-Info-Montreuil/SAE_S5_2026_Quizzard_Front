@@ -43,7 +43,7 @@ function TitresQuiz({ session }: { session: SessionPublique }) {
 export function EcranRejoindre({ ecran, peutEntrer, onSaisie, onEntrer, onSuggestion, onRecharger }: EcranRejoindreProps) {
   return (
     <main className="ecran-etudiant ecran-rejoindre">
-      <header>
+      <header className="ecran-etudiant-entete">
         <LogoIut />
       </header>
 
@@ -102,51 +102,57 @@ function Formulaire({ ecran, peutEntrer, onSaisie, onEntrer, onSuggestion }: Pro
 
   return (
     <>
-      <TitresQuiz session={session} />
-      <h1 className="ecran-rejoindre-titre">{LIBELLES_E7.titre}</h1>
+      {/* Informations du quiz et formulaire : côte à côte sur ordinateur (QUIZZARD-166) ; conteneurs neutres sur
+          téléphone (display: contents). */}
+      <div className="ecran-rejoindre-corps">
+        <div className="ecran-rejoindre-infos">
+          <TitresQuiz session={session} />
+          <h1 className="ecran-rejoindre-titre">{LIBELLES_E7.titre}</h1>
+        </div>
 
-      <form
-        className="ecran-rejoindre-formulaire"
-        noValidate
-        onSubmit={(evenement) => {
-          evenement.preventDefault()
-          onEntrer()
-        }}
-      >
-        {/* E7-2 : libellé lu par les lecteurs d'écran, caché à l'écran comme sur la maquette (D4). */}
-        <label htmlFor={ID_CHAMP} className="visuellement-cache">{LIBELLES_E7.pseudonyme}</label>
-        <input
-          id={ID_CHAMP}
-          name="pseudonyme"
-          className="ecran-rejoindre-champ"
-          type="text"
-          value={saisie}
-          onChange={(evenement) => onSaisie(evenement.target.value)}
-          onKeyDown={surTouche}
-          readOnly={envoi}
-          autoComplete="nickname"
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck={false}
-          enterKeyHint="go"
-          aria-invalid={erreur !== null}
-          aria-describedby={erreur === null ? ID_COMPTEUR : `${ID_ERREUR} ${ID_COMPTEUR}`}
-        />
-        <p id={ID_COMPTEUR} className="ecran-rejoindre-compteur">
-          {longueur}/{LONGUEUR_MAX_PSEUDONYME}
-        </p>
-        {erreur !== null && <p id={ID_ERREUR} className="message-erreur" role="alert">{erreur}</p>}
+        <form
+          className="ecran-rejoindre-formulaire"
+          noValidate
+          onSubmit={(evenement) => {
+            evenement.preventDefault()
+            onEntrer()
+          }}
+        >
+          {/* E7-2 : libellé lu par les lecteurs d'écran, caché à l'écran comme sur la maquette (D4). */}
+          <label htmlFor={ID_CHAMP} className="visuellement-cache">{LIBELLES_E7.pseudonyme}</label>
+          <input
+            id={ID_CHAMP}
+            name="pseudonyme"
+            className="ecran-rejoindre-champ"
+            type="text"
+            value={saisie}
+            onChange={(evenement) => onSaisie(evenement.target.value)}
+            onKeyDown={surTouche}
+            readOnly={envoi}
+            autoComplete="nickname"
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="go"
+            aria-invalid={erreur !== null}
+            aria-describedby={erreur === null ? ID_COMPTEUR : `${ID_ERREUR} ${ID_COMPTEUR}`}
+          />
+          <p id={ID_COMPTEUR} className="ecran-rejoindre-compteur">
+            {longueur}/{LONGUEUR_MAX_PSEUDONYME}
+          </p>
+          {erreur !== null && <p id={ID_ERREUR} className="message-erreur" role="alert">{erreur}</p>}
 
-        {/* Pseudonyme proposé (409, D5) : rendu comme texte ; un clic remplit le champ. */}
-        {suggestion !== null && (
-          <button type="button" className="ecran-rejoindre-suggestion" onClick={onSuggestion}>{suggestion}</button>
-        )}
+          {/* Pseudonyme proposé (409, D5) : rendu comme texte ; un clic remplit le champ. */}
+          {suggestion !== null && (
+            <button type="button" className="ecran-rejoindre-suggestion" onClick={onSuggestion}>{suggestion}</button>
+          )}
 
-        {/* E7-3 : seule action principale de l'écran. */}
-        <button type="submit" className="bouton-principal bouton-principal-action" disabled={!peutEntrer}>
-          {LIBELLES_E7.entrer}
-        </button>
-      </form>
+          {/* E7-3 : seule action principale de l'écran. */}
+          <button type="submit" className="bouton-principal bouton-principal-action" disabled={!peutEntrer}>
+            {LIBELLES_E7.entrer}
+          </button>
+        </form>
+      </div>
 
       {/* E7-5 : la mention complète s'ouvre dans un nouvel onglet, pour garder le pseudonyme saisi (QUIZZARD-79). */}
       <p className="ecran-rejoindre-mention">

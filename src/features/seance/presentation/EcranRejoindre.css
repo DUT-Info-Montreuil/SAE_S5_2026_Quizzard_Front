@@ -94,15 +94,37 @@
   text-decoration: underline;
 }
 
-/* Responsive (QUIZZARD-163) : même largeur fluide que E8 et E9 ; titre, formulaire et mention gardent une longueur de
-   ligne lisible, en un bloc centré dans la colonne. */
+/* Responsive (QUIZZARD-166) : plein écran ; sur ordinateur, informations du quiz à gauche et formulaire à droite.
+   Le formulaire et la mention gardent une longueur de ligne lisible. */
 @media (min-width: 768px) {
-  .ecran-rejoindre-quiz,
-  .ecran-rejoindre-titre,
+  .ecran-rejoindre-corps {
+    display: grid;
+    gap: calc(var(--espace) * 1.5);
+    padding-top: var(--espace);
+  }
+
+  .ecran-rejoindre-infos {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espace-petit);
+  }
+
   .ecran-rejoindre-formulaire,
   .ecran-rejoindre-mention {
     width: 100%;
     max-width: var(--longueur-ligne-max);
-    margin-inline: auto;
+  }
+}
+
+@media (min-width: 1024px) {
+  .ecran-rejoindre-corps {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    flex: 1;
+    gap: calc(var(--espace) * 3);
+  }
+
+  .ecran-rejoindre-titre {
+    font-size: calc(var(--taille-enonce) * 1.5);
   }
 }
