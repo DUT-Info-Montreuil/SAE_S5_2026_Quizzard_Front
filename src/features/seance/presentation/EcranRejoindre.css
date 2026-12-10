@@ -93,3 +93,11 @@
   color: inherit;
   text-decoration: underline;
 }
+
+/* Responsive (QUIZZARD-144) : un seul champ, une ligne de texte trop longue se lit mal ; l'écran Rejoindre reste à
+   la largeur tablette sur ordinateur. */
+@media (min-width: 1024px) {
+  .ecran-rejoindre {
+    max-width: var(--largeur-ecran-tablette);
+  }
+}

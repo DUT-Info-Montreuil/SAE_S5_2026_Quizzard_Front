@@ -101,3 +101,26 @@
   font-weight: 600;
   text-align: center;
 }
+
+/* Responsive (QUIZZARD-144) : la colonne s'élargit sur tablette et ordinateur au lieu de rester à la largeur d'un
+   téléphone. Le bouton principal garde une largeur de pouce, centré. */
+@media (min-width: 768px) {
+  .ecran-etudiant {
+    max-width: var(--largeur-ecran-tablette);
+    padding: calc(var(--espace) * 1.5) calc(var(--espace) * 2);
+  }
+}
+
+@media (min-width: 1024px) {
+  .ecran-etudiant {
+    max-width: var(--largeur-ecran-ordinateur);
+  }
+
+  .ecran-etudiant-pied {
+    align-items: center;
+  }
+
+  .ecran-etudiant-pied .bouton-principal {
+    max-width: var(--largeur-ecran-max);
+  }
+}
