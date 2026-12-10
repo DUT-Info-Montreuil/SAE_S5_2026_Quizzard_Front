@@ -116,6 +116,25 @@ export function basculerEcran(deroule: DerouleQuiz, type: TypeEcranIntermediaire
   return { ...deroule, ecrans: [...actifs, { ...ecran, actif: true, delaiSec }, ...inactifs] }
 }
 
+/**
+ * Déplace un écran actif à la position `index` parmi les écrans actifs (poignée de l'élément 16, QUIZZARD-160).
+ * Les délais restent attachés aux positions (rang 1, 2, 3) : ils sont redistribués dans l'ordre croissant, ce qui garde
+ * la règle du back (délai croissant avec le rang). Un écran inactif ne se déplace pas ; l'index est borné.
+ */
+export function deplacerEcran(deroule: DerouleQuiz, type: TypeEcranIntermediaire, index: number): DerouleQuiz {
+  const actifs = deroule.ecrans.filter((e) => e.actif)
+  const depart = actifs.findIndex((e) => e.type === type)
+  if (depart === -1) return deroule
+  const arrivee = Math.max(0, Math.min(index, actifs.length - 1))
+  if (arrivee === depart) return deroule
+  const delais = actifs.map((e) => e.delaiSec).sort((a, b) => a - b)
+  const ordre = [...actifs]
+  const [deplace] = ordre.splice(depart, 1)
+  ordre.splice(arrivee, 0, deplace)
+  const inactifs = deroule.ecrans.filter((e) => !e.actif)
+  return { ...deroule, ecrans: [...ordre.map((e, i) => ({ ...e, delaiSec: delais[i] })), ...inactifs] }
+}
+
 /** Change le délai d'un écran (élément 16) ; une valeur non entière est ignorée. */
 export function changerDelaiEcran(deroule: DerouleQuiz, type: TypeEcranIntermediaire, delaiSec: number): DerouleQuiz {
   if (!Number.isInteger(delaiSec)) return deroule

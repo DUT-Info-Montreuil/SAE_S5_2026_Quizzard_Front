@@ -521,6 +521,30 @@
   color: color-mix(in srgb, var(--couleur-texte) 45%, var(--couleur-fond));
 }
 
+/* Poignée d'un écran déplaçable (QUIZZARD-160) : curseur « main », saisie pendant le glisser. */
+.ligne-ecran-poignee-active {
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  cursor: grab;
+}
+
+.ligne-ecran-poignee-active:active {
+  cursor: grabbing;
+}
+
+.ligne-ecran-poignee-active:focus-visible {
+  outline: 2px solid var(--couleur-structure);
+  outline-offset: 1px;
+}
+
+.ligne-ecran-glissee {
+  opacity: 0.5;
+  cursor: grabbing;
+}
+
 .ligne-ecran-nom {
   flex: 1;
 }
