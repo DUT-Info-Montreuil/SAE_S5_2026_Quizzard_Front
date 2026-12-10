@@ -23,9 +23,6 @@ export const LIBELLES_MES_CLASSEMENTS = {
   choisir: 'Choisissez un classement ou créez-en un.', // provisoire
   // Détail d'un classement (QUIZZARD-164) : hors du dossier UC10, textes provisoires.
   participants: (n: number) => `${n} participant${n > 1 ? 's' : ''}`, // provisoire
-  simpleRelie: 'Classement simple : le score du quiz relié.', // provisoire
-  cumuleRelies: (nbQuiz: number, nbCours: number) =>
-    `Les scores des ${nbQuiz} quiz reliés sont additionnés (${nbCours} cours).`, // provisoire
   archive: 'Archivé', // provisoire
   seances: (n: number) => `${n} séance${n > 1 ? 's' : ''} close${n > 1 ? 's' : ''}`, // provisoire
   total: 'Classement total', // provisoire
@@ -34,4 +31,14 @@ export const LIBELLES_MES_CLASSEMENTS = {
   colScore: 'Score total', // provisoire
   colSeances: 'Séances', // provisoire
   aucuneSeance: 'Aucune séance close pour ces quiz : le classement se remplira à la fin de la première séance.', // provisoire
+  // Modifier et supprimer un classement (QUIZZARD-165) : hors du dossier UC10, textes provisoires.
+  modifier: 'Modifier le classement', // provisoire
+  aucuneModification: 'Aucune modification à enregistrer.', // provisoire
+  supprimer: 'Supprimer', // provisoire
+  supprimerClassement: 'Supprimer le classement', // provisoire
+  suppressionTitre: 'Supprimer ce classement ?', // provisoire
+  suppressionTexte: (nom: string) =>
+    `Le classement « ${nom} » sera supprimé, ainsi que ses pages insérées dans vos cours. Les quiz et leurs scores sont conservés.`, // provisoire
+  suppressionEnCours: 'Suppression…', // provisoire
+  annuler: 'Annuler', // provisoire
 }

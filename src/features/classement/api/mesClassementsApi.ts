@@ -1,8 +1,9 @@
-// Classements de l'enseignant (UC10, E4) : GET /api/classements (liste), POST /api/classements (création, CSRF) et
-// GET /api/classements/{idClassement} (détail, QUIZZARD-164).
+// Classements de l'enseignant (UC10, E4) : GET /api/classements (liste), POST /api/classements (création, CSRF),
+// GET /api/classements/{idClassement} (détail, QUIZZARD-164), PUT et DELETE du même chemin (CSRF, QUIZZARD-165).
 // Contrat du back (docs/API.md du back, §3.6) :
 //   GET  → [{idClassement, nom, nombreQuiz, nombreCours}], triés par nom (pas de type dans la liste).
 //   POST {nom, idQuiz: [1..200]} → 201 {idClassement, nom, cumule, nombreQuiz, nombreCours, nombreParticipants, quiz, lignes}.
+//   PUT  même corps → 200 détail recalculé ; DELETE → 204 (pages de classement des cours retirées par le back).
 // Le type se déduit de `cumule` (vrai dès que plusieurs quiz sont reliés). Seuls les champs utiles à E4 sont lus.
 // Les réponses sont vérifiées ici : le domaine ne voit jamais de DTO brut.
 
@@ -94,4 +95,29 @@ export async function consulterClassement(idClassement: number, signal?: AbortSi
   const detail = lireDetailClassement(donnees)
   if (detail === null) throw new Error('Détail du classement illisible.')
   return detail
+}
+
+/**
+ * `PUT /api/classements/{idClassement}` : remplace le nom et **toute** la liste des quiz reliés (un quiz absent est
+ * délié) ; doublons retirés avant l'envoi. Renvoie le détail recalculé.
+ */
+export async function modifierClassement(
+  idClassement: number,
+  nom: string,
+  idQuiz: readonly number[],
+  signal?: AbortSignal,
+): Promise<DetailClassement> {
+  const { donnees } = await requete<unknown>(`/api/classements/${idClassement}`, {
+    methode: 'PUT',
+    corps: { nom, idQuiz: [...new Set(idQuiz)] },
+    signal,
+  })
+  const detail = lireDetailClassement(donnees)
+  if (detail === null) throw new Error('Classement modifié illisible.')
+  return detail
+}
+
+/** `DELETE /api/classements/{idClassement}` → `204` ; ses pages insérées dans les cours (UC11) sont retirées aussi. */
+export async function supprimerClassement(idClassement: number, signal?: AbortSignal): Promise<void> {
+  await requete<unknown>(`/api/classements/${idClassement}`, { methode: 'DELETE', signal })
 }
