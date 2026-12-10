@@ -1,12 +1,13 @@
 // Assemblage de E3 (plan UC3, D5 et B5) : un 401 mène à l'écran de connexion avec le retour vers l'éditeur ;
 // identifiant de cours invalide → « Cours introuvable. » sans appel au back. Faux `fetch`, aucun serveur.
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import type { ApiEditeurCours } from '../features/cours/application/useEditeurCours.ts'
 import type { Cours, PageInseree } from '../features/cours/domain/cours.ts'
 import type { ApiDeroule } from '../features/quiz/application/useDeroule.ts'
+import type { ApiDureeQuiz } from '../features/quiz/application/useDureeQuiz.ts'
 import { DEROULE_EDITE_PAR_DEFAUT } from '../features/quiz/domain/deroule.ts'
 import type { DerouleEdite } from '../features/quiz/domain/deroule.ts'
 import { ErreurHttp } from '../shared/http/ErreurHttp.ts'
@@ -161,7 +162,11 @@ describe('EcranEditeurCours, déroulé du quiz (UC14, éléments 14 à 17)', () 
     archiverQuestion: vi.fn(),
   }
 
-  function monter(apiDeroule: ApiDeroule) {
+  const dureeLue = (modifiable = true) => ({ idQuiz: 40, dureeParDefautSec: 20, modifiable, questions: [] })
+
+  function monter(apiDeroule: ApiDeroule, apiDuree: ApiDureeQuiz = {
+    lireDuree: async () => dureeLue(), definirDuree: async (_id, d) => ({ ...dureeLue(), dureeParDefautSec: d }),
+  }) {
     installerFauxNavigateur()
     vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () => new Response('{}', { status: 404 })))
     render(
@@ -169,7 +174,7 @@ describe('EcranEditeurCours, déroulé du quiz (UC14, éléments 14 à 17)', () 
         <Routes>
           <Route
             path="/cours/:idCours/editeur"
-            element={<EcranEditeurCours idCours={7} options={{ api, ouvrirPdf: async () => fauxDocumentPdf(4) }} apiDeroule={apiDeroule} />}
+            element={<EcranEditeurCours idCours={7} options={{ api, ouvrirPdf: async () => fauxDocumentPdf(4) }} apiDeroule={apiDeroule} apiDuree={apiDuree} />}
           />
         </Routes>
       </MemoryRouter>,
@@ -203,7 +208,7 @@ describe('EcranEditeurCours, déroulé du quiz (UC14, éléments 14 à 17)', () 
       lireDeroule: async () => ({ deroule: DEROULE_EDITE_PAR_DEFAUT, modeModifie: false }),
       enregistrerDeroule: async () => { throw new ErreurHttp(409, { error: message, request_id: 'r', code: 'QUIZ_EN_SEANCE' }) },
     }
-    monter(apiDeroule)
+    monter(apiDeroule, { lireDuree: async () => dureeLue(false), definirDuree: vi.fn() })
     await userEvent.click(await screen.findByRole('button', { name: /Page de quiz/ }))
     await userEvent.click(await screen.findByRole('radio', { name: 'Auto' }))
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
@@ -212,5 +217,67 @@ describe('EcranEditeurCours, déroulé du quiz (UC14, éléments 14 à 17)', () 
     expect(screen.getByRole('radio', { name: /Noté/ })).toBeDisabled()
     expect(screen.getByRole('radio', { name: 'Manuel' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled()
+  })
+})
+
+describe('EcranEditeurCours, durée par défaut du quiz (UC5)', () => {
+  const cours: Cours = { idCours: 7, titre: 'Réseaux', archive: false, version: { idVersion: 3, numero: 2, nbPages: 4 } }
+  const pages: PageInseree[] = [{ idPage: 1, numeroPage: 2, ordre: 0, type: 'QUIZ', titreQuiz: 'Quiz 1', idQuiz: 40, idQuestion: 21 }]
+  const api: ApiEditeurCours = {
+    lireCours: async () => cours,
+    lirePagesInserees: async () => pages,
+    lireQuizDuCours: async () => [{ idQuiz: 40, titre: 'Quiz 1' }],
+    lireFichierPdf: async () => new ArrayBuffer(8),
+    insererPageQuiz: vi.fn(),
+    insererPageClassement: vi.fn(),
+    retirerPage: vi.fn(),
+    deplacerPage: vi.fn(),
+    archiverQuestion: vi.fn(),
+  }
+  const apiDeroule: ApiDeroule = {
+    lireDeroule: async () => ({ deroule: DEROULE_EDITE_PAR_DEFAUT, modeModifie: false }),
+    enregistrerDeroule: vi.fn(),
+  }
+
+  function monter(apiDuree: ApiDureeQuiz) {
+    installerFauxNavigateur()
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () => new Response('{}', { status: 404 })))
+    render(
+      <MemoryRouter initialEntries={['/cours/7/editeur']}>
+        <Routes>
+          <Route
+            path="/cours/:idCours/editeur"
+            element={<EcranEditeurCours idCours={7} options={{ api, ouvrirPdf: async () => fauxDocumentPdf(4) }} apiDeroule={apiDeroule} apiDuree={apiDuree} />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    )
+  }
+
+  it('durée lue, modifiée, enregistrée seule par « Enregistrer » (le déroulé inchangé n\'est pas envoyé)', async () => {
+    const apiDuree: ApiDureeQuiz = {
+      lireDuree: vi.fn(async () => ({ idQuiz: 40, dureeParDefautSec: 20, modifiable: true, questions: [] })),
+      definirDuree: vi.fn(async (_id: number, d: number) => ({ idQuiz: 40, dureeParDefautSec: d, modifiable: true, questions: [] })),
+    }
+    monter(apiDuree)
+    await userEvent.click(await screen.findByRole('button', { name: /Page de quiz/ }))
+    const champ = await screen.findByLabelText('Durée par défaut')
+    expect(champ).toHaveValue('20')
+    await userEvent.clear(champ)
+    await userEvent.type(champ, '5')
+    expect(screen.getByText('La durée va de 10 s à 10 min.')).toHaveAttribute('role', 'alert')
+    await userEvent.type(champ, '0')
+    expect(screen.queryByText('La durée va de 10 s à 10 min.')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+
+    await waitFor(() => expect(apiDuree.definirDuree).toHaveBeenCalledWith(40, 50, expect.any(AbortSignal)))
+    expect(apiDeroule.enregistrerDeroule).not.toHaveBeenCalled()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled())
+  })
+
+  it('séance en cours (modifiable faux) : champ en lecture seule', async () => {
+    monter({ lireDuree: async () => ({ idQuiz: 40, dureeParDefautSec: 30, modifiable: false, questions: [] }), definirDuree: vi.fn() })
+    await userEvent.click(await screen.findByRole('button', { name: /Page de quiz/ }))
+    expect(await screen.findByLabelText('Durée par défaut')).toHaveAttribute('readonly')
   })
 })
