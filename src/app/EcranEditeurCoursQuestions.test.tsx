@@ -9,8 +9,10 @@ import type { Cours, PageInseree } from '../features/cours/domain/cours.ts'
 import type { ApiContenus } from '../features/quiz/application/useContenusQuestions.ts'
 import { BAREME_PAR_DEFAUT } from '../features/quiz/domain/bareme.ts'
 import type { BaremeEnregistre } from '../features/quiz/domain/bareme.ts'
+import type { ApiDeroule } from '../features/quiz/application/useDeroule.ts'
 import { contenuDepuisServeur } from '../features/quiz/domain/contenuQuestion.ts'
 import type { ContenuEnregistre } from '../features/quiz/domain/contenuQuestion.ts'
+import { DEROULE_EDITE_PAR_DEFAUT } from '../features/quiz/domain/deroule.ts'
 import { ErreurHttp } from '../shared/http/ErreurHttp.ts'
 import { fauxDocumentPdf, installerFauxNavigateur } from '../test/fauxNavigateur.ts'
 import { EcranEditeurCours } from './EcranEditeurCours.tsx'
@@ -99,6 +101,11 @@ function Connexion() {
   return <p>connexion : {pathname + search}</p>
 }
 
+const apiDeroule: ApiDeroule = {
+  lireDeroule: async () => ({ deroule: DEROULE_EDITE_PAR_DEFAUT, modeModifie: false }),
+  enregistrerDeroule: async (_id, deroule) => ({ deroule, modeModifie: false }),
+}
+
 function monter(apiEditeur = fausseApiEditeur(), api = fausseApiContenus()) {
   render(
     <MemoryRouter initialEntries={['/cours/7/editeur']}>
@@ -110,6 +117,7 @@ function monter(apiEditeur = fausseApiEditeur(), api = fausseApiContenus()) {
               idCours={7}
               options={{ api: apiEditeur, ouvrirPdf: async () => fauxDocumentPdf(4) }}
               contenus={{ api, urls: { creer: () => 'blob:1', liberer: () => undefined } }}
+              apiDeroule={apiDeroule}
             />
           )}
         />

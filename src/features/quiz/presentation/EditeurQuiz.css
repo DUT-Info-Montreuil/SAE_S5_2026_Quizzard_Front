@@ -531,6 +531,28 @@
   font-weight: 600;
 }
 
+/* Délais du déroulé (UC14) : passage automatique et délai de chaque écran. */
+.champ-delai {
+  width: 4ch;
+  padding: 2px 6px;
+  border: var(--bordure);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: right;
+}
+
+.champ-delai[aria-invalid="true"] {
+  border-color: var(--couleur-action);
+}
+
+.erreur-deroule {
+  margin: 0;
+  color: color-mix(in srgb, var(--couleur-action) 75%, var(--couleur-texte));
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
 /* ---------- Élément 10 « Enregistrer » ---------- */
 .bouton-enregistrer[data-modifie] {
   position: relative;

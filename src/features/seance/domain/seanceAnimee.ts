@@ -88,9 +88,51 @@ export interface FinDeQuestion {
   ecartMs: number
 }
 
+export type TypeEcranProjete = 'BONNE_REPONSE' | 'REPARTITION' | 'CLASSEMENT'
+
+export interface LigneClassementProjete {
+  rang: number
+  pseudonyme: string
+  scoreTotal: number
+  /** Places gagnées depuis la question précédente (négatif : places perdues). */
+  evolution: number
+}
+
+/** Nombre de lignes du classement intermédiaire quand l'enseignant ne l'a pas réglé (UC14). */
+export const NB_LIGNES_CLASSEMENT_PAR_DEFAUT = 5
+
+/**
+ * Écran intermédiaire projeté après la clôture d'une question (`…/ecran`, UC14). Le message ne porte que le type et
+ * les réglages : la bonne réponse et la répartition sont déjà dans `seance.correction`, le classement arrive par
+ * `…/classement`.
+ */
+export interface EcranProjete {
+  idQuestion: number
+  /** Position de la question close. */
+  position: number
+  typeEcran: TypeEcranProjete
+  rang: number
+  /** `parametres.nbLignes` : lignes du classement affichées. */
+  nbLignes: number
+}
+
+/** Classement de la séance à la dernière question close (`…/classement`, UC12), corps de `GET …/classement`. */
+export interface ClassementSeance {
+  /** Position de la dernière question close (0 avant la première clôture). */
+  position: number
+  nombreParticipants: number
+  lignes: LigneClassementProjete[]
+}
+
 export interface SeanceEnDirect {
   seance: EtatSeance
   fin: FinDeQuestion | null
+  /** Écran intermédiaire affiché (UC14) ; absent ou `null` hors des écrans intermédiaires. */
+  ecran?: EcranProjete | null
+  /** Dernier classement reçu (`…/classement` ou `GET …/classement`) ; absent ou `null` s'il n'est pas encore connu. */
+  classement?: ClassementSeance | null
+  /** Passage automatique à la question suivante (UC14, `prochainPassage` de `…/etat`) ; absent ou `null` sinon. */
+  prochainPassage?: FinDeQuestion | null
   /** Dernier écart connu avec l'heure du serveur ; `null` si inconnu. */
   ecartMs: number | null
 }
@@ -103,6 +145,12 @@ export type ActionSeance =
   | { type: 'REPARTITION_RECUE', repartition: Repartition }
   | { type: 'CONNECTES_RECUS', nombre: number }
   | { type: 'SEANCE_TERMINEE' }
+  /** Écran intermédiaire reçu (UC14). */
+  | { type: 'ECRAN_RECU', ecran: EcranProjete }
+  /** Classement reçu par `…/classement` ou relu par REST (UC12) ; affiché par l'écran intermédiaire « Classement ». */
+  | { type: 'CLASSEMENT_RECU', classement: ClassementSeance }
+  /** `prochainPassage` de `…/etat` (UC14) : heure ISO du serveur, ou `null` sans passage automatique prévu. */
+  | { type: 'PASSAGE_PREVU', prochainPassage: string | null }
 
 /**
  * Avancement d'une séance, qui ne recule jamais : sert à ignorer une lecture REST ou un message arrivé en retard
@@ -141,6 +189,7 @@ export function reduireSeance(etat: SeanceEnDirect | null, action: ActionSeance)
     if (nouveau < ancien) return { ...etat, ecartMs }
     if (nouveau > ancien) return { seance: action.seance, fin, ecartMs }
     return {
+      ...etat,
       ecartMs,
       fin,
       seance: {
@@ -160,6 +209,8 @@ export function reduireSeance(etat: SeanceEnDirect | null, action: ActionSeance)
       return {
         ...etat,
         fin: finDe(question, etat.ecartMs, action.recuA),
+        ecran: null,
+        prochainPassage: null,
         seance: {
           ...seance,
           statut: 'EN_COURS',
@@ -198,10 +249,32 @@ export function reduireSeance(etat: SeanceEnDirect | null, action: ActionSeance)
     }
     case 'CONNECTES_RECUS':
       return { ...etat, seance: { ...seance, connectes: action.nombre } }
+    case 'ECRAN_RECU': {
+      // Un écran ne vaut que pour la question courante (affiché une fois close : il peut précéder `…/correction`) ;
+      // un écran de rang inférieur arrivé en retard ne remplace pas le suivant.
+      const { ecran } = action
+      if (seance.question?.idQuestion !== ecran.idQuestion) return etat
+      if (etat.ecran && etat.ecran.idQuestion === ecran.idQuestion && etat.ecran.rang > ecran.rang) return etat
+      return { ...etat, ecran }
+    }
+    case 'CLASSEMENT_RECU': {
+      // Un classement plus ancien que celui connu (REST et STOMP croisés) ne le remplace pas.
+      const { classement } = action
+      if (etat.classement && etat.classement.position > classement.position) return etat
+      return { ...etat, classement }
+    }
+    case 'PASSAGE_PREVU': {
+      const echeanceMs = action.prochainPassage === null ? Number.NaN : Date.parse(action.prochainPassage)
+      if (Number.isNaN(echeanceMs)) return { ...etat, prochainPassage: null }
+      // Heure ISO du serveur : convertie en heure de l'appareil par l'écart connu (0 s'il est inconnu).
+      return { ...etat, prochainPassage: { echeanceMs, ecartMs: etat.ecartMs ?? 0 } }
+    }
     case 'SEANCE_TERMINEE':
       return {
         ...etat,
         fin: null,
+        ecran: null,
+        prochainPassage: null,
         seance: { ...seance, statut: 'CLOTUREE', questionOuverte: false, lienAcces: null, qrCode: null },
       }
   }

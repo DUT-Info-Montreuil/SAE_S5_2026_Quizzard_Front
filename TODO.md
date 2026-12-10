@@ -92,8 +92,18 @@ En place (dossier UC12, partie 4.9) : dernier rang gardé, rang absent avant la 
 En place (plan [docs/plans/UC7-lancer-quiz-seance.md](docs/plans/UC7-lancer-quiz-seance.md)). Reste :
 
 - Faire valider les libellés provisoires de E5 et du lancement (U1, U2) et la mise en page de E5 (aucune maquette).
-- Écrans intermédiaires (UC14, `…/ecran`), image de la question (UC4), autorisation
-  « identité non vérifiée » après coup (UC15).
+- Image de la question (UC4), autorisation « identité non vérifiée » après coup (UC15).
+
+## UC14 « Paramétrer le déroulé d'un quiz » (E3 éléments 14 à 17, E5)
+
+En place côté front, d'après le contrat du dossier UC14 (route `/api/quiz/{idQuiz}/deroule` pas encore livrée par le
+back). Reste :
+
+- Vérifier le front contre le back une fois la PR back UC14 fusionnée (forme de `champs` des 422, texte de
+  `DEROULE_INCOHERENT`) ; `/ecran` et `/classement` suivent déjà son `docs/API.md`.
+- Régler `nbLignes` du classement et `afficherPourcentages` de la répartition (envoyés avec leurs défauts : 5, vrai).
+- Délai proposé au passage en automatique (10 s) et libellés « provisoire » à valider.
+- `modeModifie` (mode noté changé) : lu mais non affiché.
 
 ## UC4 « Choisir le type de question » (E3 éléments 4 à 7, 10, 13 et 18)
 
@@ -136,8 +146,7 @@ En place (plan [docs/plans/UC13-parametrer-bareme-question.md](docs/plans/UC13-p
 
 Contenu des questions branché sur la route réelle (UC4, voir la section suivante). Reste :
 
-- Brancher sur le back : durée par défaut du quiz (UC5, champ de la barre du quiz), réappliquer les quiz (UC6), déroulé et
-  écrans intermédiaires (UC14).
+- Brancher sur le back : durée par défaut du quiz (UC5, champ de la barre du quiz), réappliquer les quiz (UC6).
 - « Supprimer la question » (QUIZZARD-143) : faire valider le titre et le texte de la confirmation et le libellé
   « Supprimer » (provisoires, `cours/presentation/libelles.ts`) ; tester contre le back (`develop`).
 - Réordonner les écrans intermédiaires (poignée de la maquette) ; ordre fixe pour l'instant.

@@ -5,6 +5,7 @@ import type { OptionsSeanceEnDirect } from '../application/useSeanceEnDirect.ts'
 import { estTerminee, etapeSuivante } from '../domain/seanceAnimee.ts'
 import type { EtapeSuivante } from '../domain/seanceAnimee.ts'
 import { DecompteProjete } from './DecompteProjete.tsx'
+import { EcranIntermediaire, PassageAutomatique } from './EcranIntermediaire.tsx'
 import './ecranEnseignant.css'
 import { LIBELLES_ANIMATION as L } from './libellesAnimation.ts'
 import { QuestionProjetee } from './QuestionProjetee.tsx'
@@ -56,6 +57,11 @@ export function EcranQuizEnCours({ onQuitter, onAfficherClassement, ...options }
   }
 
   const { seance, fin } = direct
+  // Écrans intermédiaires et passage automatique (UC14) : seulement une fois la question close.
+  const close = seance.question !== null && !seance.questionOuverte
+  const ecran = close && direct.ecran?.idQuestion === seance.question?.idQuestion ? direct.ecran : null
+  const prochainPassage = close ? direct.prochainPassage ?? null : null
+  const classement = direct.classement ?? null
 
   if (estTerminee(seance)) {
     return (
@@ -93,7 +99,15 @@ export function EcranQuizEnCours({ onQuitter, onAfficherClassement, ...options }
             ) : (
               <p className="decompte-position">Question {seance.question.position} / {seance.nbQuestions}</p>
             )}
-            <QuestionProjetee seance={seance} adresseImage={adresseImage} />
+            {prochainPassage !== null && <PassageAutomatique prochainPassage={prochainPassage} />}
+            {ecran?.typeEcran === 'CLASSEMENT'
+              ? <EcranIntermediaire ecran={ecran} classement={classement} />
+              : (
+                <>
+                  {ecran && <EcranIntermediaire ecran={ecran} />}
+                  <QuestionProjetee seance={seance} adresseImage={adresseImage} />
+                </>
+              )}
           </div>
         )}
         {seance.lienAcces !== null && (
