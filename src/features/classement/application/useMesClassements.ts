@@ -1,5 +1,7 @@
 // E4 « Mes classements » (UC10) : liste des classements, formulaire « Nouveau classement », création.
 //   chargement        → GET /api/classements ;
+//   selectionner(id)  → GET /api/classements/{id} : quiz reliés et classement total (QUIZZARD-164), relu à chaque
+//                       sélection ; la lecture précédente est annulée ;
 //   nouveau()         → formulaire vide ; les quiz par cours sont lus la première fois seulement ;
 //   enregistrer()     → POST /api/classements ; le classement créé rejoint la liste et devient la sélection.
 // Les quiz par cours viennent de l'assemblage (`app`) : la feature `classement` ne connaît pas la feature `cours`.
@@ -8,22 +10,29 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { ErreurHttp } from '../../../shared/http/ErreurHttp.ts'
 import * as apiReelle from '../api/mesClassementsApi.ts'
 import { ajouterALaListe, creationPossible, lireErreurCreation, nomNettoye } from '../domain/nouveauClassement.ts'
+import type { DetailClassement } from '../domain/detailClassement.ts'
 import type { ClassementCree, ClassementListe, CoursAvecQuiz, ErreurCreation } from '../domain/nouveauClassement.ts'
 
 export interface ApiMesClassements {
   listerMesClassements(signal?: AbortSignal): Promise<ClassementListe[]>
   creerClassement(nom: string, idQuiz: readonly number[], signal?: AbortSignal): Promise<ClassementCree>
+  consulterClassement(idClassement: number, signal?: AbortSignal): Promise<DetailClassement>
 }
 
 /** Quiz de l'enseignant regroupés par cours (cours sans quiz exclus). */
 export type ChargeurQuizParCours = (signal: AbortSignal) => Promise<CoursAvecQuiz[]>
 
-const API: ApiMesClassements = { listerMesClassements: apiReelle.listerMesClassements, creerClassement: apiReelle.creerClassement }
+const API: ApiMesClassements = {
+  listerMesClassements: apiReelle.listerMesClassements,
+  creerClassement: apiReelle.creerClassement,
+  consulterClassement: apiReelle.consulterClassement,
+}
 
 // TODO(UC10): textes absents du dossier (provisoires).
 export const MESSAGES_LISTE = {
   liste: 'Impossible de charger vos classements, réessayez.',
   quiz: 'Impossible de charger vos quiz, réessayez.',
+  detail: 'Impossible de charger ce classement, réessayez.',
   cree: (nom: string) => `Classement « ${nom} » créé.`,
 }
 
@@ -58,6 +67,9 @@ export function useMesClassements(chargerQuiz: ChargeurQuizParCours, onNonConnec
   const [quiz, setQuiz] = useState<EtatLecture<CoursAvecQuiz[]> | null>(null)
   const [essaiQuiz, setEssaiQuiz] = useState(0)
   const [selection, setSelection] = useState<Selection>(null)
+  /** Détail du classement sélectionné (QUIZZARD-164) ; `null` sans classement sélectionné. */
+  const [detail, setDetail] = useState<EtatLecture<DetailClassement> | null>(null)
+  const [essaiDetail, setEssaiDetail] = useState(0)
   const [formulaire, setFormulaire] = useState<Formulaire>(FORMULAIRE_VIDE)
   const [confirmation, setConfirmation] = useState<string | null>(null)
   const nonConnecte = useEffectEvent(onNonConnecte)
@@ -97,11 +109,30 @@ export function useMesClassements(chargerQuiz: ChargeurQuizParCours, onNonConnec
     return () => annulation.abort()
   }, [quizDemandes, essaiQuiz])
 
+  // Détail du classement sélectionné : relu à chaque sélection (le back le calcule à la lecture).
+  const idSelectionne = selection?.genre === 'CLASSEMENT' ? selection.idClassement : null
+  useEffect(() => {
+    if (idSelectionne === null) return
+    const annulation = new AbortController()
+    api.consulterClassement(idSelectionne, annulation.signal).then(
+      (donnees) => {
+        if (!annulation.signal.aborted) setDetail({ phase: 'PRETE', donnees })
+      },
+      (erreur: unknown) => {
+        if (annulation.signal.aborted) return
+        const etat = echec(erreur, MESSAGES_LISTE.detail, nonConnecte)
+        if (etat !== null) setDetail(etat)
+      },
+    )
+    return () => annulation.abort()
+  }, [api, idSelectionne, essaiDetail])
+
   useEffect(() => () => envoiEnCours.current?.abort(), [])
 
   const nouveau = useCallback(() => {
     if (formulaire.envoi) return
     setSelection({ genre: 'NOUVEAU' })
+    setDetail(null)
     setFormulaire(FORMULAIRE_VIDE)
     setConfirmation(null)
     setQuiz((q) => q ?? { phase: 'CHARGEMENT' })
@@ -110,6 +141,7 @@ export function useMesClassements(chargerQuiz: ChargeurQuizParCours, onNonConnec
   const selectionner = useCallback((idClassement: number) => {
     if (formulaire.envoi) return
     setSelection({ genre: 'CLASSEMENT', idClassement })
+    setDetail({ phase: 'CHARGEMENT' })
     setConfirmation(null)
   }, [formulaire.envoi])
 
@@ -135,6 +167,7 @@ export function useMesClassements(chargerQuiz: ChargeurQuizParCours, onNonConnec
         if (controleur.signal.aborted) return
         setListe((l) => ({ phase: 'PRETE', donnees: ajouterALaListe(l.phase === 'PRETE' ? l.donnees : [], cree) }))
         setSelection({ genre: 'CLASSEMENT', idClassement: cree.idClassement })
+        setDetail({ phase: 'CHARGEMENT' })
         setFormulaire(FORMULAIRE_VIDE)
         setConfirmation(MESSAGES_LISTE.cree(cree.nom))
       },
@@ -151,6 +184,7 @@ export function useMesClassements(chargerQuiz: ChargeurQuizParCours, onNonConnec
     liste,
     quiz,
     selection,
+    detail,
     formulaire,
     confirmation,
     nouveau,
@@ -161,6 +195,10 @@ export function useMesClassements(chargerQuiz: ChargeurQuizParCours, onNonConnec
     rechargerListe: () => {
       setListe({ phase: 'CHARGEMENT' })
       setEssaiListe((n) => n + 1)
+    },
+    rechargerDetail: () => {
+      setDetail({ phase: 'CHARGEMENT' })
+      setEssaiDetail((n) => n + 1)
     },
     rechargerQuiz: () => {
       setQuiz({ phase: 'CHARGEMENT' })

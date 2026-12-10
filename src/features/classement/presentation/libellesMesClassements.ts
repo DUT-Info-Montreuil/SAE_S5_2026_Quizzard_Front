@@ -21,6 +21,17 @@ export const LIBELLES_MES_CLASSEMENTS = {
   cumule: (nbQuiz: number, nbCours: number) =>
     `Les scores des ${nbQuiz} quiz cochés sont additionnés (${nbCours} cours).`, // d'après la maquette
   choisir: 'Choisissez un classement ou créez-en un.', // provisoire
-  // TODO(UC10): modifier les quiz reliés et le détail du classement sont hors du cas (PUT, UC12).
-  detailAVenir: 'Le détail du classement et la modification des quiz reliés arrivent bientôt.', // provisoire
+  // Détail d'un classement (QUIZZARD-164) : hors du dossier UC10, textes provisoires.
+  participants: (n: number) => `${n} participant${n > 1 ? 's' : ''}`, // provisoire
+  simpleRelie: 'Classement simple : le score du quiz relié.', // provisoire
+  cumuleRelies: (nbQuiz: number, nbCours: number) =>
+    `Les scores des ${nbQuiz} quiz reliés sont additionnés (${nbCours} cours).`, // provisoire
+  archive: 'Archivé', // provisoire
+  seances: (n: number) => `${n} séance${n > 1 ? 's' : ''} close${n > 1 ? 's' : ''}`, // provisoire
+  total: 'Classement total', // provisoire
+  colRang: 'Rang', // provisoire
+  colPseudonyme: 'Pseudonyme', // provisoire
+  colScore: 'Score total', // provisoire
+  colSeances: 'Séances', // provisoire
+  aucuneSeance: 'Aucune séance close pour ces quiz : le classement se remplira à la fin de la première séance.', // provisoire
 }

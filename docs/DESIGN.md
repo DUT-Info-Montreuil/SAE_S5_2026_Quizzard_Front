@@ -269,8 +269,12 @@ foi. Un écran activé passe après les écrans actifs, 3 s après le dernier. �
   classement », par l'assemblage (`app/chargerQuizParCours.ts`) : `classement` ne connaît pas `cours`. « Enregistrer »
   est désactivé tant que le nom (espaces retirés, 150 caractères au plus) est vide ou qu'aucun quiz n'est coché, et
   pendant l'envoi ; le bandeau indique « simple » ou le nombre de quiz additionnés. Le classement créé rejoint la liste
-  (triée par nom) et devient la sélection. Écarts avec la maquette : pas de nombre de participants (absent du contrat),
-  détail d'un classement existant limité au nom et aux nombres (UC12), « Intégrer au cours » (6) relève de l'UC11.
+  (triée par nom) et devient la sélection. La sélection d'un classement affiche son détail (QUIZZARD-164,
+  `DetailDuClassement`) : nombre de quiz, de cours et de participants, bandeau « simple » ou « additionnés », quiz
+  reliés regroupés par cours (pastille « Archivé », nombre de séances closes) et classement total (rang, pseudonyme,
+  score total, séances ; ex aequo au même rang, tels que le back les donne). Sans séance close : message à la place du
+  tableau. Pseudonymes seulement. Textes du détail provisoires (hors du dossier UC10). Écarts avec la maquette :
+  nombre de participants absent de la liste des quiz à cocher, « Intégrer au cours » (6) relève de l'UC11.
 
 ### E5 – Quiz en cours (écran projeté) · UC7, UC9, UC14
 

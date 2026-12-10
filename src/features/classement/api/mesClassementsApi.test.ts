@@ -1,7 +1,7 @@
-// Contrat de POST et GET /api/classements (docs/API.md du back, §3.6). Faux `fetch`, aucun serveur.
+// Contrat de POST et GET /api/classements et GET /api/classements/{id} (docs/API.md du back, §3.6). Faux `fetch`.
 import { describe, expect, it, vi } from 'vitest'
 import { ErreurHttp } from '../../../shared/http/ErreurHttp.ts'
-import { creerClassement, listerMesClassements } from './mesClassementsApi.ts'
+import { consulterClassement, creerClassement, listerMesClassements } from './mesClassementsApi.ts'
 
 const json = (corps: unknown, statut = 200) =>
   new Response(JSON.stringify(corps), { status: statut, headers: { 'Content-Type': 'application/json' } })
@@ -61,5 +61,45 @@ describe('mesClassementsApi', () => {
   it('201 sans cumule booléen : erreur', async () => {
     fauxFetch(() => json({ ...CREE, cumule: 'oui' }, 201))
     await expect(creerClassement('Partiel', [1])).rejects.toThrow('Classement créé illisible.')
+  })
+
+  it('GET /api/classements/{id} : quiz reliés et lignes lus, sans champ d\'identité', async () => {
+    const faux = fauxFetch(() => json({
+      ...CREE,
+      nombreParticipants: 2,
+      quiz: [
+        { idQuiz: 12, titre: 'Quiz 1', archive: false, idCours: 3, titreCours: 'CM1', nombreSeances: 2 },
+        { idQuiz: 15, titre: 'Quiz 2', archive: true, idCours: 5, titreCours: 'TD3', nombreSeances: 1 },
+      ],
+      lignes: [
+        { rang: 1, pseudonyme: 'Lili', scoreTotal: 1500, nombreSeances: 2, identite: 'ne pas lire' },
+        { rang: 1, pseudonyme: 'Max', scoreTotal: 1500, nombreSeances: 1 },
+      ],
+    }))
+    const detail = await consulterClassement(4)
+    expect(new URL(String(faux.mock.calls[0]?.[0])).pathname).toBe('/api/classements/4')
+    expect(detail).toMatchObject({ idClassement: 4, type: 'CUMULE', nbQuiz: 3, nbCours: 2, nombreParticipants: 2 })
+    expect(detail.quiz[1]).toEqual({ idQuiz: 15, titre: 'Quiz 2', archive: true, idCours: 5, titreCours: 'TD3', nombreSeances: 1 })
+    expect(detail.lignes).toEqual([
+      { rang: 1, pseudonyme: 'Lili', scoreTotal: 1500, nombreSeances: 2 },
+      { rang: 1, pseudonyme: 'Max', scoreTotal: 1500, nombreSeances: 1 },
+    ])
+  })
+
+  it('GET détail : lignes vides (aucune séance close) → pas une erreur', async () => {
+    fauxFetch(() => json(CREE))
+    expect((await consulterClassement(4)).lignes).toEqual([])
+  })
+
+  it('GET détail mal formé (ligne sans score) → erreur', async () => {
+    fauxFetch(() => json({ ...CREE, lignes: [{ rang: 1, pseudonyme: 'Lili', nombreSeances: 1 }] }))
+    await expect(consulterClassement(4)).rejects.toThrow('Détail du classement illisible.')
+  })
+
+  it('404 CLASSEMENT_INTROUVABLE : ErreurHttp', async () => {
+    fauxFetch(() => json({ error: 'Classement introuvable.', request_id: 'r', code: 'CLASSEMENT_INTROUVABLE' }, 404))
+    const erreur = await consulterClassement(4).catch((e: unknown) => e)
+    expect(erreur).toBeInstanceOf(ErreurHttp)
+    expect((erreur as ErreurHttp).code).toBe('CLASSEMENT_INTROUVABLE')
   })
 })
