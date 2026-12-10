@@ -86,7 +86,6 @@
   cursor: not-allowed;
 }
 
-.alerte-lancement,
 .alerte-projetee {
   padding: 12px var(--espace);
   border-left: var(--arete) solid var(--couleur-action);
@@ -95,9 +94,7 @@
   font-weight: 600;
 }
 
-.alerte-lancement p,
 .alerte-projetee p { margin: 0 0 var(--espace-petit); }
-.alerte-lancement > :last-child,
 .alerte-projetee > :last-child { margin-bottom: 0; }
 .alerte-reference { font-weight: 400; }
 

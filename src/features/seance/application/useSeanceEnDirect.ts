@@ -190,6 +190,7 @@ export function useSeanceEnDirect({
     direct,
     refus,
     erreur,
+    fermerErreur: () => setErreur(null),
     connexionPerdue,
     commandeEnCours,
     questionSuivante: () => executer(demarrerQuestionSuivante),

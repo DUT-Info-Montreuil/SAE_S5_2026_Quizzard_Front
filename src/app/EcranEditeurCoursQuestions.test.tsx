@@ -161,7 +161,7 @@ describe('E3 branché sur les questions (UC4)', () => {
     const lancer = await screen.findByRole('button', { name: 'Lancer la présentation' })
     await userEvent.click(pagesQuiz()[0])
     await waitFor(() => expect(lancer).toBeDisabled())
-    expect(screen.getByText('Une question est incomplète. Complétez-la avant de lancer.', { selector: '.alerte-lancement' })).toBeVisible()
+    expect(screen.getByText('Une question est incomplète. Complétez-la avant de lancer.', { selector: '.pop-in p' })).toBeVisible()
     await userEvent.click(pagesQuiz()[2])
     await waitFor(() => expect(lancer).toBeEnabled())
   })

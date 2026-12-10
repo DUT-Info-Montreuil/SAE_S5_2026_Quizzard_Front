@@ -25,6 +25,7 @@ export function useCompte(onDeconnecte: () => void) {
   return {
     profil,
     echec,
+    fermerEchec: () => setEchec(false),
     seDeconnecter: async () => {
       setEchec(false)
       try {
