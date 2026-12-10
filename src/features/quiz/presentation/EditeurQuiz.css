@@ -521,6 +521,30 @@
   color: color-mix(in srgb, var(--couleur-texte) 45%, var(--couleur-fond));
 }
 
+/* Poignée d'un écran déplaçable (QUIZZARD-160) : curseur « main », saisie pendant le glisser. */
+.ligne-ecran-poignee-active {
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  cursor: grab;
+}
+
+.ligne-ecran-poignee-active:active {
+  cursor: grabbing;
+}
+
+.ligne-ecran-poignee-active:focus-visible {
+  outline: 2px solid var(--couleur-structure);
+  outline-offset: 1px;
+}
+
+.ligne-ecran-glissee {
+  opacity: 0.5;
+  cursor: grabbing;
+}
+
 .ligne-ecran-nom {
   flex: 1;
 }
@@ -529,6 +553,35 @@
   color: color-mix(in srgb, var(--couleur-texte) 70%, var(--couleur-fond));
   font-size: 0.75rem;
   font-weight: 600;
+}
+
+/* Délais du déroulé (UC14) : passage automatique et délai de chaque écran. */
+.champ-delai {
+  width: 4ch;
+  padding: 2px 6px;
+  border: var(--bordure);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: right;
+}
+
+.champ-delai[aria-invalid="true"] {
+  border-color: var(--couleur-action);
+}
+
+.champ-duree-quiz {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.erreur-deroule {
+  margin: 0;
+  color: color-mix(in srgb, var(--couleur-action) 75%, var(--couleur-texte));
+  font-size: 0.8125rem;
+  font-weight: 700;
 }
 
 /* ---------- Élément 10 « Enregistrer » ---------- */

@@ -103,6 +103,11 @@ foncée ; le choix final se vérifie avec un outil de contraste avant la validat
   connecter avec son compte IUT, entrer).
 - Page chargée en moins de 3 s en Wi-Fi : écran léger, pas de ressource inutile.
 - Vérifié en portrait sur les navigateurs récents d'iOS et d'Android.
+- Responsive (QUIZZARD-144, QUIZZARD-163) : colonne de 480 px sur téléphone ; dès 768 px, largeur **fluide** de 92 % de
+  l'écran, plafonnée à 1600 px (E7, E8 et E9). Les textes longs (énoncé, formulaire et mention de E7) sont limités à
+  45rem (environ 80 caractères par ligne) ; « Valider » garde 480 px de large, centré. Dès 768 px, propositions du QCM
+  en grille de deux colonnes, image de la question jusqu'à 50 % de la hauteur. Tokens `--part-ecran-etudiant`,
+  `--largeur-ecran-plafond` et `--longueur-ligne-max`.
 
 ### 2.3 Ordinateur de l'enseignant (E1 à E4, E10, E11)
 
@@ -157,7 +162,7 @@ Onze écrans : six pour l'enseignant, deux projetés en salle, trois pour l'étu
 - Erreurs d'import affichées clairement : fichier non PDF, trop lourd, déjà importé.
 - **Réalisé (UC2)** : `features/cours`, route `/cours`. Type et taille contrôlés avant l'envoi ; erreurs du fichier et
   du titre sous leur champ ; PDF déjà importé : « Importer quand même » ou « Ne pas importer ». « Nouvelle version »
-  est désactivé (UC6) ; l'écran E4 est à venir, E10 est en place (UC17).
+  est désactivé (UC6) ; les écrans E4 (UC10) et E10 (UC17) sont en place.
 - **Visuel (d'après la maquette E2)** : barre d'en-tête blanche (logo, « Mes cours », « Mes classements », nom
   « A. Nom » en pastille violette, « Se déconnecter ») ; sous le titre, nombre de cours et de quiz ; zone d'import
   toujours visible (bordure violette en pointillés, bouton rouge « Choisir un fichier ») qui déplie le titre et
@@ -194,9 +199,15 @@ QCM • 30 s », « Classement · cumulé »). L'éditeur tient dans l'écran ; 
 Les éléments 5 à 10 et 12 à 18 sont des composants de la feature `quiz` (`PanneauQuestion`, `ApercuQuestion`,
 `BarreQuiz`, `BoutonEnregistrer`) et `BoutonReappliquer` (`cours`), assemblés dans `app` ; sur la route
 réelle, `app/EcranEditeurCours` (avec le hook `app/useQuestionsEditeur`) branche l'élément 11 (UC7), pour l'UC4 les éléments 4, 5, 6, 7, 10, 13 et 18
-(`ApercuContenu`, `PanneauContenu`, `CarteContenuQuestion`, `BoutonEnregistrer`) et pour l'UC13 le barème et la durée de la question
-(éléments 8 et 12, `CarteBareme`) ; le déroulé (14 à 17, UC14) et « Réappliquer » (UC6) restent des emplacements
-(`PanneauQuestion` et `BarreQuiz` les contiennent, non montés). Libellés absents de la maquette : marqués « provisoire » dans
+(`ApercuContenu`, `PanneauContenu`, `CarteContenuQuestion`, `BoutonEnregistrer`), pour l'UC13 le barème et la durée de la question
+(éléments 8 et 12, `CarteBareme`) pour l'UC14 le déroulé (éléments 14 à 17, hook `useDeroule`) et pour l'UC5 la durée par défaut du quiz (champ
+`ChampDureeQuiz` dans `BarreQuiz`, hook `useDureeQuiz`, `/api/quiz/{idQuiz}/duree`, 10 s à 10 min) : quand une page de
+quiz est sélectionnée, `BarreQuiz` (mode, cours en séance) et `PanneauDeroule` (passage manuel ou automatique avec son
+délai, écrans de la question de la page avec leur délai, sous le barème) lisent `/api/quiz/{idQuiz}/deroule` ; le même
+« Enregistrer » de l'en-tête enregistre la question, le déroulé et la durée par défaut, chacun s'il est modifié. Les
+réglages valent pour tout le quiz, les écrans pour la question de la page. Les règles du back (délai de 3 à 60 s,
+écrans de 0 à 30 s croissants, délai automatique ≥ dernier écran + 3 s) sont vérifiées avant l'envoi ; le back fait
+foi. Un écran activé passe après les écrans actifs, 3 s après le dernier. « Réappliquer » (UC6) reste un emplacement. Libellés absents de la maquette : marqués « provisoire » dans
 `quiz/presentation/libellesQuiz.ts`. Écart avec la maquette : la bande numérote les pages par position dans le cours
 (formule de l'UC3), la maquette par numéro de page du PDF **(à trancher)**.
 
@@ -233,7 +244,9 @@ réelle, `app/EcranEditeurCours` (avec le hook `app/useQuestionsEditeur`) branch
   1 000 à 500 points, 20 s », calculées par le serveur (masquées tant que le barème est modifié) ; la bande des pages affiche « QCM · 30 s ».
   « Enregistrer » envoie le contenu puis le barème. Libellés absents du dossier : « provisoire » dans `libellesQuiz.ts`.
 - Déroulé du quiz : noté ou non noté ; passage manuel (par défaut) ou automatique avec délai ; écrans intermédiaires
-  par question (bonne réponse, répartition, classement) ; mode d'affichage du cours en séance **(à valider)**.
+  par question (bonne réponse, répartition, classement) ; mode d'affichage du cours en séance **(à valider)**. Les
+  écrans actifs se réordonnent à la poignée (glisser-déposer, ou flèches haut et bas au clavier, QUIZZARD-160) ; les
+  délais restent attachés aux positions (croissants avec le rang) ; l'ordre part avec « Enregistrer » (`rang`).
 - « Réappliquer les quiz » visible après l'import d'une nouvelle version : aperçu des positions proposées, ajustement,
   validation (UC6).
 - « Enregistrer » avec alerte en cas de modifications non enregistrées (**en place, UC4** : enregistre la question
@@ -251,6 +264,22 @@ réelle, `app/EcranEditeurCours` (avec le hook `app/useQuestionsEditeur`) branch
 - Quiz reliés : cases à cocher regroupées par cours, plusieurs cours possibles ; les scores sont additionnés.
 - « Enregistrer » recalcule le classement ; « Intégrer au cours » : choix du cours et de l'emplacement, insère une page
   de classement animée.
+- **Réalisé (UC10)** : `features/classement` (`EcranMesClassements`, hook `useMesClassements`), route `/classements`,
+  d'après la maquette E4 (éléments 1 à 5). Les quiz par cours sont lus à la première ouverture de « Nouveau
+  classement », par l'assemblage (`app/chargerQuizParCours.ts`) : `classement` ne connaît pas `cours`. « Enregistrer »
+  est désactivé tant que le nom (espaces retirés, 150 caractères au plus) est vide ou qu'aucun quiz n'est coché, et
+  pendant l'envoi ; le bandeau indique « simple » ou le nombre de quiz additionnés. Le classement créé rejoint la liste
+  (triée par nom) et devient la sélection. La sélection d'un classement affiche son nom, ses nombres de quiz, de cours
+  et de participants, puis le même formulaire pré-rempli (QUIZZARD-165, « Modifier le classement ») : quiz reliés cochés,
+  pastille « Archivé » et nombre de séances closes pour chacun ; un quiz relié absent des cours lus (archivé) est
+  ajouté à son cours pour rester coché. « Enregistrer » (`PUT`) est désactivé tant que rien ne change ou qu'aucun quiz
+  n'est coché ; le détail recalculé remplace l'ancien et la liste est mise à jour. « Supprimer le classement » ouvre une
+  confirmation (`<dialog>` modal, focus sur « Annuler ») qui prévient que les pages de ce classement insérées dans les
+  cours seront retirées. Sous le formulaire, le classement total (QUIZZARD-164, `ClassementTotal`) : rang, pseudonyme,
+  score total, séances ; ex aequo au même rang, tels que le back les donne ; sans séance close, un message à la place
+  du tableau. Pseudonymes seulement. Textes du détail, de la modification et de la suppression provisoires (hors du
+  dossier UC10). Écarts avec la maquette : nombre de participants absent de la liste des quiz à cocher, « Intégrer au
+  cours » (6) relève de l'UC11.
 
 ### E5 – Quiz en cours (écran projeté) · UC7, UC9, UC14
 
@@ -259,7 +288,10 @@ maquette E5 dans le dépôt : mise en page d'après ce paragraphe et le §2.1. A
 lien en grand avec « Démarrer » ; pendant une question, décompte (`Decompte` de l'UC9), énoncé, histogramme et accès en
 colonne ; en bas « Clore », « Suivant » (« Terminer » après la dernière question) et « Clore le quiz » (avec
 confirmation). Libellés absents de la spec : `seance/presentation/libellesAnimation.ts` **(à valider)**. Écrans
-intermédiaires (UC14) à venir. Images (QUIZZARD-148) : image de la question sous l'énoncé, image d'une proposition
+intermédiaires (UC14, `…/ecran`) : après la clôture, titre de l'écran au-dessus de la correction ; le classement
+(`nbLignes` premières lignes de `…/classement` : rang, pseudonyme, score, évolution ▲ / ▼ / =) remplace la question
+projetée ; `prochainPassage` de `…/etat` affiche « Question suivante dans N s ».
+Images (QUIZZARD-148) : image de la question sous l'énoncé, image d'une proposition
 dans sa ligne de l'histogramme, image d'un élément à relier dans sa colonne et dans la correction (retrouvé par les
 `id` de la correction) ; place réservée aux proportions reçues, image masquée si le serveur ne la sert pas.
 

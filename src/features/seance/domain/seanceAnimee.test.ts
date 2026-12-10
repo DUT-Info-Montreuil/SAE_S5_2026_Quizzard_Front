@@ -99,3 +99,58 @@ describe('règles d\'affichage', () => {
     expect(b.map((x) => [x.lettre, x.nombre, x.part, x.bonne])).toEqual([['A', 4, 1, false], ['B', 0, 0, false]])
   })
 })
+
+describe('écrans intermédiaires et passage automatique (UC14)', () => {
+  const close = () => message(relu(null, etatQuestionOuverteJson()), 'correction', correctionJson())
+
+  // Message réel du back (StompDiffuseurSeance.EcranMessage, docs/API.md du back §4).
+  const ecranJson = (champs: Record<string, unknown> = {}) => ({
+    idQuestion: 12, position: 1, type: 'REPARTITION', rang: 2, delaiApresClotureSec: 4,
+    parametres: { afficherPourcentages: true }, ...champs,
+  })
+  const classementJson = (position = 1) => ({
+    titre: 'Quiz réseaux', position, cumule: false, nombreParticipants: 9,
+    lignes: [{ rang: 1, pseudonyme: 'Renard', scoreTotal: 1800, evolution: 2 }],
+  })
+
+  it('écran d\'une autre question ou mal formé : ignoré', () => {
+    const s = close()
+    expect(message(s, 'ecran', ecranJson({ idQuestion: 99 }))).toBe(s)
+    expect(message(s, 'ecran', ecranJson({ type: 'PODIUM' }))).toBe(s)
+    expect(message(s, 'ecran', ecranJson({ type: undefined, typeEcran: 'REPARTITION' }))).toBe(s)
+    expect(message(s, 'ecran', ecranJson({ position: '1' }))).toBe(s)
+  })
+
+  it('écran reçu gardé ; une relecture REST de la même étape le conserve', () => {
+    const s = message(close(), 'ecran', ecranJson())
+    expect(s?.ecran).toEqual({ idQuestion: 12, position: 1, typeEcran: 'REPARTITION', rang: 2, nbLignes: 5 })
+    const relue = relu(s, etatJson({ statut: 'EN_COURS', position: 1, questionOuverte: false, question: questionJson(), correction: correctionJson() }))
+    expect(relue?.ecran).toEqual(s?.ecran)
+  })
+
+  it('classement : nbLignes de parametres (5 par défaut ou illisible)', () => {
+    const lire = (parametres: unknown) => message(close(), 'ecran', ecranJson({ type: 'CLASSEMENT', parametres }))?.ecran?.nbLignes
+    expect(lire({ nbLignes: 3 })).toBe(3)
+    expect(lire({})).toBe(5)
+    expect(lire({ nbLignes: 0 })).toBe(5)
+    expect(lire(null)).toBe(5)
+  })
+
+  it('…/classement : gardé, un classement plus ancien ne remplace pas le plus récent, mal formé ignoré', () => {
+    const s = message(close(), 'classement', classementJson(2))
+    expect(s?.classement).toEqual({
+      position: 2, nombreParticipants: 9, lignes: [{ rang: 1, pseudonyme: 'Renard', scoreTotal: 1800, evolution: 2 }],
+    })
+    expect(message(s, 'classement', classementJson(1))).toBe(s)
+    expect(message(s, 'classement', { position: 3, nombreParticipants: 9, lignes: 'x' })).toBe(s)
+  })
+
+  it('prochainPassage : échéance sur l\'heure du serveur ; null ou illisible : plus de passage prévu', () => {
+    const s = message(close(), 'etat', { etat: 'EN_COURS', prochainPassage: '2026-12-08T10:00:00Z' })
+    expect(s?.prochainPassage).toEqual({ echeanceMs: Date.UTC(2026, 11, 8, 10), ecartMs: 0 })
+    expect(message(s, 'etat', { etat: 'EN_COURS', prochainPassage: null })?.prochainPassage).toBeNull()
+    expect(message(s, 'etat', { etat: 'EN_COURS', prochainPassage: 'bientôt' })?.prochainPassage).toBeNull()
+    // Message sans le champ (back sans UC14) : sans effet.
+    expect(message(s, 'etat', { etat: 'EN_COURS' })).toBe(s)
+  })
+})

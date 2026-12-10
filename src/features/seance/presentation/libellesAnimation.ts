@@ -43,4 +43,14 @@ export const LIBELLES_ANIMATION = {
   seanceTerminee: 'La séance est terminée. Le lien et le QR code ne sont plus valides.',
   retourEditeur: 'Retour à l\'éditeur',
   reference: 'Référence :',
+
+  // E5, écrans intermédiaires et passage automatique (UC14). TODO(UC14): libellés provisoires.
+  ecrans: { BONNE_REPONSE: 'Bonne réponse', REPARTITION: 'Répartition des réponses', CLASSEMENT: 'Classement' },
+  participants: (nombre: number) => `${nombre} participant${nombre > 1 ? 's' : ''}`,
+  // TODO(UC14) : libellés provisoires, à valider.
+  classementEnChargement: 'Classement en cours de chargement…',
+  evolution: (places: number) => places === 0
+    ? 'Même place'
+    : `${Math.abs(places)} place${Math.abs(places) > 1 ? 's' : ''} ${places > 0 ? 'gagnée' : 'perdue'}${Math.abs(places) > 1 ? 's' : ''}`,
+  prochainPassage: (secondes: number) => `Question suivante dans ${secondes} s`,
 }

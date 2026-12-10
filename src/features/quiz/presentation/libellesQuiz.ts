@@ -117,6 +117,12 @@ export const LIBELLES_QUIZ = {
   delai: (secondes: number) => `+${secondes} s`,
   desactive: 'désactivé',
   afficherEcran: (ecran: string) => `Afficher l'écran « ${ecran} »`,
+  // TODO(UC14): libellé de la poignée absent de la maquette (provisoire).
+  deplacerEcran: (ecran: string) => `Déplacer l'écran « ${ecran} » (flèches haut et bas)`,
+  delaiPassage: 'Passage après (s)', // provisoire
+  delaiEcran: (ecran: string) => `Délai après la clôture de l'écran « ${ecran} », en secondes`,
+  bornesDelai: (min: number, max: number) => `De ${min} à ${max} s`,
+  dureeQuiz: 'Durée par défaut', // provisoire (UC5 : absent de la maquette)
 
   // En-tête (élément 10)
   enregistrer: 'Enregistrer',

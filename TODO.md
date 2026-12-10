@@ -65,6 +65,16 @@ En place (plan [`docs/plans/UC8-rejoindre-quiz.md`](docs/plans/UC8-rejoindre-qui
   suppression automatique n'est pas encore codée côté back). À lier aussi depuis E1 et la connexion LDAP d'un étudiant
   (UC1, UC15) ; la page tutoie, comme les écrans étudiant.
 
+## UC10 « Créer un classement » (E4)
+
+En place, aligné sur le contrat du back (`docs/API.md` du back, §3.6). Reste :
+
+- « Intégrer au cours » (UC11). Le détail d'un classement (QUIZZARD-164), sa modification et sa suppression
+  (QUIZZARD-165) sont en place.
+- Lire les quiz à cocher avec `GET /api/classements/quiz` (livrée par le back : quiz groupés par cours, archivés et
+  nombre de participants compris) au lieu des appels par cours ; afficher le nombre de participants (maquette E4).
+- Faire valider les libellés « provisoire » de `classement/presentation/libellesMesClassements.ts`.
+
 ## UC12 « Consulter le classement » (E9, étudiant)
 
 En place (dossier UC12, partie 4.9) : dernier rang gardé, rang absent avant la première question close, relecture par
@@ -82,8 +92,27 @@ En place (dossier UC12, partie 4.9) : dernier rang gardé, rang absent avant la 
 En place (plan [docs/plans/UC7-lancer-quiz-seance.md](docs/plans/UC7-lancer-quiz-seance.md)). Reste :
 
 - Faire valider les libellés provisoires de E5 et du lancement (U1, U2) et la mise en page de E5 (aucune maquette).
-- Écrans intermédiaires (UC14, `…/ecran`), image de la question (UC4), autorisation
-  « identité non vérifiée » après coup (UC15).
+- Image de la question (UC4), autorisation « identité non vérifiée » après coup (UC15).
+
+## UC14 « Paramétrer le déroulé d'un quiz » (E3 éléments 14 à 17, E5)
+
+En place côté front, d'après le contrat du dossier UC14 (route `/api/quiz/{idQuiz}/deroule` pas encore livrée par le
+back). Reste :
+
+- Vérifier le front contre le back une fois la PR back UC14 fusionnée (forme de `champs` des 422, texte de
+  `DEROULE_INCOHERENT`) ; `/ecran` et `/classement` suivent déjà son `docs/API.md`.
+- Régler `nbLignes` du classement et `afficherPourcentages` de la répartition (envoyés avec leurs défauts : 5, vrai).
+- Délai proposé au passage en automatique (10 s) et libellés « provisoire » à valider.
+- `modeModifie` (mode noté changé) : lu mais non affiché.
+
+## UC5 « Définir la durée d'un quiz » (E3)
+
+Durée par défaut du quiz en place sur la route réelle, d'après le contrat du dossier UC5 (route `/api/quiz/{idQuiz}/duree`
+pas encore livrée par le back). Reste :
+
+- Vérifier le front contre le back une fois la route livrée (forme de `modifiable`, `champs` du 422).
+- « Durée du quiz (N s) » de la carte barème (UC13) ne lit pas encore la durée par défaut : la brancher sur `/duree`.
+- Faire valider le libellé provisoire « Durée par défaut » et la saisie en secondes.
 
 ## UC4 « Choisir le type de question » (E3 éléments 4 à 7, 10, 13 et 18)
 
@@ -126,10 +155,10 @@ En place (plan [docs/plans/UC13-parametrer-bareme-question.md](docs/plans/UC13-p
 
 Contenu des questions branché sur la route réelle (UC4, voir la section suivante). Reste :
 
-- Brancher sur le back : durée par défaut du quiz (UC5, champ de la barre du quiz), réappliquer les quiz (UC6), déroulé et
-  écrans intermédiaires (UC14).
+- Brancher sur le back : réappliquer les quiz (UC6).
 - « Supprimer la question » (QUIZZARD-143) : faire valider le titre et le texte de la confirmation et le libellé
   « Supprimer » (provisoires, `cours/presentation/libelles.ts`) ; tester contre le back (`develop`).
-- Réordonner les écrans intermédiaires (poignée de la maquette) ; ordre fixe pour l'instant.
+- Écrans intermédiaires réordonnables (QUIZZARD-160) : faire valider le libellé de la poignée (provisoire) et le choix
+  « les délais restent aux positions ».
 - Numérotation de la bande des pages : position dans le cours (UC3) ou numéro de page du PDF (maquette) ?
 - Faire valider les libellés « provisoire » de `quiz/presentation/libellesQuiz.ts`.

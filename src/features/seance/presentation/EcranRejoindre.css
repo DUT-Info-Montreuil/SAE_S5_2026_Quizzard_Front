@@ -93,3 +93,16 @@
   color: inherit;
   text-decoration: underline;
 }
+
+/* Responsive (QUIZZARD-163) : même largeur fluide que E8 et E9 ; titre, formulaire et mention gardent une longueur de
+   ligne lisible, en un bloc centré dans la colonne. */
+@media (min-width: 768px) {
+  .ecran-rejoindre-quiz,
+  .ecran-rejoindre-titre,
+  .ecran-rejoindre-formulaire,
+  .ecran-rejoindre-mention {
+    width: 100%;
+    max-width: var(--longueur-ligne-max);
+    margin-inline: auto;
+  }
+}

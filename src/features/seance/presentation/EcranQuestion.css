@@ -222,3 +222,30 @@
   color: color-mix(in srgb, var(--couleur-texte) 75%, var(--couleur-fond));
   font-variant-numeric: tabular-nums;
 }
+
+/* Responsive (QUIZZARD-144) : sur tablette et ordinateur, les propositions du QCM en grille de deux colonnes (comme
+   les quatre couleurs de l'écran projeté), image et vignettes plus grandes. */
+@media (min-width: 768px) {
+  /* Énoncé de longueur de ligne limitée : la colonne est fluide (QUIZZARD-163). */
+  .ecran-question-enonce {
+    max-width: var(--longueur-ligne-max);
+  }
+
+  .zone-qcm {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ecran-question-image .image-seance {
+    max-height: 50dvh;
+  }
+
+  .carte-reponse-image {
+    width: 80px;
+    max-height: 80px;
+  }
+
+  .zone-relier-colonnes {
+    gap: var(--espace);
+  }
+}

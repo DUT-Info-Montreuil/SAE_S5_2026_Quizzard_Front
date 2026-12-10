@@ -28,6 +28,11 @@
   --hauteur-touche-reponse: 62px;
   --arete: 4px;
   --largeur-ecran-max: 480px;
+  /* Écrans étudiant dès 768 px (QUIZZARD-163) : largeur fluide, une part de l'écran avec un plafond, au lieu de
+     paliers fixes. Les textes longs sont limités (45rem, environ 80 caractères) pour rester lisibles. */
+  --part-ecran-etudiant: 92%;
+  --largeur-ecran-plafond: 1600px;
+  --longueur-ligne-max: 45rem;
 
   /* Espacements et tailles de texte (écrans étudiant, d'après la maquette E8) */
   --espace: 16px;
