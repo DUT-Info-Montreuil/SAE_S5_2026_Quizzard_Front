@@ -92,8 +92,8 @@ describe('convertirMessageClassement (corps brut STOMP)', () => {
 })
 
 describe('convertirListeClassements (GET /api/classements)', () => {
-  it('idClassement et nom seulement ; nbQuiz et nbCours relèvent de l\'UC10', () => {
-    expect(convertirListeClassements([{ idClassement: 2, nom: 'Cumul', nbQuiz: 2, nbCours: 1 }])).toEqual([
+  it('idClassement et nom seulement ; nombreQuiz et nombreCours relèvent de l\'UC10', () => {
+    expect(convertirListeClassements([{ idClassement: 2, nom: 'Cumul', nombreQuiz: 2, nombreCours: 1 }])).toEqual([
       { idClassement: 2, nom: 'Cumul' },
     ])
   })

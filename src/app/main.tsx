@@ -6,7 +6,6 @@ import '../shared/styles/police.css'
 import '../index.css'
 import { ROUTE_MENTION_INFORMATION } from '../shared/config/routesPubliques.ts'
 import { ConnexionProvisoire } from './ConnexionProvisoire.tsx'
-import { PageAVenir } from './PageAVenir.tsx'
 import { PageMentionInformation } from './PageMentionInformation.tsx'
 import { RouteMesCours } from './RouteMesCours.tsx'
 import { RouteQuestion } from './RouteQuestion.tsx'
@@ -32,7 +31,7 @@ const routeur = createBrowserRouter([
     path: '/cours/:idCours/resultats/:idSession/corrections/:idQuestion',
     lazy: async () => ({ Component: (await import('./RouteCorrection.tsx')).RouteCorrection }),
   },
-  { path: '/classements', element: <PageAVenir titre="Mes classements" /> },
+  { path: '/classements', lazy: async () => ({ Component: (await import('./RouteMesClassements.tsx')).RouteMesClassements }) },
   // E5 « Quiz en cours » (enseignant, projeté), en `lazy` comme l'éditeur.
   { path: '/seances/:idSession', lazy: async () => ({ Component: (await import('./RouteSeance.tsx')).RouteSeance }) },
   // E6 « Classement » (enseignant, projeté, UC11), en `lazy` comme E5.

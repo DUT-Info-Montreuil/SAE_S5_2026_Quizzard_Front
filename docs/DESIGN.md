@@ -157,7 +157,7 @@ Onze écrans : six pour l'enseignant, deux projetés en salle, trois pour l'étu
 - Erreurs d'import affichées clairement : fichier non PDF, trop lourd, déjà importé.
 - **Réalisé (UC2)** : `features/cours`, route `/cours`. Type et taille contrôlés avant l'envoi ; erreurs du fichier et
   du titre sous leur champ ; PDF déjà importé : « Importer quand même » ou « Ne pas importer ». « Nouvelle version »
-  est désactivé (UC6) ; l'écran E4 est à venir, E10 est en place (UC17).
+  est désactivé (UC6) ; les écrans E4 (UC10) et E10 (UC17) sont en place.
 - **Visuel (d'après la maquette E2)** : barre d'en-tête blanche (logo, « Mes cours », « Mes classements », nom
   « A. Nom » en pastille violette, « Se déconnecter ») ; sous le titre, nombre de cours et de quiz ; zone d'import
   toujours visible (bordure violette en pointillés, bouton rouge « Choisir un fichier ») qui déplie le titre et
@@ -251,6 +251,13 @@ réelle, `app/EcranEditeurCours` (avec le hook `app/useQuestionsEditeur`) branch
 - Quiz reliés : cases à cocher regroupées par cours, plusieurs cours possibles ; les scores sont additionnés.
 - « Enregistrer » recalcule le classement ; « Intégrer au cours » : choix du cours et de l'emplacement, insère une page
   de classement animée.
+- **Réalisé (UC10)** : `features/classement` (`EcranMesClassements`, hook `useMesClassements`), route `/classements`,
+  d'après la maquette E4 (éléments 1 à 5). Les quiz par cours sont lus à la première ouverture de « Nouveau
+  classement », par l'assemblage (`app/chargerQuizParCours.ts`) : `classement` ne connaît pas `cours`. « Enregistrer »
+  est désactivé tant que le nom (espaces retirés, 150 caractères au plus) est vide ou qu'aucun quiz n'est coché, et
+  pendant l'envoi ; le bandeau indique « simple » ou le nombre de quiz additionnés. Le classement créé rejoint la liste
+  (triée par nom) et devient la sélection. Écarts avec la maquette : pas de nombre de participants (absent du contrat),
+  détail d'un classement existant limité au nom et aux nombres (UC12), « Intégrer au cours » (6) relève de l'UC11.
 
 ### E5 – Quiz en cours (écran projeté) · UC7, UC9, UC14
 

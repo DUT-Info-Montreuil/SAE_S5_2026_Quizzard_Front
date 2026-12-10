@@ -65,6 +65,16 @@ En place (plan [`docs/plans/UC8-rejoindre-quiz.md`](docs/plans/UC8-rejoindre-qui
   suppression automatique n'est pas encore codée côté back). À lier aussi depuis E1 et la connexion LDAP d'un étudiant
   (UC1, UC15) ; la page tutoie, comme les écrans étudiant.
 
+## UC10 « Créer un classement » (E4)
+
+En place, aligné sur le contrat du back (`docs/API.md` du back, §3.6). Reste :
+
+- Détail d'un classement existant, renommer, relier ou délier des quiz (`PUT` / `DELETE`, UC12), « Intégrer au cours »
+  (UC11).
+- Lire les quiz à cocher avec `GET /api/classements/quiz` (livrée par le back : quiz groupés par cours, archivés et
+  nombre de participants compris) au lieu des appels par cours ; afficher le nombre de participants (maquette E4).
+- Faire valider les libellés « provisoire » de `classement/presentation/libellesMesClassements.ts`.
+
 ## UC12 « Consulter le classement » (E9, étudiant)
 
 En place (dossier UC12, partie 4.9) : dernier rang gardé, rang absent avant la première question close, relecture par
