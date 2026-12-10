@@ -57,6 +57,13 @@ export const LIBELLES_QUIZ = {
   droite: (n: number) => `Élément ${n} à droite`, // provisoire
   ajouterPaire: '+ Paire', // provisoire
   retirerPaire: (n: number) => `Retirer la paire ${n}`, // provisoire
+  // Image d'une réponse (QUIZZARD-147) : libellés provisoires, absents du dossier. `reponse` : « proposition A »,
+  // « élément 2 à gauche ».
+  imageReponse: (reponse: string) => `Image de la ${reponse}`, // provisoire
+  ajouterImageReponse: (reponse: string) => `Ajouter une image à la ${reponse}`, // provisoire
+  retirerImageReponse: (reponse: string) => `Retirer l'image de la ${reponse}`, // provisoire
+  reponseProposition: (lettre: string) => `proposition ${lettre}`, // provisoire
+  reponseElement: (n: number, cote: 'gauche' | 'droite') => `réponse ${n} à ${cote}`, // provisoire
   // Motifs de réponse libre (élément 13) : libellés provisoires (plan UC4, Q2).
   motif: (n: number) => `Motif ${n}`, // provisoire
   modeMotif: (n: number) => `Mode du motif ${n}`, // provisoire

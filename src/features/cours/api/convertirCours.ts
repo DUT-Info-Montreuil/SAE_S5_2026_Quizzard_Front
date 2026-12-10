@@ -2,7 +2,9 @@
 // forme : une fonction par route. Chaque réponse est vérifiée champ par champ ; mal formée, elle donne `null`.
 // Aucune règle métier ici : numérotation et transitions sont dans cours/domain.
 
-import type { Cours, PageInseree, PageQuizInseree, QuizResume, TypePage, VersionCours } from '../domain/cours.ts'
+import type {
+  Cours, PageClassementInseree, PageInseree, PageQuizInseree, QuizResume, TypePage, VersionCours,
+} from '../domain/cours.ts'
 
 type Objet = Record<string, unknown>
 
@@ -28,8 +30,21 @@ function lirePage(valeur: unknown): PageInseree | null {
   if (!estEntier(idPage) || !estEntier(numeroPage) || !estEntier(ordre)) return null
   if (!TYPES_PAGE.includes(type as TypePage)) return null
   if (titreQuiz !== null && typeof titreQuiz !== 'string') return null
-  const page: PageInseree = { idPage, numeroPage, ordre, type: type as TypePage, titreQuiz }
-  return estEntier(valeur.idQuiz) ? { ...page, idQuiz: valeur.idQuiz } : page
+  // `idClassement` et `nomClassement` (UC11) : nuls pour une page de quiz, absents d'une ancienne réponse. Un champ mal
+  // typé est refusé, jamais ignoré : l'éditeur n'affiche pas une page à moitié lue.
+  const { idQuiz, idClassement, nomClassement } = valeur
+  if (idClassement !== undefined && idClassement !== null && !estEntier(idClassement)) return null
+  if (nomClassement !== undefined && nomClassement !== null && typeof nomClassement !== 'string') return null
+  return {
+    idPage,
+    numeroPage,
+    ordre,
+    type: type as TypePage,
+    titreQuiz,
+    ...(estEntier(idQuiz) ? { idQuiz } : {}),
+    ...(estEntier(idClassement) ? { idClassement } : {}),
+    ...(typeof nomClassement === 'string' ? { nomClassement } : {}),
+  }
 }
 
 /** `lirePage` plus la question de la page de quiz (`idQuestion`, UC4), absente d'une page de classement. */
@@ -63,8 +78,8 @@ export function convertirCours(valeur: unknown): Cours | null {
 
 /**
  * `GET /api/cours/{idCours}/versions/{idVersion}/pages` : pages insérées, forme
- * `[{idPage, numeroPage, ordre, type, idQuestion, idQuiz, titreQuiz}]` (même forme que `pages` du 201) ; `null` si
- * mal formé.
+ * `[{idPage, numeroPage, ordre, type, idQuestion, idQuiz, titreQuiz, idClassement, nomClassement}]` (même forme que
+ * `pages` des 201 et que la réponse de `PATCH /api/pages/{idPage}`) ; `null` si mal formé.
  */
 export function convertirPages(valeur: unknown): PageInseree[] | null {
   return estListe(valeur, lirePageAvecQuestion)
@@ -100,4 +115,19 @@ export function convertirPageQuizInseree(valeur: unknown): PageQuizInseree | nul
   const pages = convertirPages(valeur.pages)
   if (pages === null) return null
   return { idPage, idQuiz, titreQuiz, quizCree, idQuestion, numeroPage, ordre, pages }
+}
+
+/** Réponse 201 de `POST /api/cours/{idCours}/versions/{idVersion}/pages` (dossier, UC11) ; `null` si mal formée. */
+export function convertirPageClassementInseree(valeur: unknown): PageClassementInseree | null {
+  if (!estObjet(valeur)) return null
+  const { idPage, idClassement, nomClassement, numeroPage, ordre } = valeur
+  if (
+    !estEntier(idPage) || !estEntier(idClassement) || typeof nomClassement !== 'string' ||
+    !estEntier(numeroPage) || !estEntier(ordre)
+  ) {
+    return null
+  }
+  const pages = convertirPages(valeur.pages)
+  if (pages === null) return null
+  return { idPage, idClassement, nomClassement, numeroPage, ordre, pages }
 }

@@ -194,3 +194,77 @@ describe('réponse libre : motifs (élément 13)', () => {
     expect(screen.getByRole('textbox', { name: 'Motif 1' })).toHaveAccessibleDescription('Ce motif n\'est pas une expression régulière valide.')
   })
 })
+
+describe('image d\'une réponse (QUIZZARD-147)', () => {
+  const IMAGE = { idImage: 32, largeur: 600, hauteur: 400 }
+  const fichier = () => new File([new Uint8Array([0x89, 0x50])], 'r.png', { type: 'image/png' })
+
+  it('un bouton par proposition ; le fichier choisi remonte avec sa cible', async () => {
+    const onChoisirImage = vi.fn()
+    const c = qcm()
+    const { container } = render(<CarteContenuQuestion contenu={c} onAction={vi.fn()} onChoisirImage={onChoisirImage} />)
+    expect(screen.getByRole('button', { name: 'Ajouter une image à la proposition A' })).toBeInTheDocument()
+    const champs = container.querySelectorAll<HTMLInputElement>('input[type="file"]')
+    await userEvent.upload(champs[1], fichier())
+    expect(onChoisirImage).toHaveBeenCalledWith({ genre: 'PROPOSITION', id: c.propositions[1].id }, expect.any(File))
+  })
+
+  it('avec une image : vignette et « Retirer l\'image », qui retire l\'image de cette proposition seulement', async () => {
+    const onContenu = vi.fn()
+    const avecImage = contenuDepuisServeur({
+      type: 'QCM', enonce: 'Q', image: null, paires: [], motifs: [],
+      propositions: [{ libelle: '', estCorrecte: true, image: IMAGE }, { libelle: 'SMTP', estCorrecte: false }],
+    })
+    render(<BancImages initial={avecImage} apercus={{ 32: { url: 'blob:32' } }} onContenu={onContenu} />)
+    expect(screen.getByRole('img', { name: 'Image de la proposition A' })).toHaveAttribute('src', 'blob:32')
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer l\'image de la proposition A' }))
+    const dernier = onContenu.mock.lastCall?.[0] as ContenuEdite
+    expect(dernier.propositions.map((p) => p.image)).toEqual([null, null])
+    expect(screen.getByRole('button', { name: 'Ajouter une image à la proposition A' })).toBeInTheDocument()
+  })
+
+  it('points à relier : une image à gauche et une à droite par paire ; pas d\'image pour un motif', () => {
+    const { rerender } = render(<CarteContenuQuestion contenu={contenuVide('POINTS_A_RELIER')} onAction={vi.fn()} onChoisirImage={vi.fn()} />)
+    expect(screen.getByRole('button', { name: 'Ajouter une image à la réponse 1 à gauche' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ajouter une image à la réponse 1 à droite' })).toBeInTheDocument()
+    rerender(<CarteContenuQuestion contenu={contenuVide('REPONSE_LIBRE')} onAction={vi.fn()} onChoisirImage={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: /Ajouter une image/ })).toBeNull()
+  })
+
+  it('sans `onChoisirImage` : aucun bouton d\'image ; refus du fichier : message sous la réponse', () => {
+    const c = qcm()
+    const { rerender } = render(<CarteContenuQuestion contenu={c} onAction={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: /Ajouter une image/ })).toBeNull()
+    rerender(
+      <CarteContenuQuestion
+        contenu={c}
+        onAction={vi.fn()}
+        onChoisirImage={vi.fn()}
+        erreurImageReponse={{ cible: { genre: 'PROPOSITION', id: c.propositions[0].id }, message: 'L\'image dépasse 2 Mo.' }}
+      />,
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent('L\'image dépasse 2 Mo.')
+  })
+})
+
+/** La carte pilotée par le vrai reducer, avec les images des réponses. */
+function BancImages({ initial, apercus, onContenu }: {
+  initial: ContenuEdite
+  apercus: Record<number, { url: string }>
+  onContenu(c: ContenuEdite): void
+}) {
+  const [contenu, setContenu] = useState(initial)
+  return (
+    <CarteContenuQuestion
+      contenu={contenu}
+      apercus={apercus}
+      onChoisirImage={vi.fn()}
+      onAction={(action) => {
+        const suivant = reduireContenu(contenu, action)
+        setContenu(suivant)
+        onContenu(suivant)
+      }}
+    />
+  )
+}
+

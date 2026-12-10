@@ -74,6 +74,7 @@ function fausseApiEditeur(cours: Cours = COURS) {
     insererPageQuiz: vi.fn(),
     retirerPage: vi.fn(),
     deplacerPage: vi.fn(),
+    archiverQuestion: vi.fn<ApiEditeurCours['archiverQuestion']>(async () => ({ resultat: 'REUSSIE', pages: null })),
   }
   // Insertion, retrait et déplacement ne servent pas ici : le type complet de l'API (qui s'enrichit, UC11) reste accepté.
   return api as typeof api & ApiEditeurCours
@@ -381,3 +382,65 @@ describe('E3 branché sur le barème et la durée (UC13)', () => {
     expect(partiels).toHaveAccessibleDescription('Sans objet pour une réponse libre : tout ou rien.')
   })
 })
+
+describe('E3 : image d\'une réponse (QUIZZARD-147)', () => {
+  it('image choisie pour la proposition B : téléversée, puis envoyée avec « Enregistrer » sur cette proposition seulement', async () => {
+    const api = fausseApiContenus({
+      televerserImage: vi.fn<ApiContenus['televerserImage']>(async () => ({
+        idImage: 32, largeur: 600, hauteur: 400, typeMime: 'image/png', tailleOctets: 10,
+      })),
+    })
+    monter(fausseApiEditeur(), api)
+    await screen.findByRole('button', { name: 'Lancer la présentation' })
+    await userEvent.click(pagesQuiz()[0])
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Énoncé' })).toHaveValue('Quel protocole ?'))
+    const ajout = screen.getByRole('button', { name: 'Ajouter une image à la proposition B' })
+    const champ = ajout.previousElementSibling as HTMLInputElement
+    await userEvent.upload(champ, new File([new Uint8Array([0x89, 0x50])], 'b.png', { type: 'image/png' }))
+    await waitFor(() => expect(api.televerserImage).toHaveBeenCalledTimes(1))
+    expect(await screen.findByRole('button', { name: 'Retirer l\'image de la proposition B' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() => expect(api.enregistrerContenu).toHaveBeenCalledTimes(1))
+    const [, corps] = api.enregistrerContenu.mock.calls[0]
+    expect(corps.propositions).toEqual([
+      { libelle: 'LDAP', estCorrecte: true },
+      { libelle: 'SMTP', estCorrecte: false, idImage: 32 },
+    ])
+  })
+})
+describe('E3 : supprimer la question d\'une page de quiz (QUIZZARD-143)', () => {
+  const ouvrir = async (indice = 0) => {
+    await screen.findByRole('button', { name: 'Lancer la présentation' })
+    await userEvent.click(pagesQuiz()[indice])
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Énoncé' })).not.toHaveValue(''))
+  }
+
+  it('« Supprimer la question » sous l\'aperçu, à côté de « Retirer » ; confirmé : DELETE, pages relues, éditeur vidé', async () => {
+    const apiEditeur = fausseApiEditeur()
+    const { api } = monter(apiEditeur)
+    await ouvrir(0)
+    const actions = screen.getByRole('group', { name: 'Actions sur la page de quiz' })
+    expect(within(actions).getByRole('button', { name: 'Retirer' })).toBeInTheDocument()
+    apiEditeur.lirePagesInserees.mockResolvedValueOnce(PAGES.slice(1))
+    await userEvent.click(within(actions).getByRole('button', { name: 'Supprimer la question' }))
+    const dialogue = screen.getByRole('dialog', { hidden: true })
+    await userEvent.click(within(dialogue).getByRole('button', { name: 'Supprimer', hidden: true }))
+
+    await waitFor(() => expect(pagesQuiz()).toHaveLength(2))
+    expect(apiEditeur.archiverQuestion).toHaveBeenCalledWith(20, expect.any(AbortSignal))
+    expect(screen.queryByRole('textbox', { name: 'Énoncé' })).toBeNull()
+    // La question supprimée n'est jamais relue (le back répondrait 404).
+    expect(api.lireContenu.mock.calls.filter(([id]) => id === 20)).toHaveLength(1)
+  })
+
+  it('quiz en séance (barème non modifiable) : bouton grisé, aucun appel', async () => {
+    const api = fausseApiContenus({ lireBareme: vi.fn(async (id: number) => bareme(id, { modifiable: false })) })
+    const apiEditeur = fausseApiEditeur()
+    monter(apiEditeur, api)
+    await ouvrir(0)
+    expect(screen.getByRole('button', { name: 'Supprimer la question' })).toBeDisabled()
+    expect(apiEditeur.archiverQuestion).not.toHaveBeenCalled()
+  })
+})
+

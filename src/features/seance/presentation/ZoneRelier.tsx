@@ -1,6 +1,9 @@
 import { useState } from 'react'
+import type { CibleImageSeance } from '../api/imagesSeance.ts'
 import { delier, relier } from '../domain/question.ts'
 import type { ElementARelier, Lien } from '../domain/question.ts'
+import { ImageSeance } from './ImageSeance.tsx'
+import { LIBELLES_IMAGES } from './libellesImagesSeance.ts'
 
 interface ZoneRelierProps {
   elementsGauche: ElementARelier[]
@@ -8,17 +11,35 @@ interface ZoneRelierProps {
   liens: Lien[]
   onChanger: (liens: Lien[]) => void
   desactive: boolean
+  /** Adresse de l'image d'un élément (QUIZZARD-148) ; absente : pas d'image. */
+  adresseImage?: (cible: CibleImageSeance) => string
 }
 
 /**
  * E8-3, points à relier (D8) : toucher un élément à gauche, puis un élément à droite. Toucher un élément déjà relié
  * défait son lien. Chaque paire porte le numéro de l'élément de gauche : la couleur ne porte pas seule le sens.
+ * Les `id` sont la place de chaque élément dans sa colonne (QUIZZARD-148) : un même `id` à gauche et à droite ne dit
+ * rien, les liens renvoient les `id` reçus tels quels.
  */
-export function ZoneRelier({ elementsGauche, elementsDroite, liens, onChanger, desactive }: ZoneRelierProps) {
+export function ZoneRelier({ elementsGauche, elementsDroite, liens, onChanger, desactive, adresseImage }: ZoneRelierProps) {
   // État d'interface seul : l'élément de gauche touché, en attente de son élément de droite.
   const [gaucheChoisi, setGaucheChoisi] = useState<number | null>(null)
   const numero = (idGauche: number) => elementsGauche.findIndex((e) => e.id === idGauche) + 1
-  const libelleDroite = (id: number) => elementsDroite.find((e) => e.id === id)?.libelle ?? ''
+  // Nom lu d'un élément : son libellé, ou le texte de son image s'il n'a qu'une image.
+  const nom = (e: ElementARelier, cote: 'gauche' | 'droite', rang: number) =>
+    e.libelle !== '' ? e.libelle : LIBELLES_IMAGES.element(rang, cote)
+  const libelleDroite = (id: number) => {
+    const rang = elementsDroite.findIndex((e) => e.id === id)
+    return rang < 0 ? '' : nom(elementsDroite[rang], 'droite', rang + 1)
+  }
+  const image = (e: ElementARelier, cote: 'gauche' | 'droite', rang: number) => e.image && adresseImage && (
+    <ImageSeance
+      className="carte-reponse-image"
+      adresse={adresseImage({ genre: 'ELEMENT', cote, id: e.id })}
+      dimensions={e.image}
+      alt={LIBELLES_IMAGES.element(rang, cote)}
+    />
+  )
 
   function toucherGauche(id: number) {
     if (liens.some((l) => l.gauche === id)) {
@@ -58,11 +79,12 @@ export function ZoneRelier({ elementsGauche, elementsDroite, liens, onChanger, d
                   onClick={() => toucherGauche(e.id)}
                   aria-label={
                     lien
-                      ? `${i + 1}. ${e.libelle}, relié à ${libelleDroite(lien.droite)}. Toucher pour défaire le lien.`
-                      : `${i + 1}. ${e.libelle}`
+                      ? `${i + 1}. ${nom(e, 'gauche', i + 1)}, relié à ${libelleDroite(lien.droite)}. Toucher pour défaire le lien.`
+                      : `${i + 1}. ${nom(e, 'gauche', i + 1)}`
                   }
                 >
                   <span className="carte-reponse-lettre lettre-1" aria-hidden="true">{i + 1}</span>
+                  {image(e, 'gauche', i + 1)}
                   <span className="carte-reponse-libelle">{e.libelle}</span>
                 </button>
               </li>
@@ -70,7 +92,7 @@ export function ZoneRelier({ elementsGauche, elementsDroite, liens, onChanger, d
           })}
         </ul>
         <ul className="zone-relier-colonne" aria-label="Éléments de droite">
-          {elementsDroite.map((e) => {
+          {elementsDroite.map((e, j) => {
             const lien = liens.find((l) => l.droite === e.id)
             return (
               <li key={e.id}>
@@ -82,10 +104,11 @@ export function ZoneRelier({ elementsGauche, elementsDroite, liens, onChanger, d
                   onClick={() => toucherDroite(e.id)}
                   aria-label={
                     lien
-                      ? `${e.libelle}, relié à ${numero(lien.gauche)}. Toucher pour défaire le lien.`
-                      : e.libelle
+                      ? `${nom(e, 'droite', j + 1)}, relié à ${numero(lien.gauche)}. Toucher pour défaire le lien.`
+                      : nom(e, 'droite', j + 1)
                   }
                 >
+                  {image(e, 'droite', j + 1)}
                   <span className="carte-reponse-libelle">{e.libelle}</span>
                   {lien && (
                     <span className="carte-reponse-lettre lettre-1" aria-hidden="true">{numero(lien.gauche)}</span>

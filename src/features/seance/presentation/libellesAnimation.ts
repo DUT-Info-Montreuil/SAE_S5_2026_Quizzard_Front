@@ -36,6 +36,8 @@ export const LIBELLES_ANIMATION = {
   terminer: 'Terminer',
   clore: 'Clore',
   cloreQuiz: 'Clore le quiz',
+  // UC11 : ouvre l'écran projeté E6 « Classement ». Libellé absent de la spec (plan UC11, U1).
+  afficherClassement: 'Afficher le classement',
   confirmerFin: 'Terminer la séance ? Le lien et le QR code ne seront plus valides.',
   confirmerFinBouton: 'Terminer la séance',
   seanceTerminee: 'La séance est terminée. Le lien et le QR code ne sont plus valides.',

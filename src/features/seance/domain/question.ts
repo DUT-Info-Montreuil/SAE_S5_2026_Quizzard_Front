@@ -1,22 +1,36 @@
 // Types du domaine de l'UC9 « Répondre à une question » et règles de saisie (plan UC9, B2).
 // Domaine pur : aucun import de React, du réseau ni de STOMP.
 
+/**
+ * Dimensions d'une image de la séance (QUIZZARD-148, ticket back 146) : le fichier se lit sur la route publique de la
+ * séance (`adresseImageSeance`), la place est réservée avec ces proportions pour que l'écran ne saute pas.
+ */
+export interface DimensionsImage {
+  largeur: number
+  hauteur: number
+}
+
 /** Proposition d'un QCM. */
 export interface Proposition {
   idProposition: number
+  /** Vide pour une proposition qui n'a qu'une image. */
   libelle: string
+  image?: DimensionsImage
 }
 
-/** Élément d'une question « points à relier ». */
-// TODO(UC9): forme du message de question pour POINTS_A_RELIER inconnue (plan UC9, questions B6 et B9).
-// Valeur provisoire : deux listes d'éléments, chacun avec un identifiant et un libellé.
+/**
+ * Élément d'une question « points à relier » (QUIZZARD-148). `id` = place de l'élément dans sa colonne (1, 2, 3…),
+ * colonnes mélangées par le serveur, dans le même ordre pour tous : le même `id` à gauche et à droite ne veut rien
+ * dire, aucune paire ne se déduit des `id`.
+ */
 export interface ElementARelier {
   id: number
+  /** Vide pour un élément qui n'a qu'une image. */
   libelle: string
+  image?: DimensionsImage
 }
 
-/** Lien entre un élément de gauche et un élément de droite (identifiants des éléments). */
-// TODO(UC9): que désignent `gauche` et `droite` dans `liens` (plan UC9, question B9) ?
+/** Lien entre un élément de gauche et un élément de droite : les `id` reçus, renvoyés tels quels (QUIZZARD-148). */
 export interface Lien {
   gauche: number
   droite: number
@@ -29,9 +43,8 @@ interface QuestionCommune {
   dureeSec: number
   /** Échéance telle qu'envoyée par le back ; à lire avec `lireInstantServeur` uniquement (D11). */
   echeance: string | number
-  /** Image affichée sous l'énoncé, si elle existe (D15). */
-  // TODO(UC9): route et en-tête pour charger l'image (plan UC9, question B12). Valeur provisoire : une URL.
-  image?: string
+  /** Image affichée sous l'énoncé, si elle existe (D15 ; QUIZZARD-148 : dimensions, fichier sur la route publique). */
+  image?: DimensionsImage
 }
 
 // TODO(UC9): valeur exacte du type QCM envoyée par le back inconnue (plan UC9, question B6). Valeur provisoire : 'QCM'.
@@ -151,7 +164,8 @@ export function saisieVide(question: Question): ReponseSaisie {
 
 /**
  * Dernier rang connu de l'étudiant (UC12, E9-3) : reçu à chaque clôture sur `/user/queue/resultat`, ou relu par
- * `GET …/classement/moi` après une (re)connexion, le broker ne rejouant pas les messages manqués.
+ * `GET …/classement/moi` après une (re)connexion, le broker ne rejouant pas les messages manqués. À défaut, score et
+ * rang relus par `GET …/etat` (QUIZZARD-84), sans évolution ni points de la question.
  */
 export interface RangConnu {
   /** Position de la dernière question close (0 avant la première) ; `null` si le message ne la donne pas. */
@@ -159,9 +173,27 @@ export interface RangConnu {
   /** `null` avant la première clôture : « Ton rang s'affichera après la première question. » */
   rang: number | null
   nombreParticipants: number
-  evolution: number
-  points: number
+  /** `null` si inconnue (rang relu par `GET …/etat`, qui ne la donne pas) : elle n'est pas affichée. */
+  evolution: number | null
+  /** Points de la dernière question close ; `null` si inconnus (`GET …/etat`). */
+  points: number | null
   scoreTotal: number
+}
+
+/**
+ * Score et rang de la **dernière question close**, lus dans `GET …/etat` (QUIZZARD-84, docs/API.md du back §3.5) : les
+ * points d'une question encore ouverte n'y entrent pas, sinon le score dirait si la réponse est juste avant la
+ * clôture. `rang` est `null` avant la première clôture.
+ */
+export interface ScoreEtat {
+  scoreTotal: number
+  rang: number | null
+  nombreParticipants: number
+}
+
+/** Rang connu tiré de `GET …/etat` : sans position, ce qui laisse une relecture ou un message le remplacer. */
+export function rangDeEtat({ scoreTotal, rang, nombreParticipants }: ScoreEtat): RangConnu {
+  return { position: null, rang, nombreParticipants, evolution: null, points: null, scoreTotal }
 }
 
 export function rangDeResultat(resultat: ResultatQuestion): RangConnu {

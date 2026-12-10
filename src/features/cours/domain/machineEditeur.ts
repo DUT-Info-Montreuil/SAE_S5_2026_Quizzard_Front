@@ -12,12 +12,18 @@
 //
 //   PRET, insertion :
 //   AUCUNE            ──SELECTIONNER────────────────────────────▶ AUCUNE (sélection changée)
-//   AUCUNE            ──OUVRIR_CHOIX (insertion non bloquée)────▶ CHOIX_QUIZ (quiz proposé : `quizParDefaut`)
-//   CHOIX_QUIZ        ──ANNULER_CHOIX (« Annuler » ou Échap)────▶ AUCUNE
-//   CHOIX_QUIZ        ──CONFIRMER (idQuiz, ou null : nouveau)───▶ ENVOI (message effacé, boutons désactivés)
-//   ENVOI             ──INSERTION_REUSSIE (201)─────────────────▶ AUCUNE : pages = réponse.pages, quiz ajouté si
+//   AUCUNE            ──OUVRIR_CHOIX (insertion non bloquée)────▶ CHOIX_CONTENU (quiz proposé : `quizParDefaut` ;
+//                                                                  classement proposé : celui de la dernière insertion)
+//   CHOIX_CONTENU     ──ANNULER_CHOIX (« Annuler » ou Échap)────▶ AUCUNE
+//   CHOIX_CONTENU     ──CONFIRMER (idQuiz, ou null : nouveau)───▶ ENVOI (contenu = quiz ; message effacé, boutons
+//                                                                  désactivés)
+//   CHOIX_CONTENU     ──CONFIRMER_CLASSEMENT (idClassement)─────▶ ENVOI (contenu = classement, UC11)
+//   ENVOI             ──INSERTION_REUSSIE (201, quiz)───────────▶ AUCUNE : pages = réponse.pages, quiz ajouté si
 //                                                                  quizCree, sélection = nouvelle page
+//   ENVOI             ──INSERTION_CLASSEMENT_REUSSIE (201)──────▶ AUCUNE : pages = réponse.pages, sélection = nouvelle
+//                                                                  page, classement mémorisé (UC11)
 //   ENVOI             ──INSERTION_REFUSEE (401)─────────────────▶ CONNEXION
+//   CHOIX_CONTENU     ──SESSION_EXPIREE (401 de la liste des classements, UC11)──▶ CONNEXION
 //   ENVOI             ──INSERTION_REFUSEE (VERSION_PERIMEE, EMPLACEMENT_INVALIDE)──▶ AUCUNE + message +
 //                                                                  « Recharger », insertion bloquée
 //   ENVOI             ──INSERTION_REFUSEE (autre)───────────────▶ AUCUNE + message (+ « Recharger » si §4)
@@ -26,27 +32,41 @@
 //                                                                  a réussi (la page a peut-être été créée)
 //   ENVOI             : OUVRIR_CHOIX, CONFIRMER, RECHARGER, SELECTIONNER ignorés (une seule insertion à la fois, D12)
 //
-//   PRET, retrait et déplacement d'une page de quiz (boutons de l'aperçu, demande du back du 26/11/2026) :
-//   AUCUNE            ──DEMANDER_RETRAIT (page de quiz sélectionnée, non bloqué)──▶ CONFIRMATION_RETRAIT
+//   PRET, retrait et déplacement d'une page insérée, de quiz ou de classement (boutons de l'aperçu, demande du back du
+//   26/11/2026 ; UC11, plan D10) :
+//   AUCUNE            ──DEMANDER_RETRAIT (page insérée sélectionnée, non bloqué)──▶ CONFIRMATION_RETRAIT
 //   CONFIRMATION_RETRAIT ──CONFIRMER_RETRAIT───────────────────▶ RETRAIT (message effacé, boutons désactivés)
 //   RETRAIT           ──RETRAIT_REUSSI (204, pages relues)──────▶ AUCUNE : pages relues, sélection = page du PDF
 //                                                                  qui précédait ; relecture échouée → page ôtée
 //                                                                  de la liste + message de chargement + « Recharger »
-//   AUCUNE            ──DEMANDER_DEPLACEMENT (page de quiz sélectionnée, non bloqué)──▶ CHOIX_DEPLACEMENT
+//   AUCUNE            ──DEMANDER_DEPLACEMENT (page insérée sélectionnée, non bloqué)──▶ CHOIX_DEPLACEMENT
 //                                                                  (les boutons « Insérer un quiz ici » choisissent
 //                                                                  le nouvel emplacement)
 //   CHOIX_DEPLACEMENT ──DEPLACER (emplacement)──────────────────▶ DEPLACEMENT (message effacé, boutons désactivés)
 //   DEPLACEMENT       ──DEPLACEMENT_REUSSI (200)────────────────▶ AUCUNE : pages = réponse, page toujours
 //                                                                  sélectionnée
-//   CHOIX_QUIZ | CONFIRMATION_RETRAIT | CHOIX_DEPLACEMENT ──ANNULER_CHOIX──▶ AUCUNE
-//   RETRAIT | DEPLACEMENT ──MODIFICATION_REFUSEE──────────────▶ comme INSERTION_REFUSEE (lireErreurModification)
-//   RETRAIT | DEPLACEMENT ──ECHEC_RESEAU_MODIFICATION──────────▶ comme ECHEC_RESEAU_INSERTION (texte provisoire)
-//   RETRAIT | DEPLACEMENT : RECHARGER et SELECTIONNER ignorés, comme pendant ENVOI
+//
+//   PRET, suppression de la question d'une page de quiz (QUIZZARD-143, `DELETE /api/questions/{idQuestion}`) :
+//   AUCUNE            ──DEMANDER_SUPPRESSION (page de quiz avec question sélectionnée, non bloqué)──▶
+//                                                                  CONFIRMATION_SUPPRESSION
+//   CONFIRMATION_SUPPRESSION ──CONFIRMER_SUPPRESSION───────────▶ SUPPRESSION (message effacé, boutons désactivés)
+//   SUPPRESSION       ──SUPPRESSION_REUSSIE (204, pages relues)──▶ comme RETRAIT_REUSSI : la question est archivée et
+//                                                                  sa page retirée par le back ; le quiz reste listé
+//
+//   CHOIX_CONTENU | CONFIRMATION_RETRAIT | CONFIRMATION_SUPPRESSION | CHOIX_DEPLACEMENT ──ANNULER_CHOIX──▶ AUCUNE
+//   RETRAIT | DEPLACEMENT | SUPPRESSION ──MODIFICATION_REFUSEE──▶ comme INSERTION_REFUSEE (lireErreurModification) ;
+//                                                                  pages relues jointes (404 QUESTION_INTROUVABLE) :
+//                                                                  liste remplacée, sélection sur la page du PDF si la
+//                                                                  page sélectionnée a disparu
+//   RETRAIT | DEPLACEMENT | SUPPRESSION ──ECHEC_RESEAU_MODIFICATION──▶ comme ECHEC_RESEAU_INSERTION (texte provisoire)
+//   RETRAIT | DEPLACEMENT | SUPPRESSION : RECHARGER et SELECTIONNER ignorés, comme pendant ENVOI
 //
 // « Erreur d'insertion » : PRET, insertion AUCUNE, `erreur` non nulle (bandeau). Elle s'efface à la tentative
 // suivante (CONFIRMER) ou au rechargement.
 
-import type { Cours, Emplacement, PageInseree, PageQuizInseree, QuizResume } from './cours.ts'
+import type {
+  ContenuPage, Cours, Emplacement, PageClassementInseree, PageInseree, PageQuizInseree, QuizResume,
+} from './cours.ts'
 import {
   erreurReseauInsertion,
   erreurReseauModification,
@@ -72,18 +92,24 @@ export interface DonneesEditeur {
   selection: Selection
   /** Quiz de la dernière insertion faite dans l'éditeur (présélection D11). */
   idDernierQuiz: number | null
+  /** Classement de la dernière insertion faite dans l'éditeur (présélection, plan UC11 D7). */
+  idDernierClassement: number | null
 }
 
 /**
- * Opération en cours sur les pages : insertion (`idQuiz` null : « Nouveau quiz », requête sans `idQuiz`), retrait ou
- * déplacement d'une page de quiz. Une seule à la fois (D12).
+ * Opération en cours sur les pages : insertion d'un quiz (`idQuiz` null : « Nouveau quiz », requête sans `idQuiz`) ou
+ * d'un classement (UC11), retrait ou déplacement d'une page insérée. Une seule à la fois (D12).
  */
 export type Insertion =
   | { nom: 'AUCUNE' }
-  | { nom: 'CHOIX_QUIZ', emplacement: Emplacement, idQuizPropose: number | null }
-  | { nom: 'ENVOI', emplacement: Emplacement, idQuiz: number | null }
+  /** `idClassementPropose` : dernier classement inséré, appliqué par le dialogue s'il figure dans la liste lue. */
+  | { nom: 'CHOIX_CONTENU', emplacement: Emplacement, idQuizPropose: number | null, idClassementPropose: number | null }
+  | { nom: 'ENVOI', emplacement: Emplacement, contenu: ContenuPage }
   | { nom: 'CONFIRMATION_RETRAIT', page: PageInseree }
   | { nom: 'RETRAIT', page: PageInseree }
+  /** Suppression de la question de la page (QUIZZARD-143) : `idQuestion` connu. */
+  | { nom: 'CONFIRMATION_SUPPRESSION', page: PageInseree }
+  | { nom: 'SUPPRESSION', page: PageInseree }
   | { nom: 'CHOIX_DEPLACEMENT', page: PageInseree }
   | { nom: 'DEPLACEMENT', page: PageInseree, emplacement: Emplacement }
 
@@ -110,7 +136,12 @@ export type ActionEditeur =
   | { type: 'OUVRIR_CHOIX', emplacement: Emplacement }
   | { type: 'ANNULER_CHOIX' }
   | { type: 'CONFIRMER', idQuiz: number | null }
+  /** UC11 : insérer un classement existant à l'emplacement choisi. */
+  | { type: 'CONFIRMER_CLASSEMENT', idClassement: number }
   | { type: 'INSERTION_REUSSIE', reponse: PageQuizInseree }
+  | { type: 'INSERTION_CLASSEMENT_REUSSIE', reponse: PageClassementInseree }
+  /** 401 sur la liste des classements du dialogue : retour à l'écran de connexion. */
+  | { type: 'SESSION_EXPIREE' }
   | { type: 'INSERTION_REFUSEE', erreur: ErreurRecue }
   /** `pages` : pages relues après la panne (le hook reste en ENVOI pendant la relecture) ; `null` si elle a échoué. */
   | { type: 'ECHEC_RESEAU_INSERTION', pages: PageInseree[] | null }
@@ -122,7 +153,12 @@ export type ActionEditeur =
   /** `emplacement` : celui à envoyer au back (`emplacementDeplacement` du domaine). */
   | { type: 'DEPLACER', emplacement: Emplacement }
   | { type: 'DEPLACEMENT_REUSSI', pages: PageInseree[] }
-  | { type: 'MODIFICATION_REFUSEE', erreur: ErreurRecue }
+  | { type: 'DEMANDER_SUPPRESSION' }
+  | { type: 'CONFIRMER_SUPPRESSION' }
+  /** `pages` : pages relues après le `204` ; `null` si la relecture a échoué. */
+  | { type: 'SUPPRESSION_REUSSIE', pages: PageInseree[] | null }
+  /** `pages` : pages relues après le refus (404 `QUESTION_INTROUVABLE`), sinon absentes ; `null` : relecture échouée. */
+  | { type: 'MODIFICATION_REFUSEE', erreur: ErreurRecue, pages?: PageInseree[] | null }
   /** `pages` : pages relues après la panne ; `null` si la relecture a échoué. */
   | { type: 'ECHEC_RESEAU_MODIFICATION', pages: PageInseree[] | null }
 
@@ -149,14 +185,23 @@ export function emplacementsActifs(etat: EtatEditeur): boolean {
 
 /** Opération qui attend la réponse du back : rechargement et sélection ignorés. */
 function envoiEnCours(insertion: Insertion): boolean {
-  return insertion.nom === 'ENVOI' || insertion.nom === 'RETRAIT' || insertion.nom === 'DEPLACEMENT'
+  return insertion.nom === 'ENVOI' || modificationEnCours(insertion)
 }
 
-/** Page de quiz sélectionnée dans l'aperçu (cible de « Retirer » et « Déplacer »), sinon `null`. */
-export function pageQuizSelectionnee(etat: DonneesEditeur): PageInseree | null {
+/** Page de quiz sélectionnée dont le back donne la question (cible de « Supprimer la question »), sinon `null`. */
+export function pageQuestionSelectionnee(etat: DonneesEditeur): PageInseree | null {
+  const page = pageInsereeSelectionnee(etat)
+  return page?.type === 'QUIZ' && page.idQuestion !== undefined ? page : null
+}
+
+/**
+ * Page insérée (de quiz ou de classement) sélectionnée dans l'aperçu : cible de « Retirer » et « Déplacer » (plan UC11,
+ * D10 : `DELETE` et `PATCH /api/pages/{idPage}` valent pour les deux types), sinon `null`.
+ */
+export function pageInsereeSelectionnee(etat: DonneesEditeur): PageInseree | null {
   const { selection } = etat
   if (selection.genre !== 'PAGE_INSEREE') return null
-  return etat.pages.find((p) => p.idPage === selection.idPage && p.type === 'QUIZ') ?? null
+  return etat.pages.find((p) => p.idPage === selection.idPage) ?? null
 }
 
 export function reduireEditeur(etat: EtatEditeur, action: ActionEditeur): EtatEditeur {
@@ -170,6 +215,7 @@ export function reduireEditeur(etat: EtatEditeur, action: ActionEditeur): EtatEd
         quiz: action.quiz,
         selection: { genre: 'PAGE_PDF', numeroPage: 1 },
         idDernierQuiz: null,
+        idDernierClassement: null,
       }
       if (action.cours.archive) return { nom: 'LECTURE_SEULE', ...donnees }
       return { nom: 'PRET', ...donnees, insertion: { nom: 'AUCUNE' }, erreur: null, bloquee: false }
@@ -192,22 +238,39 @@ export function reduireEditeur(etat: EtatEditeur, action: ActionEditeur): EtatEd
       return {
         ...etat,
         insertion: {
-          nom: 'CHOIX_QUIZ',
+          nom: 'CHOIX_CONTENU',
           emplacement: action.emplacement,
           idQuizPropose: quizParDefaut(etat.quiz, etat.idDernierQuiz),
+          idClassementPropose: etat.idDernierClassement,
         },
       }
     case 'ANNULER_CHOIX': {
       if (etat.nom !== 'PRET') return etat
       const { nom } = etat.insertion
-      if (nom !== 'CHOIX_QUIZ' && nom !== 'CONFIRMATION_RETRAIT' && nom !== 'CHOIX_DEPLACEMENT') return etat
+      if (nom !== 'CHOIX_CONTENU' && nom !== 'CONFIRMATION_RETRAIT' && nom !== 'CONFIRMATION_SUPPRESSION'
+        && nom !== 'CHOIX_DEPLACEMENT') return etat
       return { ...etat, insertion: { nom: 'AUCUNE' } }
     }
     case 'CONFIRMER':
-      if (etat.nom !== 'PRET' || etat.insertion.nom !== 'CHOIX_QUIZ') return etat
+      if (etat.nom !== 'PRET' || etat.insertion.nom !== 'CHOIX_CONTENU') return etat
       return {
         ...etat,
-        insertion: { nom: 'ENVOI', emplacement: etat.insertion.emplacement, idQuiz: action.idQuiz },
+        insertion: {
+          nom: 'ENVOI',
+          emplacement: etat.insertion.emplacement,
+          contenu: { genre: 'QUIZ', idQuiz: action.idQuiz },
+        },
+        erreur: null,
+      }
+    case 'CONFIRMER_CLASSEMENT':
+      if (etat.nom !== 'PRET' || etat.insertion.nom !== 'CHOIX_CONTENU') return etat
+      return {
+        ...etat,
+        insertion: {
+          nom: 'ENVOI',
+          emplacement: etat.insertion.emplacement,
+          contenu: { genre: 'CLASSEMENT', idClassement: action.idClassement },
+        },
         erreur: null,
       }
     case 'INSERTION_REUSSIE': {
@@ -226,9 +289,24 @@ export function reduireEditeur(etat: EtatEditeur, action: ActionEditeur): EtatEd
         idDernierQuiz: reponse.idQuiz,
       }
     }
+    case 'INSERTION_CLASSEMENT_REUSSIE': {
+      if (etat.nom !== 'PRET' || etat.insertion.nom !== 'ENVOI') return etat
+      const { reponse } = action
+      return {
+        ...etat,
+        insertion: { nom: 'AUCUNE' },
+        // Le front ne recalcule jamais les décalages : la liste vient de la réponse (D9 de l'UC3).
+        pages: reponse.pages,
+        selection: { genre: 'PAGE_INSEREE', idPage: reponse.idPage, titreQuiz: null },
+        idDernierClassement: reponse.idClassement,
+      }
+    }
+    case 'SESSION_EXPIREE':
+      // Seul le dialogue ouvert lit la liste des classements : un 401 tardif (dialogue fermé) est sans objet.
+      return etat.nom === 'PRET' && etat.insertion.nom === 'CHOIX_CONTENU' ? { nom: 'CONNEXION' } : etat
     case 'INSERTION_REFUSEE': {
       if (etat.nom !== 'PRET' || etat.insertion.nom !== 'ENVOI') return etat
-      const erreur = lireErreurInsertion(action.erreur)
+      const erreur = lireErreurInsertion(action.erreur, etat.insertion.contenu.genre)
       if (erreur.affichage === 'REDIRECTION') return { nom: 'CONNEXION' }
       return { ...etat, insertion: { nom: 'AUCUNE' }, erreur, bloquee: etat.bloquee || erreur.bloquer }
     }
@@ -243,16 +321,26 @@ export function reduireEditeur(etat: EtatEditeur, action: ActionEditeur): EtatEd
     case 'DEMANDER_RETRAIT':
     case 'DEMANDER_DEPLACEMENT': {
       if (etat.nom !== 'PRET' || !insertionPossible(etat)) return etat
-      const page = pageQuizSelectionnee(etat)
+      const page = pageInsereeSelectionnee(etat)
       if (page === null) return etat
       const nom = action.type === 'DEMANDER_RETRAIT' ? 'CONFIRMATION_RETRAIT' : 'CHOIX_DEPLACEMENT'
       return { ...etat, insertion: { nom, page } }
     }
+    case 'DEMANDER_SUPPRESSION': {
+      if (etat.nom !== 'PRET' || !insertionPossible(etat)) return etat
+      const page = pageQuestionSelectionnee(etat)
+      return page === null ? etat : { ...etat, insertion: { nom: 'CONFIRMATION_SUPPRESSION', page } }
+    }
     case 'CONFIRMER_RETRAIT':
       if (etat.nom !== 'PRET' || etat.insertion.nom !== 'CONFIRMATION_RETRAIT') return etat
       return { ...etat, insertion: { nom: 'RETRAIT', page: etat.insertion.page }, erreur: null }
-    case 'RETRAIT_REUSSI': {
-      if (etat.nom !== 'PRET' || etat.insertion.nom !== 'RETRAIT') return etat
+    case 'CONFIRMER_SUPPRESSION':
+      if (etat.nom !== 'PRET' || etat.insertion.nom !== 'CONFIRMATION_SUPPRESSION') return etat
+      return { ...etat, insertion: { nom: 'SUPPRESSION', page: etat.insertion.page }, erreur: null }
+    case 'RETRAIT_REUSSI':
+    case 'SUPPRESSION_REUSSIE': {
+      const attendue = action.type === 'RETRAIT_REUSSI' ? 'RETRAIT' : 'SUPPRESSION'
+      if (etat.nom !== 'PRET' || etat.insertion.nom !== attendue) return etat
       const { page } = etat.insertion
       // Relecture échouée : la page est ôtée, mais les autres gardent leur ancien rang jusqu'au rechargement.
       const { message, affichage, action: bouton, bloquer } = lireErreurChargement(null)
@@ -279,7 +367,16 @@ export function reduireEditeur(etat: EtatEditeur, action: ActionEditeur): EtatEd
       if (etat.nom !== 'PRET' || !modificationEnCours(etat.insertion)) return etat
       const erreur = lireErreurModification(action.erreur)
       if (erreur.affichage === 'REDIRECTION') return { nom: 'CONNEXION' }
-      return { ...etat, insertion: { nom: 'AUCUNE' }, erreur, bloquee: etat.bloquee || erreur.bloquer }
+      const refus = { ...etat, insertion: { nom: 'AUCUNE' } as const, erreur, bloquee: etat.bloquee || erreur.bloquer }
+      if (!action.pages) return refus
+      // Pages relues (question déjà supprimée) : la liste du back fait foi ; une page disparue n'est plus sélectionnée.
+      const { selection } = etat
+      const disparue = selection.genre === 'PAGE_INSEREE' && !action.pages.some((p) => p.idPage === selection.idPage)
+      return {
+        ...refus,
+        pages: action.pages,
+        selection: disparue ? { genre: 'PAGE_PDF', numeroPage: Math.max(1, etat.insertion.page.numeroPage) } : selection,
+      }
     }
     case 'ECHEC_RESEAU_MODIFICATION':
       if (etat.nom !== 'PRET' || !modificationEnCours(etat.insertion)) return etat
@@ -292,6 +389,8 @@ export function reduireEditeur(etat: EtatEditeur, action: ActionEditeur): EtatEd
   }
 }
 
-function modificationEnCours(insertion: Insertion): boolean {
-  return insertion.nom === 'RETRAIT' || insertion.nom === 'DEPLACEMENT'
+function modificationEnCours(insertion: Insertion): insertion is Extract<Insertion, { page: PageInseree }> & {
+  nom: 'RETRAIT' | 'DEPLACEMENT' | 'SUPPRESSION'
+} {
+  return insertion.nom === 'RETRAIT' || insertion.nom === 'DEPLACEMENT' || insertion.nom === 'SUPPRESSION'
 }

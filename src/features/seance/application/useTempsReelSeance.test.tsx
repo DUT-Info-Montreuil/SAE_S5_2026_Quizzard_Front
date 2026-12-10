@@ -77,8 +77,8 @@ function monter(scenario: EvenementFactice[], { strict = false, relireRang }: Op
           dispatch(action)
         },
         resynchroniser: async (signal) => {
-          const { question, dejaRepondu } = await lireEtat(CODE, 'jeton', signal)
-          return { question, dejaRepondu }
+          const { question, dejaRepondu, score } = await lireEtat(CODE, 'jeton', signal)
+          return { question, dejaRepondu, score }
         },
         surRenvoi: () => true,
         creerClient: espion.creerClient,

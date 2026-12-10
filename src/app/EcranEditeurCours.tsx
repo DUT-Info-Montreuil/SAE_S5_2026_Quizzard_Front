@@ -1,6 +1,8 @@
 import { Navigate, useNavigate } from 'react-router'
+import { listerClassements } from '../features/classement/api/classementApi.ts'
 import { useEditeurCours } from '../features/cours/application/useEditeurCours.ts'
 import type { OptionsEditeurCours } from '../features/cours/application/useEditeurCours.ts'
+import type { ChargeurClassements } from '../features/cours/application/useListeClassements.ts'
 import type { EtatEditeur } from '../features/cours/domain/machineEditeur.ts'
 import { EditeurCours } from '../features/cours/presentation/EditeurCours.tsx'
 import { useDeroule } from '../features/quiz/application/useDeroule.ts'
@@ -12,6 +14,7 @@ import { BarreQuiz } from '../features/quiz/presentation/BarreQuiz.tsx'
 import { ChampDureeQuiz } from '../features/quiz/presentation/ChampDureeQuiz.tsx'
 import { PanneauDeroule } from '../features/quiz/presentation/PanneauDeroule.tsx'
 import { BoutonLancerPresentation } from '../features/seance/presentation/BoutonLancerPresentation.tsx'
+import { LienRetourMesCours } from './LienRetourMesCours.tsx'
 import { useQuestionsEditeur } from './useQuestionsEditeur.tsx'
 import type { OptionsContenusEditeur } from './useQuestionsEditeur.tsx'
 
@@ -100,8 +103,11 @@ function zonesDeroule(
  * Éléments 4, 5, 6, 7, 10, 13 et 18 (UC4) : le contenu des questions, de la feature `quiz`, est branché de la même façon
  * (`useQuestionsEditeur`), avec le barème et la durée des questions (éléments 8 et 12, UC13) et le déroulé du quiz
  * (éléments 14 à 17, UC14).
+ * Classements (UC11) : la liste du dialogue d'insertion vient de la feature `classement`, fournie ici pour la même raison.
  */
-export function EcranEditeurCours({ idCours, options, contenus, apiDeroule, apiDuree }: {
+export function EcranEditeurCours({
+  idCours, options, contenus, apiDeroule, apiDuree, chargerClassements = listerClassements,
+}: {
   idCours: number
   options?: OptionsEditeurCours
   /** API du contenu des questions : injectables pour les tests et la démo. */
@@ -110,6 +116,8 @@ export function EcranEditeurCours({ idCours, options, contenus, apiDeroule, apiD
   apiDeroule?: ApiDeroule
   /** Faux back de la durée du quiz (tests) ; le vrai par défaut. */
   apiDuree?: ApiDureeQuiz
+  /** `GET /api/classements` par défaut ; une fausse lecture dans les tests. */
+  chargerClassements?: ChargeurClassements
 }) {
   const editeur = useEditeurCours(idCours, options)
   const pageQuiz = pageQuizDeLaSelection(editeur.etat)
@@ -149,12 +157,15 @@ export function EcranEditeurCours({ idCours, options, contenus, apiDeroule, apiD
   return (
     <EditeurCours
       {...editeur}
+      chargerClassements={chargerClassements}
+      retour={<LienRetourMesCours />}
       actionsEntete={lancement ? <>{questions.enregistrer}{lancement}</> : undefined}
       barreQuiz={zones?.barre}
       apercuQuiz={questions.apercuQuiz}
       // Cours archivé : le contenu des questions n'est pas lu (état PRET seulement), le déroulé reste consultable.
       panneau={questions.panneau ?? (zones && <div className="panneau-question">{zones.panneau}</div>)}
       detailsPages={questions.detailsPages}
+      suppressionBloquee={questions.suppressionBloquee}
     />
   )
 }

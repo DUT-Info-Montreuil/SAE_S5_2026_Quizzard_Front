@@ -18,5 +18,14 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
     },
+    rules: {
+      // Une seule apostrophe dans les textes (QUIZZARD-65) : la droite ('), jamais la courbe (’).
+      'no-restricted-syntax': [
+        'error',
+        { selector: 'Literal[value=/’/]', message: 'Apostrophe courbe (’) : utiliser l\'apostrophe droite (\').' },
+        { selector: 'TemplateElement[value.raw=/’/]', message: 'Apostrophe courbe (’) : utiliser l\'apostrophe droite (\').' },
+        { selector: 'JSXText[value=/’/]', message: 'Apostrophe courbe (’) : utiliser l\'apostrophe droite (\').' },
+      ],
+    },
   },
 ])
