@@ -102,18 +102,12 @@
   text-align: center;
 }
 
-/* Responsive (QUIZZARD-144) : la colonne s'élargit sur tablette et ordinateur au lieu de rester à la largeur d'un
-   téléphone. Le bouton principal garde une largeur de pouce, centré. */
+/* Responsive (QUIZZARD-144, QUIZZARD-163) : dès 768 px, la colonne suit la largeur de l'écran (une part, avec un
+   plafond) au lieu de rester à la largeur d'un téléphone. Le bouton principal garde une largeur de pouce, centré. */
 @media (min-width: 768px) {
   .ecran-etudiant {
-    max-width: var(--largeur-ecran-tablette);
+    max-width: min(var(--largeur-ecran-plafond), var(--part-ecran-etudiant));
     padding: calc(var(--espace) * 1.5) calc(var(--espace) * 2);
-  }
-}
-
-@media (min-width: 1024px) {
-  .ecran-etudiant {
-    max-width: var(--largeur-ecran-ordinateur);
   }
 
   .ecran-etudiant-pied {

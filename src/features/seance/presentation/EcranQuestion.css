@@ -226,6 +226,11 @@
 /* Responsive (QUIZZARD-144) : sur tablette et ordinateur, les propositions du QCM en grille de deux colonnes (comme
    les quatre couleurs de l'écran projeté), image et vignettes plus grandes. */
 @media (min-width: 768px) {
+  /* Énoncé de longueur de ligne limitée : la colonne est fluide (QUIZZARD-163). */
+  .ecran-question-enonce {
+    max-width: var(--longueur-ligne-max);
+  }
+
   .zone-qcm {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

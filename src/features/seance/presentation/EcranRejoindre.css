@@ -94,10 +94,15 @@
   text-decoration: underline;
 }
 
-/* Responsive (QUIZZARD-144) : un seul champ, une ligne de texte trop longue se lit mal ; l'écran Rejoindre reste à
-   la largeur tablette sur ordinateur. */
-@media (min-width: 1024px) {
-  .ecran-rejoindre {
-    max-width: var(--largeur-ecran-tablette);
+/* Responsive (QUIZZARD-163) : même largeur fluide que E8 et E9 ; titre, formulaire et mention gardent une longueur de
+   ligne lisible, en un bloc centré dans la colonne. */
+@media (min-width: 768px) {
+  .ecran-rejoindre-quiz,
+  .ecran-rejoindre-titre,
+  .ecran-rejoindre-formulaire,
+  .ecran-rejoindre-mention {
+    width: 100%;
+    max-width: var(--longueur-ligne-max);
+    margin-inline: auto;
   }
 }
