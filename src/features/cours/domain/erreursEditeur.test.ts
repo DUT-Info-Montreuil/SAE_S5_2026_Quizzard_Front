@@ -2,9 +2,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   MESSAGE_CHARGEMENT_PROVISOIRE,
+  MESSAGE_LISTE_CLASSEMENTS,
   erreurReseauInsertion,
   lireErreurChargement,
   lireErreurInsertion,
+  lireErreurListeClassements,
   lireErreurModification,
 } from './erreursEditeur.ts'
 
@@ -150,5 +152,82 @@ describe('erreurs du retrait et du déplacement', () => {
     expect(lireErreurModification({ statut: 500, error: 'Erreur interne.' }).message).toBe('Erreur interne.')
     expect(lireErreurModification({ statut: 500, error: null }).message)
       .toBe('La modification de la page a échoué, réessayez.')
+  })
+})
+
+// UC11 : dossier de conception, §4.14.1 (« Cas d'erreur de l'insertion »).
+describe('table des erreurs de l\'insertion d\'un classement (UC11)', () => {
+  const CAS_UC11 = [
+    { code: 'COURS_INTROUVABLE', statut: 404, message: 'Cours introuvable.', action: 'AUCUNE', bloquer: false },
+    { code: 'COURS_ARCHIVE', statut: 409, message: 'Ce cours est archivé : il n\'est plus modifiable.', action: 'AUCUNE', bloquer: false },
+    {
+      code: 'VERSION_PERIMEE',
+      statut: 409,
+      message: 'Une nouvelle version du cours a été importée : rechargez l\'éditeur.',
+      action: 'RECHARGER',
+      bloquer: true,
+    },
+    { code: 'EMPLACEMENT_INVALIDE', statut: 422, message: 'Emplacement invalide : rechargez l\'éditeur.', action: 'RECHARGER', bloquer: true },
+    { code: 'CLASSEMENT_INTROUVABLE', statut: 404, message: 'Classement introuvable.', action: 'AUCUNE', bloquer: false },
+    { code: 'ERREUR_SERVEUR', statut: 500, message: 'L\'insertion a échoué, réessayez.', action: 'AUCUNE', bloquer: false },
+  ] as const
+
+  it.each(CAS_UC11)('$code ($statut) : message exact du dossier, action et blocage', (cas) => {
+    // Le `error` du back n'est jamais affiché pour un code connu (D13).
+    expect(lireErreurInsertion({ statut: cas.statut, code: cas.code, error: 'texte du back' }, 'CLASSEMENT')).toEqual({
+      message: cas.message,
+      affichage: 'BANDEAU',
+      action: cas.action,
+      bloquer: cas.bloquer,
+    })
+  })
+
+  it('400 REQUETE_INVALIDE : « Certaines valeurs sont invalides. », et non le message de l\'UC3 ; pas de « Recharger »', () => {
+    expect(lireErreurInsertion({ statut: 400, code: 'REQUETE_INVALIDE', error: null }, 'CLASSEMENT')).toEqual({
+      message: 'Certaines valeurs sont invalides.',
+      affichage: 'BANDEAU',
+      action: 'AUCUNE',
+      bloquer: false,
+    })
+  })
+
+  it('400 sans code (JSON illisible) : « La requête est mal formée. »', () => {
+    expect(lireErreurInsertion({ statut: 400, error: 'Requête illisible.' }, 'CLASSEMENT').message).toBe('La requête est mal formée.')
+  })
+
+  it('401 et 403 : comme pour un quiz', () => {
+    expect(lireErreurInsertion({ statut: 401, error: null }, 'CLASSEMENT').affichage).toBe('REDIRECTION')
+    expect(lireErreurInsertion({ statut: 403, error: null }, 'CLASSEMENT').message).toBe('Action non autorisée.')
+  })
+
+  it('l\'UC3 est inchangée : un quiz garde « Requête invalide, rechargez l\'éditeur. »', () => {
+    expect(lireErreurInsertion({ statut: 400, code: 'REQUETE_INVALIDE', error: null }).message)
+      .toBe('Requête invalide, rechargez l\'éditeur.')
+    expect(lireErreurInsertion({ statut: 400, code: 'REQUETE_INVALIDE', error: null }, 'QUIZ').message)
+      .toBe('Requête invalide, rechargez l\'éditeur.')
+  })
+
+  it('replis sans code connu : comme pour un quiz (`error` du back, sinon ERREUR_SERVEUR)', () => {
+    expect(lireErreurInsertion({ statut: 422, error: 'Détail.' }, 'CLASSEMENT').message).toBe('Détail.')
+    expect(lireErreurInsertion({ statut: 503, error: null }, 'CLASSEMENT').message).toBe('L\'insertion a échoué, réessayez.')
+  })
+})
+
+describe('erreurs de la liste des classements du dialogue (UC11, plan D7)', () => {
+  it('401 : session expirée, l\'éditeur renvoie vers la connexion', () => {
+    expect(lireErreurListeClassements({ statut: 401, error: null }).sessionExpiree).toBe(true)
+  })
+
+  it('autre erreur : `error` du back et identifiant de requête, « Réessayer » proposé par le dialogue', () => {
+    expect(lireErreurListeClassements({ statut: 500, error: 'Erreur du serveur.', request_id: 'r9' })).toEqual({
+      sessionExpiree: false,
+      message: 'Erreur du serveur.',
+      requestId: 'r9',
+    })
+  })
+
+  it('sans `error` ou sans réponse du serveur : texte provisoire', () => {
+    expect(lireErreurListeClassements({ statut: 404, error: null })).toMatchObject({ message: MESSAGE_LISTE_CLASSEMENTS })
+    expect(lireErreurListeClassements(null)).toEqual({ sessionExpiree: false, message: MESSAGE_LISTE_CLASSEMENTS, requestId: null })
   })
 })

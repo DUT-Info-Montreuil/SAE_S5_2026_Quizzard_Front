@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  completude, contenuDepuisServeur, contenuModifie, contenuVide, MANQUE_BONNE_REPONSE, MANQUE_ENONCE, MANQUE_MOTIF,
+  completude, contenuDepuisServeur, contenuModifie, contenuVide, imagesDesReponses, MANQUE_BONNE_REPONSE, MANQUE_ENONCE, MANQUE_MOTIF,
   MANQUE_PAIRES, MANQUE_PROPOSITIONS, MOTIFS_MAX, PAIRES_MAX, preparerEnvoi, PROPOSITIONS_MAX, reduireContenu,
   reponsesSaisies,
 } from './contenuQuestion.ts'
@@ -179,5 +179,67 @@ describe('complétude (mêmes règles et mêmes phrases que le back)', () => {
     const libre = reduireContenu(contenuVide('REPONSE_LIBRE'), { type: 'ENONCE', valeur: 'Mot-clé ?' })
     expect(completude(libre).manques).toEqual([MANQUE_MOTIF])
     expect(completude(reduireContenu(libre, { type: 'MOTIF', id: libre.motifs[0].id, valeur: 'final' })).complete).toBe(true)
+  })
+})
+
+describe('images des réponses (QUIZZARD-147)', () => {
+  const IMAGE = { idImage: 32, largeur: 600, hauteur: 400 }
+  const IMAGE_2 = { idImage: 33, largeur: 300, hauteur: 300 }
+
+  it('du serveur : image d\'une proposition, images gauche et droite d\'une paire ; absentes → null', () => {
+    const c = contenuDepuisServeur({
+      type: 'QCM', enonce: 'Q', image: null, motifs: [],
+      propositions: [{ libelle: '', estCorrecte: true, image: IMAGE }, { libelle: 'SMTP', estCorrecte: false }],
+      paires: [{ elementGauche: 'A', elementDroit: '', imageDroite: IMAGE_2 }],
+    })
+    expect(c.propositions.map((p) => p.image)).toEqual([IMAGE, null])
+    expect(c.paires[0]).toMatchObject({ imageGauche: null, imageDroite: IMAGE_2 })
+    expect(imagesDesReponses(c)).toEqual([IMAGE, IMAGE_2])
+  })
+
+  it('QCM : une proposition qui n\'a qu\'une image part avec un libellé vide et son `idImage` ; sans image, pas de champ', () => {
+    const base = qcmRempli()
+    const [, b] = base.propositions
+    const c = appliquer(base,
+      { type: 'PROPOSITION', id: b.id, libelle: '' },
+      { type: 'IMAGE_REPONSE', cible: { genre: 'PROPOSITION', id: b.id }, valeur: IMAGE })
+    expect(preparerEnvoi(c).corps.propositions).toEqual([
+      { libelle: 'LDAP', estCorrecte: true },
+      { libelle: '', estCorrecte: false, idImage: 32 },
+    ])
+    // Une réponse qui n'a qu'une image compte comme remplie pour lancer le quiz.
+    expect(completude(c).complete).toBe(true)
+  })
+
+  it('image retirée : le champ n\'est plus envoyé ; la saisie redevient celle du serveur', () => {
+    const base = qcmRempli()
+    const [a] = base.propositions
+    const cible = { genre: 'PROPOSITION', id: a.id } as const
+    const avec = appliquer(base, { type: 'IMAGE_REPONSE', cible, valeur: IMAGE })
+    expect(contenuModifie(avec, base)).toBe(true)
+    const sans = appliquer(avec, { type: 'IMAGE_REPONSE', cible, valeur: null })
+    expect(preparerEnvoi(sans).corps.propositions?.[0]).toEqual({ libelle: 'LDAP', estCorrecte: true })
+    expect(contenuModifie(sans, base)).toBe(false)
+  })
+
+  it('points à relier : images gauche et droite envoyées ; une paire faite d\'images seules est gardée', () => {
+    const base = contenuVide('POINTS_A_RELIER')
+    const [p1] = base.paires
+    const c = appliquer(base,
+      { type: 'IMAGE_REPONSE', cible: { genre: 'PAIRE', id: p1.id, cote: 'gauche' }, valeur: IMAGE },
+      { type: 'IMAGE_REPONSE', cible: { genre: 'PAIRE', id: p1.id, cote: 'droite' }, valeur: IMAGE_2 })
+    const { corps, lignes } = preparerEnvoi(c)
+    expect(corps.paires).toEqual([{ elementGauche: '', elementDroit: '', idImageGauche: 32, idImageDroite: 33 }])
+    expect(lignes.paires).toEqual([p1.id])
+  })
+
+  it('changer de type retire les images des réponses, garde celle de la question', () => {
+    const base = qcmRempli()
+    const c = appliquer(base,
+      { type: 'IMAGE', valeur: IMAGE_2 },
+      { type: 'IMAGE_REPONSE', cible: { genre: 'PROPOSITION', id: base.propositions[0].id }, valeur: IMAGE },
+      { type: 'TYPE', valeur: 'POINTS_A_RELIER' })
+    expect(imagesDesReponses(c)).toEqual([])
+    expect(c.image).toEqual(IMAGE_2)
   })
 })

@@ -46,6 +46,7 @@ export function ApercuContenu({ vue, titreQuiz, numero, total, onChoisirImage, o
       erreurImage={vue.erreurImage ?? (apercu !== null && 'erreur' in apercu ? apercu.erreur : null)}
       televersement={vue.televersement}
       lectureSeule={vue.envoi}
+      apercusReponses={vue.apercus}
       manques={vue.completude.manques}
       verrouillee={vue.verrouillee}
       enregistree={vue.enregistree}

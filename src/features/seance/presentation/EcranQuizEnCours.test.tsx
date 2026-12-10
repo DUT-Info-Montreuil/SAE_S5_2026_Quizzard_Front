@@ -186,3 +186,41 @@ describe('E5 « Quiz en cours »', () => {
     expect(await screen.findByText('✓ Bonne réponse', {}, { timeout: 3000 })).toBeVisible()
   })
 })
+
+describe('E5 : images projetées (QUIZZARD-148)', () => {
+  it('image de la question et d\'une proposition, lues sur la route publique de la séance, place réservée', async () => {
+    await afficher(() => reponseJson(etatQuestionOuverteJson({
+      question: questionJson({
+        image: { largeur: 1200, hauteur: 800 },
+        propositions: [{ idProposition: 41, libelle: '', image: { largeur: 600, hauteur: 400 } }, { idProposition: 42, libelle: 'SMTP' }],
+      }),
+    })))
+    const question = await screen.findByRole('img', { name: 'Image de la question' })
+    expect(question.getAttribute('src')).toMatch(/\/api\/public\/sessions\/code-acces\/questions\/12\/image$/)
+    expect(question.parentElement).toHaveStyle({ aspectRatio: '1200 / 800' })
+    expect(screen.getByRole('img', { name: 'Image de la réponse A' }).getAttribute('src'))
+      .toMatch(/\/questions\/12\/propositions\/41\/image$/)
+  })
+
+  it('correction des points à relier : les `id` de la correction retrouvent les éléments et leurs images', async () => {
+    const relier = questionJson({
+      type: 'POINTS_A_RELIER', propositions: undefined,
+      elementsGauche: [{ id: 1, libelle: '', image: { largeur: 300, hauteur: 300 } }, { id: 2, libelle: 'SMTP' }],
+      elementsDroite: [{ id: 1, libelle: '25' }, { id: 2, libelle: '389' }],
+    })
+    await afficher(() => reponseJson(etatQuestionOuverteJson({
+      question: relier,
+      questionOuverte: false,
+      tempsRestantMs: undefined,
+      correction: correctionJson({
+        type: 'POINTS_A_RELIER', bonnesPropositions: [], repartition: [],
+        paires: [{ gauche: 1, droite: 2, libelleGauche: '', libelleDroite: '389' }, { gauche: 2, droite: 1, libelleGauche: 'SMTP', libelleDroite: '25' }],
+      }),
+    })))
+    const ligne = (await screen.findByText('✓ Bonne réponse')).closest('div')!
+    expect(ligne).toHaveTextContent('→ 389')
+    expect(ligne).toHaveTextContent('SMTP → 25')
+    const image = screen.getByRole('img', { name: 'Image de l\'élément 1 à gauche' })
+    expect(image.getAttribute('src')).toMatch(/\/elements-gauche\/1\/image$/)
+  })
+})

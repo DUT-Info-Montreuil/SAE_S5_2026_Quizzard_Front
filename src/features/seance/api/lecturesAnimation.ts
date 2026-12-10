@@ -6,6 +6,7 @@ import type {
 } from '../domain/seanceAnimee.ts'
 import type { ElementARelier, Proposition } from '../domain/question.ts'
 import type { CanalAnimation } from './destinationsAnimation.ts'
+import { avecImage, lireDimensionsImage } from './imagesSeance.ts'
 
 type Objet = Record<string, unknown>
 
@@ -30,14 +31,17 @@ function lireListe<T>(v: unknown, lire: (element: unknown) => T | null): T[] | n
   return elements.every((e) => e !== null) ? (elements as T[]) : null
 }
 
+// Images (QUIZZARD-148) : `{largeur, hauteur}`, champ absent sans image ; mal formées, l'élément l'est aussi.
 function lireProposition(v: unknown): Proposition | null {
-  return estObjet(v) && estNombre(v.idProposition) && estTexte(v.libelle)
-    ? { idProposition: v.idProposition, libelle: v.libelle }
-    : null
+  if (!estObjet(v) || !estNombre(v.idProposition) || !estTexte(v.libelle)) return null
+  const image = lireDimensionsImage(v.image)
+  return image === undefined ? null : { idProposition: v.idProposition, libelle: v.libelle, ...avecImage(image) }
 }
 
 function lireElement(v: unknown): ElementARelier | null {
-  return estObjet(v) && estNombre(v.id) && estTexte(v.libelle) ? { id: v.id, libelle: v.libelle } : null
+  if (!estObjet(v) || !estNombre(v.id) || !estTexte(v.libelle)) return null
+  const image = lireDimensionsImage(v.image)
+  return image === undefined ? null : { id: v.id, libelle: v.libelle, ...avecImage(image) }
 }
 
 function lireCompte(v: unknown): NombreParProposition | null {
@@ -49,13 +53,14 @@ function lireCompte(v: unknown): NombreParProposition | null {
 function lireQuestion(v: unknown): QuestionProjetee | null {
   if (!estObjet(v)) return null
   const { idQuestion, position, enonce, dureeSec, echeance = null } = v
+  const image = lireDimensionsImage(v.image)
   if (
     !estNombre(idQuestion) || !estNombre(position) || !estTexte(enonce) || !estNombre(dureeSec) ||
-    (echeance !== null && !estTexte(echeance) && !estNombre(echeance))
+    (echeance !== null && !estTexte(echeance) && !estNombre(echeance)) || image === undefined
   ) {
     return null
   }
-  const commun = { idQuestion, position, enonce, dureeSec, echeance }
+  const commun = { idQuestion, position, enonce, dureeSec, echeance, ...avecImage(image) }
   switch (v.type) {
     case 'QCM': {
       const propositions = lireListe(v.propositions, lireProposition)
@@ -83,9 +88,16 @@ function lireRepartition(v: unknown): Repartition | null {
 function lireCorrection(v: unknown): Correction | null {
   if (!estObjet(v) || !estNombre(v.idQuestion) || !estNombre(v.position) || !estNombre(v.total)) return null
   const bonnesPropositions = lireListe(v.bonnesPropositions, lireNombre)
+  // `gauche` et `droite` : `id` des éléments envoyés avec la question (QUIZZARD-148), facultatifs.
   const paires = lireListe(v.paires, (p) =>
     estObjet(p) && estTexte(p.libelleGauche) && estTexte(p.libelleDroite)
-      ? { libelleGauche: p.libelleGauche, libelleDroite: p.libelleDroite }
+      && (p.gauche === undefined || estNombre(p.gauche)) && (p.droite === undefined || estNombre(p.droite))
+      ? {
+        libelleGauche: p.libelleGauche,
+        libelleDroite: p.libelleDroite,
+        ...(p.gauche === undefined ? {} : { gauche: p.gauche as number }),
+        ...(p.droite === undefined ? {} : { droite: p.droite as number }),
+      }
       : null)
   const reponsesAcceptees = lireListe(v.reponsesAcceptees, lireTexte)
   const repartition = lireListe(v.repartition, lireCompte)

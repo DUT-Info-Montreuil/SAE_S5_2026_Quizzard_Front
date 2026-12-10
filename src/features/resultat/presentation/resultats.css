@@ -309,3 +309,22 @@ body:has(.ecran-resultats) { margin: 0; background: var(--couleur-fond); }
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* Image d'une proposition dans la légende de la répartition (QUIZZARD-147) */
+.repartition-image {
+  display: inline-block;
+  width: 28px;
+  max-height: 28px;
+  overflow: hidden;
+  vertical-align: middle;
+  border-radius: calc(var(--rayon) / 3);
+  background: color-mix(in srgb, var(--couleur-structure) 8%, var(--couleur-carte));
+}
+
+.repartition-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+

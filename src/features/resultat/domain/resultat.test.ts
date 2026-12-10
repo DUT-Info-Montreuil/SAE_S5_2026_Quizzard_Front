@@ -202,3 +202,11 @@ describe('correction des réponses libres : question à ouvrir (UC16)', () => {
     expect(premiereQuestionACorriger([])).toBeNull()
   })
 })
+
+describe('texte d\'un segment avec image (QUIZZARD-147)', () => {
+  it('proposition qui n\'a qu\'une image : « B (image) : 3 » ; avec texte et image : le texte', () => {
+    const image = { idImage: 32, largeur: 600, hauteur: 400 }
+    expect(texteSegment('QCM', { cle: 'B', libelle: '', nombre: 3, image })).toBe('B (image) : 3')
+    expect(texteSegment('QCM', { cle: 'A', libelle: '80', nombre: 21, image })).toBe('A (80) : 21')
+  })
+})

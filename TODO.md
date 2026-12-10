@@ -3,6 +3,21 @@
 Reste à faire côté front-end, classé par priorité MoSCoW du cahier des charges. Le détail des tickets vit dans Jira ;
 ce fichier donne la vue d'ensemble et se met à jour à chaque Sprint Review.
 
+## UC11 « Intégrer le classement au cours » (E3, E6)
+
+En place (plan [`docs/plans/UC11-integrer-classement-cours.md`](docs/plans/UC11-integrer-classement-cours.md), blocs B0 à
+B8) : insertion d'une page de classement depuis E3, retrait et déplacement, écran projeté E6 avec podium animé. Reste :
+
+- UC10 (E4, côté back et front) : sans `GET /api/classements`, le dialogue de E3 affiche une erreur avec « Réessayer » ;
+  son bouton « Intégrer au cours » (élément 6) ouvrira E3 du cours choisi (plan UC11, D1 et Q1).
+- Back : diffuser `/topic/sessions/{codeAcces}/classement` avec `titre` (A9 de `docs/API.md`) ; classement cumulé
+  (`cumule` toujours faux, K7).
+- Arrivée de la séance sur une page de classement (K5) : E6 s'ouvre à la main depuis E5 ; la présentation du cours en
+  séance (PDF projeté entre les questions) et les écrans intermédiaires (UC14) n'existent pas encore.
+- Faire valider les libellés provisoires (U1 : dialogue, « Afficher le classement », E6), le message d'un corps invalide
+  propre à l'UC11 (U3) et le maintien du retrait et du déplacement d'une page de classement (Q2).
+- Vérifier l'animation de E6 sur le vidéoprojecteur de la salle (lisibilité à 24 px, 300 participants).
+
 ## UC17 « Consulter les résultats d'une séance » (E10)
 
 En place (plan [`docs/plans/UC17-consulter-resultats-seance.md`](docs/plans/UC17-consulter-resultats-seance.md), blocs B0 à
@@ -78,7 +93,7 @@ En place (dossier UC12, partie 4.9) : dernier rang gardé, rang absent avant la 
 En place (plan [docs/plans/UC7-lancer-quiz-seance.md](docs/plans/UC7-lancer-quiz-seance.md)). Reste :
 
 - Faire valider les libellés provisoires de E5 et du lancement (U1, U2) et la mise en page de E5 (aucune maquette).
-- Écrans intermédiaires (UC14, `…/ecran`), classement projeté E6 (UC11), image de la question (UC4), autorisation
+- Écrans intermédiaires (UC14, `…/ecran`), image de la question (UC4), autorisation
   « identité non vérifiée » après coup (UC15).
 
 ## UC4 « Choisir le type de question » (E3 éléments 4 à 7, 10, 13 et 18)
@@ -96,7 +111,12 @@ En place (plan [docs/plans/UC4-choisir-type-question.md](docs/plans/UC4-choisir-
   fermeture de l'onglet seulement. Enregistrer toutes les questions modifiées ? Alerte à la navigation interne
   (« ← Mes cours ») (Q4).
 - `GET /api/quiz/{idQuiz}` (indicateur « prêt à lancer ») pourrait remplacer les lectures page par page (Q5).
-- L'image de la question n'est pas encore montrée aux étudiants ni sur l'écran projeté (UC7, UC9 : canal de la séance).
+
+- Images en séance (QUIZZARD-148) : faire valider les textes alternatifs provisoires (`libellesImagesSeance.ts`) ; tester
+  contre le back une fois le ticket 146 fusionné (branche `FIX/146-images-visibles-etudiants`). Limite connue : la bonne
+  réponse en texte de E9 peut avoir un côté vide si l'élément n'a qu'une image.
+- Images des réponses (QUIZZARD-147) : faire valider les libellés provisoires (« Ajouter une image à la proposition A »,
+  « Retirer l'image… », « image » dans la répartition de E10) ; tester contre le back (`develop`).
 
 ## UC13 « Paramétrer le barème d'une question » (E3 éléments 8 et 12)
 
@@ -118,7 +138,9 @@ En place (plan [docs/plans/UC13-parametrer-bareme-question.md](docs/plans/UC13-p
 Contenu des questions branché sur la route réelle (UC4, voir la section suivante). Reste :
 
 - Brancher sur le back : durée par défaut du quiz (UC5, champ de la barre du quiz), réappliquer les quiz (UC6), déroulé et
-  écrans intermédiaires (UC14), `DELETE /api/questions/{idQuestion}`.
+  écrans intermédiaires (UC14).
+- « Supprimer la question » (QUIZZARD-143) : faire valider le titre et le texte de la confirmation et le libellé
+  « Supprimer » (provisoires, `cours/presentation/libelles.ts`) ; tester contre le back (`develop`).
 - Réordonner les écrans intermédiaires (poignée de la maquette) ; ordre fixe pour l'instant.
 - Numérotation de la bande des pages : position dans le cours (UC3) ou numéro de page du PDF (maquette) ?
 - Faire valider les libellés « provisoire » de `quiz/presentation/libellesQuiz.ts`.
