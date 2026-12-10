@@ -158,6 +158,7 @@ Contenu des questions branché sur la route réelle (UC4, voir la section suivan
 - Brancher sur le back : réappliquer les quiz (UC6).
 - « Supprimer la question » (QUIZZARD-143) : faire valider le titre et le texte de la confirmation et le libellé
   « Supprimer » (provisoires, `cours/presentation/libelles.ts`) ; tester contre le back (`develop`).
-- Réordonner les écrans intermédiaires (poignée de la maquette) ; ordre fixe pour l'instant.
+- Écrans intermédiaires réordonnables (QUIZZARD-160) : faire valider le libellé de la poignée (provisoire) et le choix
+  « les délais restent aux positions ».
 - Numérotation de la bande des pages : position dans le cours (UC3) ou numéro de page du PDF (maquette) ?
 - Faire valider les libellés « provisoire » de `quiz/presentation/libellesQuiz.ts`.

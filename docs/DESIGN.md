@@ -243,7 +243,9 @@ foi. Un écran activé passe après les écrans actifs, 3 s après le dernier. �
   1 000 à 500 points, 20 s », calculées par le serveur (masquées tant que le barème est modifié) ; la bande des pages affiche « QCM · 30 s ».
   « Enregistrer » envoie le contenu puis le barème. Libellés absents du dossier : « provisoire » dans `libellesQuiz.ts`.
 - Déroulé du quiz : noté ou non noté ; passage manuel (par défaut) ou automatique avec délai ; écrans intermédiaires
-  par question (bonne réponse, répartition, classement) ; mode d'affichage du cours en séance **(à valider)**.
+  par question (bonne réponse, répartition, classement) ; mode d'affichage du cours en séance **(à valider)**. Les
+  écrans actifs se réordonnent à la poignée (glisser-déposer, ou flèches haut et bas au clavier, QUIZZARD-160) ; les
+  délais restent attachés aux positions (croissants avec le rang) ; l'ordre part avec « Enregistrer » (`rang`).
 - « Réappliquer les quiz » visible après l'import d'une nouvelle version : aperçu des positions proposées, ajustement,
   validation (UC6).
 - « Enregistrer » avec alerte en cas de modifications non enregistrées (**en place, UC4** : enregistre la question

@@ -5,7 +5,7 @@ import {
   MESSAGES_DEROULE, verifierDeroule,
 } from './deroule.ts'
 import type { DerouleEdite } from './deroule.ts'
-import { basculerEcran, changerDelaiEcran, DEROULE_PAR_DEFAUT } from './questionEditee.ts'
+import { basculerEcran, changerDelaiEcran, deplacerEcran, DEROULE_PAR_DEFAUT } from './questionEditee.ts'
 import type { EcranIntermediaireEdite } from './questionEditee.ts'
 
 const ecrans = (...liste: [EcranIntermediaireEdite['type'], number][]): EcranIntermediaireEdite[] =>
@@ -53,6 +53,21 @@ describe('écrans intermédiaires (élément 16)', () => {
 
   it('délai non entier ignoré', () => {
     expect(changerDelaiEcran(DEROULE_PAR_DEFAUT, 'REPARTITION', 2.5)).toBe(DEROULE_PAR_DEFAUT)
+  })
+
+  it('déplacer un écran : nouvel ordre, délais gardés par position (croissants)', () => {
+    const trois = basculerEcran(DEROULE_PAR_DEFAUT, 'CLASSEMENT')
+    expect(deplacerEcran(trois, 'CLASSEMENT', 0).ecrans.map((e) => [e.type, e.delaiSec])).toEqual([
+      ['CLASSEMENT', 0], ['BONNE_REPONSE', 3], ['REPARTITION', 6],
+    ])
+    expect(deplacerEcran(trois, 'BONNE_REPONSE', 1).ecrans.map((e) => e.type)).toEqual(['REPARTITION', 'BONNE_REPONSE', 'CLASSEMENT'])
+  })
+
+  it('déplacer : index borné aux écrans actifs, inactifs laissés à la fin', () => {
+    const d = deplacerEcran(DEROULE_PAR_DEFAUT, 'BONNE_REPONSE', 9)
+    expect(d.ecrans.map((e) => [e.type, e.actif])).toEqual([['REPARTITION', true], ['BONNE_REPONSE', true], ['CLASSEMENT', false]])
+    expect(deplacerEcran(DEROULE_PAR_DEFAUT, 'CLASSEMENT', 0)).toBe(DEROULE_PAR_DEFAUT)
+    expect(deplacerEcran(DEROULE_PAR_DEFAUT, 'REPARTITION', 1)).toBe(DEROULE_PAR_DEFAUT)
   })
 })
 
