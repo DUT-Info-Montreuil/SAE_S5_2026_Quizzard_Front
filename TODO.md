@@ -69,8 +69,8 @@ En place (plan [`docs/plans/UC8-rejoindre-quiz.md`](docs/plans/UC8-rejoindre-qui
 
 En place, aligné sur le contrat du back (`docs/API.md` du back, §3.6). Reste :
 
-- Renommer, relier ou délier des quiz et supprimer un classement (`PUT` / `DELETE`, QUIZZARD-165), « Intégrer au
-  cours » (UC11). Le détail d'un classement (quiz reliés et classement total) est en place (QUIZZARD-164).
+- « Intégrer au cours » (UC11). Le détail d'un classement (QUIZZARD-164), sa modification et sa suppression
+  (QUIZZARD-165) sont en place.
 - Lire les quiz à cocher avec `GET /api/classements/quiz` (livrée par le back : quiz groupés par cours, archivés et
   nombre de participants compris) au lieu des appels par cours ; afficher le nombre de participants (maquette E4).
 - Faire valider les libellés « provisoire » de `classement/presentation/libellesMesClassements.ts`.

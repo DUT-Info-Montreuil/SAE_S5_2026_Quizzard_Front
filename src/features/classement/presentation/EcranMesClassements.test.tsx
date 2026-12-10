@@ -1,13 +1,15 @@
-// E4 « Mes classements » (UC10, maquette E4) : liste, détail (QUIZZARD-164), « Nouveau classement », création et
-// erreurs. Faux back.
+// E4 « Mes classements » (UC10, maquette E4) : liste, détail (QUIZZARD-164), « Nouveau classement », création,
+// modification et suppression (QUIZZARD-165), erreurs. Faux back.
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { ErreurHttp } from '../../../shared/http/ErreurHttp.ts'
+import { installerFauxDialogue } from '../../../test/fauxNavigateur.ts'
 import { MESSAGES_LISTE } from '../application/useMesClassements.ts'
 import type { ApiMesClassements, ChargeurQuizParCours } from '../application/useMesClassements.ts'
 import type { DetailClassement } from '../domain/detailClassement.ts'
+import { MESSAGES_MODIFICATION } from '../domain/modificationClassement.ts'
 import type { ClassementListe } from '../domain/nouveauClassement.ts'
 import { MESSAGES_CREATION, typeSelonNombre } from '../domain/nouveauClassement.ts'
 import { EcranMesClassements } from './EcranMesClassements.tsx'
@@ -17,13 +19,16 @@ const COURS = [
   { idCours: 2, titre: 'TD 3 Structures de données', quiz: [{ idQuiz: 20, titre: 'Quiz 1' }] },
 ]
 
-/** Détail renvoyé par le faux back : deux quiz de deux cours, ex aequo au rang 2. */
+/**
+ * Détail renvoyé par le faux back : deux quiz de deux cours, dont un archivé absent des cours lus (`COURS`), ex aequo au
+ * rang 2.
+ */
 function detailDe(idClassement: number, nom: string): DetailClassement {
   return {
     idClassement, nom, type: 'CUMULE', nbQuiz: 2, nbCours: 2, nombreParticipants: 3,
     quiz: [
       { idQuiz: 10, titre: 'Quiz 1', archive: false, idCours: 1, titreCours: 'CM 1 Programmation avancée', nombreSeances: 2 },
-      { idQuiz: 20, titre: 'Quiz 3', archive: true, idCours: 2, titreCours: 'TD 3 Structures de données', nombreSeances: 1 },
+      { idQuiz: 30, titre: 'Quiz archivé', archive: true, idCours: 2, titreCours: 'TD 3 Structures de données', nombreSeances: 1 },
     ],
     lignes: [
       { rang: 1, pseudonyme: 'Lili', scoreTotal: 2400, nombreSeances: 3 },
@@ -44,6 +49,14 @@ function afficher({ liste = [], api = {}, chargerQuiz }: {
       ({ idClassement: 9, nom, type: typeSelonNombre(idQuiz.length), nbQuiz: idQuiz.length, nbCours: 2 })),
     consulterClassement: vi.fn(async (id: number) =>
       detailDe(id, liste.find((c) => c.idClassement === id)?.nom ?? 'Semestre 5')),
+    modifierClassement: vi.fn(async (id: number, nom: string, idQuiz: readonly number[]) => ({
+      ...detailDe(id, nom),
+      type: typeSelonNombre(idQuiz.length),
+      nbQuiz: idQuiz.length,
+      nbCours: 1,
+      lignes: [{ rang: 1, pseudonyme: 'Max', scoreTotal: 900, nombreSeances: 1 }],
+    })),
+    supprimerClassement: vi.fn(async () => {}),
     ...api,
   }
   const charger = vi.fn(chargerQuiz ?? (async () => COURS))
@@ -55,6 +68,8 @@ function afficher({ liste = [], api = {}, chargerQuiz }: {
   )
   return { api: fausseApi, charger, onNonConnecte }
 }
+
+beforeAll(installerFauxDialogue)
 
 describe('E4 « Mes classements »', () => {
   it('liste vide : « Aucun classement pour l\'instant. » ; quiz lus seulement à « Nouveau classement »', async () => {
@@ -75,18 +90,26 @@ describe('E4 « Mes classements »', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Semestre 5' })).toBeVisible()
   })
 
-  it('détail : quiz reliés par cours, classement total avec ex aequo, plus de message « arrivent bientôt »', async () => {
+  it('détail : formulaire pré-rempli, quiz archivé coché, classement total avec ex aequo, plus de « arrivent bientôt »', async () => {
     const { api } = afficher({ liste: [{ idClassement: 1, nom: 'Semestre 5', nbQuiz: 2, nbCours: 2 }] })
     await userEvent.click(await screen.findByRole('button', { name: /Semestre 5/ }))
     expect(api.consulterClassement).toHaveBeenCalledWith(1, expect.any(AbortSignal))
     const total = await screen.findByRole('table', { name: 'Classement total' })
     expect(screen.getByText('2 quiz · 2 cours · 3 participants')).toBeVisible()
-    expect(screen.getByText('Les scores des 2 quiz reliés sont additionnés (2 cours).')).toBeVisible()
 
-    const quiz = screen.getByRole('region', { name: 'Quiz reliés' })
-    expect(within(quiz).getByRole('heading', { level: 3, name: 'CM 1 Programmation avancée' })).toBeVisible()
-    expect(within(quiz).getByText('2 séances closes')).toBeVisible()
-    expect(within(quiz).getByText('Archivé')).toBeVisible()
+    const formulaire = screen.getByRole('form', { name: 'Modifier le classement' })
+    expect(within(formulaire).getByLabelText('Nom du classement')).toHaveValue('Semestre 5')
+    const cm = await within(formulaire).findByRole('group', { name: 'CM 1 Programmation avancée' })
+    expect(within(cm).getByRole('checkbox', { name: /^Quiz 1/ })).toBeChecked()
+    expect(within(cm).getByRole('checkbox', { name: /^Quiz 1/ })).toHaveAccessibleName(/2 séances closes/)
+    expect(within(cm).getByRole('checkbox', { name: 'Quiz 2' })).not.toBeChecked()
+    const td = within(formulaire).getByRole('group', { name: 'TD 3 Structures de données' })
+    expect(within(td).getByRole('checkbox', { name: 'Quiz 1' })).not.toBeChecked()
+    expect(within(td).getByRole('checkbox', { name: /Quiz archivé/ })).toBeChecked()
+    expect(within(td).getByText('Archivé')).toBeVisible()
+    expect(screen.getByText('Les scores des 2 quiz cochés sont additionnés (2 cours).')).toBeVisible()
+    expect(within(formulaire).getByRole('button', { name: 'Enregistrer' })).toBeDisabled()
+    expect(screen.getByText('Aucune modification à enregistrer.')).toBeVisible()
 
     const lignes = within(total).getAllByRole('row').slice(1).map((l) => [...l.children].map((c) => c.textContent))
     expect(lignes).toEqual([['1', 'Lili', '2400', '3'], ['2', 'Max', '1800', '2'], ['2', 'Noé', '1800', '3']])
@@ -96,11 +119,16 @@ describe('E4 « Mes classements »', () => {
   it('détail sans séance close : message, pas d\'erreur', async () => {
     afficher({
       liste: [{ idClassement: 1, nom: 'Partiel', nbQuiz: 1, nbCours: 1 }],
-      api: { consulterClassement: async (id) => ({ ...detailDe(id, 'Partiel'), type: 'SIMPLE', nbQuiz: 1, nbCours: 1, nombreParticipants: 0, lignes: [] }) },
+      api: {
+        consulterClassement: async (id) => {
+          const detail = detailDe(id, 'Partiel')
+          return { ...detail, type: 'SIMPLE', nbQuiz: 1, nbCours: 1, nombreParticipants: 0, quiz: detail.quiz.slice(0, 1), lignes: [] }
+        },
+      },
     })
     await userEvent.click(await screen.findByRole('button', { name: /Partiel/ }))
     expect(await screen.findByText(/Aucune séance close pour ces quiz/)).toBeVisible()
-    expect(screen.getByText('Classement simple : le score du quiz relié.')).toBeVisible()
+    expect(screen.getByText('Classement simple : le score du quiz coché.')).toBeVisible()
     expect(screen.queryByRole('table')).toBeNull()
     expect(screen.queryByRole('alert')).toBeNull()
   })
@@ -140,6 +168,95 @@ describe('E4 « Mes classements »', () => {
     await waitFor(() => expect(onNonConnecte).toHaveBeenCalledOnce())
   })
 
+  it('modifie : renommer, relier et délier des quiz → PUT, liste et classement recalculés', async () => {
+    const { api } = afficher({
+      liste: [{ idClassement: 1, nom: 'Semestre 5', nbQuiz: 2, nbCours: 2 }, { idClassement: 2, nom: 'TD 3', nbQuiz: 1, nbCours: 1 }],
+    })
+    await userEvent.click(await screen.findByRole('button', { name: /Semestre 5/ }))
+    const formulaire = await screen.findByRole('form', { name: 'Modifier le classement' })
+    const nom = within(formulaire).getByLabelText('Nom du classement')
+    await userEvent.clear(nom)
+    await userEvent.type(nom, 'Algo S5')
+    await userEvent.click(await within(formulaire).findByRole('checkbox', { name: 'Quiz 2' }))
+    await userEvent.click(within(formulaire).getByRole('checkbox', { name: /Quiz archivé/ }))
+    await userEvent.click(within(formulaire).getByRole('button', { name: 'Enregistrer' }))
+
+    expect(api.modifierClassement).toHaveBeenCalledWith(1, 'Algo S5', [10, 11], expect.any(AbortSignal))
+    expect(await screen.findByText('Classement « Algo S5 » enregistré.')).toBeVisible()
+    expect(screen.getByRole('heading', { level: 1, name: 'Algo S5' })).toBeVisible()
+    const noms = within(screen.getByRole('navigation')).getAllByRole('button', { name: /quiz ·/ }).map((b) => b.textContent)
+    expect(noms).toEqual(['Algo S52 quiz · 1 cours', 'TD 31 quiz · 1 cours'])
+    const lignes = within(screen.getByRole('table', { name: 'Classement total' })).getAllByRole('row')
+    expect(lignes).toHaveLength(2)
+    expect(lignes[1]).toHaveTextContent('Max')
+    expect(within(formulaire).getByRole('button', { name: 'Enregistrer' })).toBeDisabled()
+  })
+
+  it('modifie : délier tous les quiz est refusé ; 409 sous le nom', async () => {
+    const { api } = afficher({
+      liste: [{ idClassement: 1, nom: 'Semestre 5', nbQuiz: 2, nbCours: 2 }],
+      api: {
+        modifierClassement: vi.fn(async () => {
+          throw new ErreurHttp(409, { error: 'x', request_id: 'r', code: 'NOM_CLASSEMENT_DEJA_UTILISE' })
+        }),
+      },
+    })
+    await userEvent.click(await screen.findByRole('button', { name: /Semestre 5/ }))
+    const formulaire = await screen.findByRole('form', { name: 'Modifier le classement' })
+    const enregistrer = within(formulaire).getByRole('button', { name: 'Enregistrer' })
+    const cm = await within(formulaire).findByRole('group', { name: 'CM 1 Programmation avancée' })
+    await userEvent.click(within(cm).getByRole('checkbox', { name: /^Quiz 1/ }))
+    await userEvent.click(within(formulaire).getByRole('checkbox', { name: /Quiz archivé/ }))
+    expect(enregistrer).toBeDisabled()
+    expect(screen.getByText('Cochez au moins un quiz.')).toBeVisible()
+
+    await userEvent.click(within(cm).getByRole('checkbox', { name: /^Quiz 1/ }))
+    await userEvent.clear(within(formulaire).getByLabelText('Nom du classement'))
+    await userEvent.type(within(formulaire).getByLabelText('Nom du classement'), 'TD 3')
+    await userEvent.click(enregistrer)
+    expect(api.modifierClassement).toHaveBeenCalledWith(1, 'TD 3', [10], expect.any(AbortSignal))
+    expect(await screen.findByText(MESSAGES_CREATION.nomDejaUtilise)).toBeVisible()
+    expect(within(formulaire).getByLabelText('Nom du classement')).toHaveValue('TD 3')
+  })
+
+  it('supprime après confirmation : DELETE, retiré de la liste ; « Annuler » ne supprime rien', async () => {
+    const { api } = afficher({
+      liste: [{ idClassement: 1, nom: 'Semestre 5', nbQuiz: 2, nbCours: 2 }, { idClassement: 2, nom: 'TD 3', nbQuiz: 1, nbCours: 1 }],
+    })
+    await userEvent.click(await screen.findByRole('button', { name: /Semestre 5/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer le classement' }))
+    let dialogue = screen.getByRole('dialog', { name: 'Supprimer ce classement ?' })
+    expect(dialogue).toHaveAccessibleDescription(/pages insérées dans vos cours/)
+    expect(within(dialogue).getByRole('button', { name: 'Annuler' })).toHaveFocus()
+    await userEvent.click(within(dialogue).getByRole('button', { name: 'Annuler' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(api.supprimerClassement).not.toHaveBeenCalled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer le classement' }))
+    dialogue = screen.getByRole('dialog', { name: 'Supprimer ce classement ?' })
+    await userEvent.click(within(dialogue).getByRole('button', { name: 'Supprimer' }))
+    expect(api.supprimerClassement).toHaveBeenCalledWith(1, expect.any(AbortSignal))
+    expect(await screen.findByText('Classement « Semestre 5 » supprimé.')).toBeVisible()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Semestre 5/ })).toBeNull()
+    expect(screen.getByText('Choisissez un classement ou créez-en un.')).toBeVisible()
+  })
+
+  it('suppression en échec : message et référence dans la confirmation, classement gardé', async () => {
+    afficher({
+      liste: [{ idClassement: 1, nom: 'Semestre 5', nbQuiz: 2, nbCours: 2 }],
+      api: { supprimerClassement: async () => { throw new ErreurHttp(500, { error: 'Erreur interne.', request_id: 'r-7' }) } },
+    })
+    await userEvent.click(await screen.findByRole('button', { name: /Semestre 5/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer le classement' }))
+    const dialogue = screen.getByRole('dialog')
+    await userEvent.click(within(dialogue).getByRole('button', { name: 'Supprimer' }))
+    const alerte = await within(dialogue).findByRole('alert')
+    expect(alerte).toHaveTextContent(MESSAGES_MODIFICATION.echecSuppression)
+    expect(alerte).toHaveTextContent('r-7')
+    expect(within(screen.getByRole('navigation')).getByRole('button', { name: /Semestre 5/ })).toBeVisible()
+  })
+
   it('crée un classement cumulé : bandeau, envoi, ajout à la liste et sélection', async () => {
     const { api } = afficher({ liste: [{ idClassement: 1, nom: 'TD 3', nbQuiz: 1, nbCours: 1 }] })
     await userEvent.click(await screen.findByRole('button', { name: /Nouveau classement/ }))
@@ -162,6 +279,7 @@ describe('E4 « Mes classements »', () => {
     expect(screen.getByRole('button', { name: /Semestre 5/ })).toHaveAttribute('aria-current', 'true')
     expect(api.consulterClassement).toHaveBeenCalledWith(9, expect.any(AbortSignal))
     expect(await screen.findByRole('table', { name: 'Classement total' })).toBeVisible()
+    expect(screen.getByRole('form', { name: 'Modifier le classement' })).toBeVisible()
   })
 
   it('409 : message sous le nom, formulaire conservé', async () => {

@@ -135,14 +135,10 @@ body:has(.mes-classements) { margin: 0; background: var(--couleur-fond); }
     font-weight: 600;
   }
 
-  /* Détail d'un classement (QUIZZARD-164) : quiz reliés par cours, classement total */
+  /* Classement sélectionné (QUIZZARD-164, 165) : formulaire pré-rempli, classement total, suppression */
   & .classements-detail, & .classements-section { display: flex; flex-direction: column; gap: 12px; }
-  & .classements-detail { gap: var(--espace); }
-  & .classements-section h2 { font-size: 1.25rem; font-weight: 700; }
-  & .classements-cours h3 { margin: 0 0 var(--espace-petit); font-size: 1rem; }
-  & li.classements-quiz { cursor: default; }
-  & li.classements-quiz:first-child { border-top: 0; }
-  & li.classements-quiz .classements-aide { margin-left: auto; font-weight: 400; }
+  & :is(.classements-section, .classements-formulaire, .classements-dialogue) h2 { font-size: 1.25rem; font-weight: 700; }
+  & .classements-quiz .classements-aide { margin-left: auto; font-weight: 400; }
   & .classements-pastille {
     padding: 2px 10px;
     border-radius: 999px;
@@ -156,6 +152,14 @@ body:has(.mes-classements) { margin: 0; background: var(--couleur-fond); }
   & .classements-total thead th { color: var(--texte-doux); font-size: 0.875rem; font-weight: 600; }
   & .classements-total tbody :is(th, td) { border-top: var(--bordure); }
   & .classements-total tbody th { width: 4rem; font-weight: 800; }
+
+  & .classements-dialogue {
+    max-width: min(520px, calc(100vw - 2 * var(--espace)));
+    padding: calc(var(--espace) * 1.5);
+    color: inherit;
+  }
+  & .classements-dialogue > * + * { margin-top: var(--espace); }
+  & .classements-dialogue::backdrop { background: color-mix(in srgb, var(--couleur-texte) 45%, transparent); }
 
   /* Boutons à arête basse (charte), comme E2 */
   & .boutons { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }

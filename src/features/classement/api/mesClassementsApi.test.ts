@@ -1,7 +1,14 @@
-// Contrat de POST et GET /api/classements et GET /api/classements/{id} (docs/API.md du back, §3.6). Faux `fetch`.
+// Contrat de GET et POST /api/classements, GET, PUT et DELETE /api/classements/{id} (docs/API.md du back, §3.6).
+// Faux `fetch`, aucun serveur.
 import { describe, expect, it, vi } from 'vitest'
 import { ErreurHttp } from '../../../shared/http/ErreurHttp.ts'
-import { consulterClassement, creerClassement, listerMesClassements } from './mesClassementsApi.ts'
+import {
+  consulterClassement,
+  creerClassement,
+  listerMesClassements,
+  modifierClassement,
+  supprimerClassement,
+} from './mesClassementsApi.ts'
 
 const json = (corps: unknown, statut = 200) =>
   new Response(JSON.stringify(corps), { status: statut, headers: { 'Content-Type': 'application/json' } })
@@ -101,5 +108,36 @@ describe('mesClassementsApi', () => {
     const erreur = await consulterClassement(4).catch((e: unknown) => e)
     expect(erreur).toBeInstanceOf(ErreurHttp)
     expect((erreur as ErreurHttp).code).toBe('CLASSEMENT_INTROUVABLE')
+  })
+
+  it('PUT /api/classements/{id} avec CSRF, {nom, idQuiz} sans doublon ; 200 détail recalculé', async () => {
+    const faux = fauxFetch(() => json({ ...CREE, nom: 'Semestre 5', cumule: false, nombreQuiz: 1, nombreCours: 1 }))
+    const detail = await modifierClassement(4, 'Semestre 5', [12, 12])
+    expect(detail).toMatchObject({ idClassement: 4, nom: 'Semestre 5', type: 'SIMPLE', nbQuiz: 1 })
+    const [url, options] = faux.mock.calls.find(([u]) => String(u).endsWith('/api/classements/4')) ?? []
+    expect(new URL(String(url)).pathname).toBe('/api/classements/4')
+    expect(options?.method).toBe('PUT')
+    expect(new Headers(options?.headers).get('X-XSRF-TOKEN')).toBe('csrf')
+    expect(JSON.parse(String(options?.body))).toEqual({ nom: 'Semestre 5', idQuiz: [12] })
+  })
+
+  it('PUT : réponse mal formée → erreur', async () => {
+    fauxFetch(() => json({ ...CREE, quiz: 'aucun' }))
+    await expect(modifierClassement(4, 'Partiel', [1])).rejects.toThrow('Classement modifié illisible.')
+  })
+
+  it('DELETE /api/classements/{id} avec CSRF → 204', async () => {
+    const faux = fauxFetch(() => new Response(null, { status: 204 }))
+    await expect(supprimerClassement(4)).resolves.toBeUndefined()
+    const [url, options] = faux.mock.calls.find(([u]) => String(u).endsWith('/api/classements/4')) ?? []
+    expect(new URL(String(url)).pathname).toBe('/api/classements/4')
+    expect(options?.method).toBe('DELETE')
+    expect(new Headers(options?.headers).get('X-XSRF-TOKEN')).toBe('csrf')
+  })
+
+  it('DELETE en 404 : ErreurHttp', async () => {
+    fauxFetch(() => json({ error: 'Classement introuvable.', request_id: 'r', code: 'CLASSEMENT_INTROUVABLE' }, 404))
+    const erreur = await supprimerClassement(4).catch((e: unknown) => e)
+    expect((erreur as ErreurHttp).statut).toBe(404)
   })
 })
