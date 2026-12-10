@@ -147,7 +147,8 @@ export function EcranEditeurCours({
     <BoutonLancerPresentation
       quiz={etat.quiz}
       idQuizPropose={quizDeLaSelection(etat)}
-      // Une question connue incomplète désactive le bouton ; sinon le 422 QUIZ_INCOMPLET du back fait foi (plan UC7, Q2).
+      // Quiz (proposé ou choisi dans la liste) avec une question connue incomplète : bouton désactivé ; sinon le 422
+      // QUIZ_INCOMPLET du back fait foi (plan UC7, Q2 ; QUIZZARD-61).
       quizPret={questions.quizPret}
       onSeance={(idSession) => navigate(`/seances/${idSession}`, { state: { retour } })}
       onNonConnecte={() => navigate(routeConnexion(retour))}

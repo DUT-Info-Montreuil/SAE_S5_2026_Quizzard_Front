@@ -255,8 +255,9 @@ foi. Un écran activé passe après les écrans actifs, 3 s après le dernier. �
   affichée ; la fermeture de l'onglet est signalée dès qu'un brouillon, de n'importe quelle page, n'est pas enregistré) ;
   « Lancer la présentation » désactivé si une question est incomplète (avec l'alerte correspondante ; **en place, UC4**). **En place (UC7)** : bouton dans l'en-tête, liste « Quiz à
   lancer » si le cours a plusieurs quiz (quiz de la page sélectionnée proposé) ; erreurs affichées sans quitter
-  l'éditeur. Le bouton tient compte des questions **connues** incomplètes du quiz de la page sélectionnée (ou de l'unique
-  quiz du cours) ; une question dont la lecture a échoué ne bloque pas, le `422` `QUIZ_INCOMPLET` du back fait foi.
+  l'éditeur. Le bouton tient compte des questions **connues** incomplètes du quiz qu'il lance : celui de la page
+  sélectionnée, sinon celui choisi dans la liste « Quiz à lancer » (QUIZZARD-61) ; une question dont la lecture a échoué
+  ne bloque pas, le `422` `QUIZ_INCOMPLET` du back fait foi.
 - Suppression d'un quiz : confirmation demandée.
 
 ### E4 – Classements (enseignant, ordinateur) · UC10, UC11
