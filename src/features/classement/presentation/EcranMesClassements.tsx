@@ -7,6 +7,7 @@ import { useMesClassements } from '../application/useMesClassements.ts'
 import type { ApiMesClassements, ChargeurQuizParCours, EtatLecture } from '../application/useMesClassements.ts'
 import { creationPossible, NOM_MAX, nombreDeCours, typeSelonNombre } from '../domain/nouveauClassement.ts'
 import type { CoursAvecQuiz } from '../domain/nouveauClassement.ts'
+import { DetailDuClassement } from './DetailDuClassement.tsx'
 import { LIBELLES_MES_CLASSEMENTS as L } from './libellesMesClassements.ts'
 import './mesClassements.css'
 
@@ -53,7 +54,8 @@ function ChoixQuiz({ cours, coches, desactive, onBasculer }: {
 
 /**
  * E4 « Mes classements » (UC10, maquette E4) : liste des classements (élément 1), « Nouveau classement » (2), nom (3),
- * quiz reliés regroupés par cours (4) et « Enregistrer » (5). « Intégrer au cours » (6) relève de l'UC11.
+ * quiz reliés regroupés par cours (4) et « Enregistrer » (5). La sélection d'un classement affiche son détail : quiz
+ * reliés et classement total (QUIZZARD-164). « Intégrer au cours » (6) relève de l'UC11.
  */
 export function EcranMesClassements({ chargerQuiz, onNonConnecte, api, compte }: EcranMesClassementsProps) {
   const e = useMesClassements(chargerQuiz, onNonConnecte, api)
@@ -64,6 +66,7 @@ export function EcranMesClassements({ chargerQuiz, onNonConnecte, api, compte }:
   const choisi = e.selection?.genre === 'CLASSEMENT'
     ? classements.find((c) => c.idClassement === (e.selection as { idClassement: number }).idClassement) ?? null
     : null
+  const detail = e.detail?.phase === 'PRETE' ? e.detail.donnees : null
   const cours = e.quiz?.phase === 'PRETE' ? e.quiz.donnees : []
   const erreurNom = f.erreur?.champs.nom
 
@@ -115,11 +118,17 @@ export function EcranMesClassements({ chargerQuiz, onNonConnecte, api, compte }:
           {e.selection === null && <p className="classements-aide">{L.choisir}</p>}
 
           {choisi !== null && (
-            <section aria-labelledby={`${idNom}-titre`}>
+            <section className="classements-detail" aria-labelledby={`${idNom}-titre`}>
               <p className="classements-etiquette">{L.nom}</p>
-              <h1 id={`${idNom}-titre`}>{choisi.nom}</h1>
-              <p>{L.resume(choisi.nbQuiz, choisi.nbCours)}</p>
-              <p className="classements-aide">{L.detailAVenir}</p>
+              <h1 id={`${idNom}-titre`}>{detail?.nom ?? choisi.nom}</h1>
+              <p>
+                {detail === null
+                  ? L.resume(choisi.nbQuiz, choisi.nbCours)
+                  : `${L.resume(detail.nbQuiz, detail.nbCours)} · ${L.participants(detail.nombreParticipants)}`}
+              </p>
+              {e.detail?.phase === 'CHARGEMENT' && <p role="status">{L.chargement}</p>}
+              {e.detail?.phase === 'ECHEC' && <Echec etat={e.detail} onReessayer={e.rechargerDetail} />}
+              {detail !== null && <DetailDuClassement detail={detail} />}
             </section>
           )}
 

@@ -1,4 +1,5 @@
-// Classements de l'enseignant (UC10, E4) : GET /api/classements (liste) et POST /api/classements (création, CSRF).
+// Classements de l'enseignant (UC10, E4) : GET /api/classements (liste), POST /api/classements (création, CSRF) et
+// GET /api/classements/{idClassement} (détail, QUIZZARD-164).
 // Contrat du back (docs/API.md du back, §3.6) :
 //   GET  → [{idClassement, nom, nombreQuiz, nombreCours}], triés par nom (pas de type dans la liste).
 //   POST {nom, idQuiz: [1..200]} → 201 {idClassement, nom, cumule, nombreQuiz, nombreCours, nombreParticipants, quiz, lignes}.
@@ -6,6 +7,7 @@
 // Les réponses sont vérifiées ici : le domaine ne voit jamais de DTO brut.
 
 import { requete } from '../../../shared/http/clientHttp.ts'
+import type { DetailClassement, LigneCumulee, QuizRelie } from '../domain/detailClassement.ts'
 import type { ClassementCree, ClassementListe, TypeClassement } from '../domain/nouveauClassement.ts'
 
 const estObjet = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -50,4 +52,46 @@ export async function creerClassement(nom: string, idQuiz: readonly number[], si
   const cree = lireClassementCree(donnees)
   if (cree === null) throw new Error('Classement créé illisible.')
   return cree
+}
+
+function lireListe<T>(v: unknown, lire: (e: unknown) => T | null): T[] | null {
+  if (!Array.isArray(v)) return null
+  const liste = v.map(lire)
+  return liste.every((e) => e !== null) ? (liste as T[]) : null
+}
+
+function lireQuizRelie(v: unknown): QuizRelie | null {
+  if (!estObjet(v)) return null
+  const { idQuiz, titre, archive, idCours, titreCours, nombreSeances } = v
+  if (!estEntier(idQuiz) || typeof titre !== 'string' || typeof archive !== 'boolean' || !estEntier(idCours)) return null
+  if (typeof titreCours !== 'string' || !estEntier(nombreSeances)) return null
+  return { idQuiz, titre, archive, idCours, titreCours, nombreSeances }
+}
+
+function lireLigne(v: unknown): LigneCumulee | null {
+  if (!estObjet(v)) return null
+  const { rang, pseudonyme, scoreTotal, nombreSeances } = v
+  if (!estEntier(rang) || typeof pseudonyme !== 'string' || typeof scoreTotal !== 'number' || !estEntier(nombreSeances)) return null
+  return { rang, pseudonyme, scoreTotal, nombreSeances }
+}
+
+/**
+ * Détail d'un classement (`GET`, et réponse de `POST` et `PUT`) : `{idClassement, nom, cumule, nombreQuiz,
+ * nombreCours, nombreParticipants, quiz, lignes}` ; `null` si mal formé. Aucun champ d'identité n'est lu.
+ */
+export function lireDetailClassement(v: unknown): DetailClassement | null {
+  const cree = lireClassementCree(v)
+  if (cree === null || !estObjet(v) || !estEntier(v.nombreParticipants)) return null
+  const quiz = lireListe(v.quiz, lireQuizRelie)
+  const lignes = lireListe(v.lignes, lireLigne)
+  if (quiz === null || lignes === null) return null
+  return { ...cree, nombreParticipants: v.nombreParticipants, quiz, lignes }
+}
+
+/** `GET /api/classements/{idClassement}` : quiz reliés et classement total, calculé par le back à la lecture. */
+export async function consulterClassement(idClassement: number, signal?: AbortSignal): Promise<DetailClassement> {
+  const { donnees } = await requete<unknown>(`/api/classements/${idClassement}`, { signal })
+  const detail = lireDetailClassement(donnees)
+  if (detail === null) throw new Error('Détail du classement illisible.')
+  return detail
 }
