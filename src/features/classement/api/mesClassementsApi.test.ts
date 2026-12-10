@@ -1,4 +1,4 @@
-// Contrat de POST et GET /api/classements (dossier UC10). Faux `fetch`, aucun serveur.
+// Contrat de POST et GET /api/classements (docs/API.md du back, §3.6). Faux `fetch`, aucun serveur.
 import { describe, expect, it, vi } from 'vitest'
 import { ErreurHttp } from '../../../shared/http/ErreurHttp.ts'
 import { creerClassement, listerMesClassements } from './mesClassementsApi.ts'
@@ -13,18 +13,19 @@ function fauxFetch(reponse: () => Response) {
 }
 
 const CREE = {
-  idClassement: 4, nom: 'Réseaux – semestre 5', type: 'CUMULE', nbQuiz: 3, nbCours: 2,
-  quiz: [{ idQuiz: 12, titre: 'Quiz 1', idCours: 3, titreCours: 'CM1' }],
+  idClassement: 4, nom: 'Réseaux – semestre 5', cumule: true, nombreQuiz: 3, nombreCours: 2, nombreParticipants: 0,
+  quiz: [{ idQuiz: 12, titre: 'Quiz 1', archive: false, idCours: 3, titreCours: 'CM1', nombreSeances: 0 }],
+  lignes: [],
 }
 
 describe('mesClassementsApi', () => {
   it('GET /api/classements : liste lue', async () => {
-    fauxFetch(() => json([{ idClassement: 4, nom: 'Partiel', type: 'SIMPLE', nbQuiz: 1, nbCours: 1 }]))
+    fauxFetch(() => json([{ idClassement: 4, nom: 'Partiel', nombreQuiz: 1, nombreCours: 1 }]))
     expect(await listerMesClassements()).toEqual([{ idClassement: 4, nom: 'Partiel', nbQuiz: 1, nbCours: 1 }])
   })
 
   it('GET : liste mal formée → erreur', async () => {
-    fauxFetch(() => json([{ idClassement: '4', nom: 'Partiel', nbQuiz: 1, nbCours: 1 }]))
+    fauxFetch(() => json([{ idClassement: '4', nom: 'Partiel', nombreQuiz: 1, nombreCours: 1 }]))
     await expect(listerMesClassements()).rejects.toThrow('Liste des classements illisible.')
   })
 
@@ -40,15 +41,25 @@ describe('mesClassementsApi', () => {
     expect(JSON.parse(String(options?.body))).toEqual({ nom: 'Réseaux – semestre 5', idQuiz: [12, 15] })
   })
 
-  it('409 CLASSEMENT_NOM_DEJA_UTILISE : ErreurHttp', async () => {
-    fauxFetch(() => json({ error: 'Vous avez déjà un classement de ce nom.', request_id: 'r', code: 'CLASSEMENT_NOM_DEJA_UTILISE' }, 409))
+  it('GET : anciens champs nbQuiz / nbCours → erreur', async () => {
+    fauxFetch(() => json([{ idClassement: 4, nom: 'Partiel', nbQuiz: 1, nbCours: 1 }]))
+    await expect(listerMesClassements()).rejects.toThrow('Liste des classements illisible.')
+  })
+
+  it('201 avec un seul quiz : cumule false → SIMPLE', async () => {
+    fauxFetch(() => json({ ...CREE, cumule: false, nombreQuiz: 1, nombreCours: 1 }, 201))
+    expect(await creerClassement('Partiel', [12])).toMatchObject({ type: 'SIMPLE', nbQuiz: 1, nbCours: 1 })
+  })
+
+  it('409 NOM_CLASSEMENT_DEJA_UTILISE : ErreurHttp', async () => {
+    fauxFetch(() => json({ error: 'Vous avez déjà un classement de ce nom.', request_id: 'r', code: 'NOM_CLASSEMENT_DEJA_UTILISE' }, 409))
     const erreur = await creerClassement('Partiel', [1]).catch((e: unknown) => e)
     expect(erreur).toBeInstanceOf(ErreurHttp)
     expect((erreur as ErreurHttp).statut).toBe(409)
   })
 
-  it('201 avec un type inconnu : erreur', async () => {
-    fauxFetch(() => json({ ...CREE, type: 'AUTRE' }, 201))
+  it('201 sans cumule booléen : erreur', async () => {
+    fauxFetch(() => json({ ...CREE, cumule: 'oui' }, 201))
     await expect(creerClassement('Partiel', [1])).rejects.toThrow('Classement créé illisible.')
   })
 })

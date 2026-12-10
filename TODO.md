@@ -67,13 +67,12 @@ En place (plan [`docs/plans/UC8-rejoindre-quiz.md`](docs/plans/UC8-rejoindre-qui
 
 ## UC10 « Créer un classement » (E4)
 
-En place côté front, d'après le contrat du dossier UC10 (`/api/classements` pas encore livrée par le back). Reste :
+En place, aligné sur le contrat du back (`docs/API.md` du back, §3.6). Reste :
 
-- Vérifier le front contre le back une fois la route livrée.
 - Détail d'un classement existant, renommer, relier ou délier des quiz (`PUT` / `DELETE`, UC12), « Intégrer au cours »
   (UC11).
-- Nombre de participants par quiz (maquette E4) : absent du contrat.
-- Remplacer les appels par cours par une route `GET /api/quiz` si la lecture devient lente (dossier UC10).
+- Lire les quiz à cocher avec `GET /api/classements/quiz` (livrée par le back : quiz groupés par cours, archivés et
+  nombre de participants compris) au lieu des appels par cours ; afficher le nombre de participants (maquette E4).
 - Faire valider les libellés « provisoire » de `classement/presentation/libellesMesClassements.ts`.
 
 ## UC12 « Consulter le classement » (E9, étudiant)

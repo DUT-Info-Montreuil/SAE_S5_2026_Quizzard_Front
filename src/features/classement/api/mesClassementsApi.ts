@@ -1,7 +1,8 @@
 // Classements de l'enseignant (UC10, E4) : GET /api/classements (liste) et POST /api/classements (création, CSRF).
-// Contrat du dossier UC10 :
-//   POST {nom, idQuiz: [1..50]} → 201 {idClassement, nom, type, nbQuiz, nbCours, quiz: [...]}
-//   GET  → [{idClassement, nom, type, nbQuiz, nbCours}], triés par nom.
+// Contrat du back (docs/API.md du back, §3.6) :
+//   GET  → [{idClassement, nom, nombreQuiz, nombreCours}], triés par nom (pas de type dans la liste).
+//   POST {nom, idQuiz: [1..200]} → 201 {idClassement, nom, cumule, nombreQuiz, nombreCours, nombreParticipants, quiz, lignes}.
+// Le type se déduit de `cumule` (vrai dès que plusieurs quiz sont reliés). Seuls les champs utiles à E4 sont lus.
 // Les réponses sont vérifiées ici : le domaine ne voit jamais de DTO brut.
 
 import { requete } from '../../../shared/http/clientHttp.ts'
@@ -12,9 +13,9 @@ const estEntier = (v: unknown): v is number => Number.isInteger(v)
 
 function lireClassement(v: unknown): ClassementListe | null {
   if (!estObjet(v)) return null
-  const { idClassement, nom, nbQuiz, nbCours } = v
-  if (!estEntier(idClassement) || typeof nom !== 'string' || !estEntier(nbQuiz) || !estEntier(nbCours)) return null
-  return { idClassement, nom, nbQuiz, nbCours }
+  const { idClassement, nom, nombreQuiz, nombreCours } = v
+  if (!estEntier(idClassement) || typeof nom !== 'string' || !estEntier(nombreQuiz) || !estEntier(nombreCours)) return null
+  return { idClassement, nom, nbQuiz: nombreQuiz, nbCours: nombreCours }
 }
 
 export function lireListeClassements(v: unknown): ClassementListe[] | null {
@@ -26,9 +27,9 @@ export function lireListeClassements(v: unknown): ClassementListe[] | null {
 export function lireClassementCree(v: unknown): ClassementCree | null {
   const classement = lireClassement(v)
   if (classement === null || !estObjet(v)) return null
-  const type = v.type
-  if (type !== 'SIMPLE' && type !== 'CUMULE') return null
-  return { ...classement, type: type as TypeClassement }
+  if (typeof v.cumule !== 'boolean') return null
+  const type: TypeClassement = v.cumule ? 'CUMULE' : 'SIMPLE'
+  return { ...classement, type }
 }
 
 /** `GET /api/classements` : classements de l'enseignant connecté. */

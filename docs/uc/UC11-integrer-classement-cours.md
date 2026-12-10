@@ -643,7 +643,7 @@ sont une addition à discuter, point à valider 2) :
 | Route | GET /api/classements ; liste des classements de l'enseignant (écran E4, UC10) |
 | Accès | Enseignant connecté ; seuls ses classements sont renvoyés |
 | Requête | Aucune ; pas de corps |
-| Réponse | 200 OK, tableau JSON de `{idClassement, nom, nbQuiz, nbCours}` (champs de `docs/API.md` du back, §3.6) ; l'UC11 n'utilise que `idClassement` et `nom` |
+| Réponse | 200 OK, tableau JSON de `{idClassement, nom, nombreQuiz, nombreCours}` (champs de `docs/API.md` du back, §3.6) ; l'UC11 n'utilise que `idClassement` et `nom` |
 | Erreurs | 401 ; corps au format commun |
 | Appelée par | Front : fonction `chargerClassements` fournie à la feature `cours` par l'assemblage de l'application (`app/`), à l'ouverture du dialogue d'insertion de E3 |
 

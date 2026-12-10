@@ -55,7 +55,7 @@ describe('lireCodeAcces', () => {
 
 describe('listerClassements', () => {
   it('GET /api/classements : idClassement et nom', async () => {
-    const faux = fauxFetch(() => json([{ idClassement: 1, nom: 'Semestre', nbQuiz: 3, nbCours: 2 }]))
+    const faux = fauxFetch(() => json([{ idClassement: 1, nom: 'Semestre', nombreQuiz: 3, nombreCours: 2 }]))
     await expect(listerClassements()).resolves.toEqual([{ idClassement: 1, nom: 'Semestre' }])
     expect(dernierAppel(faux)).toEqual({ chemin: '/api/classements', methode: 'GET', credentials: 'include' })
   })

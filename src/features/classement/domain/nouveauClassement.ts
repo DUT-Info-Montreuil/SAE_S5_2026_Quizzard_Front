@@ -1,8 +1,9 @@
-// Création d'un classement (UC10, dossier de conception : « Règles de saisie » et « Cas d'erreur »).
+// Création d'un classement (UC10, dossier de conception et docs/API.md du back, §3.6).
 // Le back fait foi ; ces règles servent seulement à désactiver « Enregistrer » et à éviter un aller-retour.
 
 export const NOM_MAX = 150
-export const QUIZ_MAX = 50
+/** Limite du back (`400 REQUETE_INVALIDE` au-delà). */
+export const QUIZ_MAX = 200
 
 export type TypeClassement = 'SIMPLE' | 'CUMULE'
 
@@ -26,7 +27,7 @@ export interface CoursAvecQuiz {
   quiz: QuizChoisissable[]
 }
 
-/** Réponse 201 de `POST /api/classements`. */
+/** Réponse 201 de `POST /api/classements` (type déduit de `cumule`). */
 export interface ClassementCree extends ClassementListe {
   type: TypeClassement
 }
@@ -59,6 +60,8 @@ export function ajouterALaListe(liste: readonly ClassementListe[], cree: Classem
 // Messages du dossier UC10 (« Cas d'erreur »).
 export const MESSAGES_CREATION = {
   requeteInvalide: 'Certaines valeurs sont invalides.',
+  nomInvalide: 'Le nom est obligatoire (150 caractères au plus).',
+  sansQuiz: 'Cochez au moins un quiz.',
   quizIntrouvable: 'Un des quiz choisis n\'existe plus : rechargez la page.',
   nomDejaUtilise: 'Vous avez déjà un classement de ce nom.',
   echec: 'La création a échoué, réessayez.',
@@ -90,8 +93,15 @@ export function lireErreurCreation(
       return { ...base, sessionExpiree: true, message: '' }
     case 403:
       return { ...base, message: MESSAGES_CREATION.nonAutorise }
-    case 400:
     case 422:
+      if (erreur.code === 'NOM_CLASSEMENT_INVALIDE') {
+        return { ...base, message: MESSAGES_CREATION.nomInvalide, champs: { nom: MESSAGES_CREATION.nomInvalide } }
+      }
+      if (erreur.code === 'CLASSEMENT_SANS_QUIZ') {
+        return { ...base, message: MESSAGES_CREATION.sansQuiz, champs: { idQuiz: MESSAGES_CREATION.sansQuiz } }
+      }
+      return { ...base, message: MESSAGES_CREATION.requeteInvalide, champs: erreur.champs ?? {} }
+    case 400:
       return { ...base, message: MESSAGES_CREATION.requeteInvalide, champs: erreur.champs ?? {} }
     case 404:
       return { ...base, message: MESSAGES_CREATION.quizIntrouvable }

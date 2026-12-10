@@ -67,7 +67,7 @@ export function convertirMessageClassement(corps: string, titreParDefaut?: strin
 }
 
 /**
- * `GET /api/classements` : `[{idClassement, nom, nbQuiz, nbCours}]` (docs/API.md du back, §3.6). Seuls `idClassement` et
+ * `GET /api/classements` : `[{idClassement, nom, nombreQuiz, nombreCours}]` (docs/API.md du back, §3.6). Seuls `idClassement` et
  * `nom` sont lus (UC11) ; `null` si la liste ou un de ses éléments est mal formé.
  */
 export function convertirListeClassements(valeur: unknown): ClassementListe[] | null {

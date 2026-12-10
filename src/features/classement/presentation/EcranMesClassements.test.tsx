@@ -80,7 +80,7 @@ describe('E4 « Mes classements »', () => {
     afficher({
       api: {
         creerClassement: async () => {
-          throw new ErreurHttp(409, { error: 'x', request_id: 'r', code: 'CLASSEMENT_NOM_DEJA_UTILISE' })
+          throw new ErreurHttp(409, { error: 'x', request_id: 'r', code: 'NOM_CLASSEMENT_DEJA_UTILISE' })
         },
       },
     })
