@@ -28,12 +28,36 @@ export const LIBELLES = {
   // Retrait et déplacement d'une page de quiz : textes fixés par l'équipe (26/11/2026), absents du cahier des charges.
   retirer: 'Retirer',
   deplacer: 'Déplacer',
-  actionsPage: 'Actions sur la page de quiz',
   retraitTitre: 'Retirer cette page de quiz ?',
   retraitTexte: (titreQuiz: string) => `La question reste enregistrée dans le quiz « ${titreQuiz} ».`,
+  // Suppression de la question d'une page de quiz (QUIZZARD-143) : absents du cahier des charges. Valeurs provisoires,
+  // à valider ; seul « Supprimer la question » vient des consignes du back.
+  supprimerQuestion: 'Supprimer la question',
+  supprimer: 'Supprimer',
+  suppressionTitre: 'Supprimer cette question ?',
+  suppressionTexte: (titreQuiz: string) => 'La question et sa page seront retirées du cours. C\'est définitif : vous ne '
+    + `pourrez pas la restaurer. Le quiz « ${titreQuiz} » et les résultats des séances passées sont conservés.`,
   // Élément 9 (UC6) : libellé de la maquette (docs/maquettes/Capture d'écran 2026-11-26 102631.png).
   reappliquer: (version: number) => `Réappliquer les quiz de la v${version}`,
   quizAReappliquer: (nombre: number) => `${nombre} quiz à réappliquer`,
   // Détail d'une page de classement dans la bande des pages (maquette : « Classement · cumulé »).
   classement: 'Classement',
+
+  // UC11 « Intégrer le classement au cours » : dialogue d'insertion à deux sections (quiz ou classement), retrait d'une
+  // page de classement. « Aucun classement » est le texte du dossier (étapes fonctionnelles, N4) ; les autres libellés
+  // sont absents de la spec.
+  // TODO(UC11): libellés provisoires, à valider avec l'auteur de l'UC11 (plan UC11, question U1).
+  insererPage: 'Insérer une page',
+  typePageLegende: 'Type de page',
+  classementsLegende: 'Classement de la nouvelle page',
+  classementsChargement: 'Chargement des classements…',
+  aucunClassement: 'Aucun classement',
+  aucunClassementAide: 'Créez-en un dans',
+  mesClassements: 'Mes classements',
+  reessayer: 'Réessayer',
+  actionsPageQuiz: 'Actions sur la page de quiz',
+  actionsPageClassement: 'Actions sur la page de classement',
+  retraitClassementTitre: 'Retirer cette page de classement ?',
+  retraitClassementTexte: (nom: string) => `Le classement « ${nom} » reste enregistré.`,
+  retraitClassementSansNom: 'Le classement reste enregistré.',
 }

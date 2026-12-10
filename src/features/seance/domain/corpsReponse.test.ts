@@ -34,3 +34,14 @@ describe('corpsReponse', () => {
     expect(corpsReponse(questionQcm(), { type: 'REPONSE_LIBRE', texte: 'x' })).toBeNull()
   })
 })
+
+describe('points à relier : `id` des éléments renvoyés tels quels (QUIZZARD-148)', () => {
+  it('les `id` reçus (place dans chaque colonne) partent sans traduction, même égaux à gauche et à droite', () => {
+    const question = questionARelier({
+      elementsGauche: [{ id: 1, libelle: 'HTTP' }, { id: 2, libelle: 'SMTP' }],
+      elementsDroite: [{ id: 1, libelle: '25' }, { id: 2, libelle: '80' }],
+    })
+    const corps = corpsReponse(question, { type: 'POINTS_A_RELIER', liens: [{ gauche: 1, droite: 2 }, { gauche: 2, droite: 1 }] })
+    expect(corps).toEqual({ idQuestion: question.idQuestion, liens: [{ gauche: 1, droite: 2 }, { gauche: 2, droite: 1 }] })
+  })
+})

@@ -133,3 +133,25 @@ describe('convertirResultats (GET /api/sessions/{idSession}/resultats)', () => {
     expect(r.participants[299].points).toHaveLength(20)
   })
 })
+
+describe('image d\'une proposition de QCM (QUIZZARD-147)', () => {
+  const avecRepartition = (repartition: unknown[]) => ({
+    ...RESULTATS,
+    questions: [{ ...RESULTATS.questions[0], repartition }],
+  })
+
+  it('`image` lue, libellé vide gardé ; champ absent → pas d\'image', () => {
+    const r = convertirResultats(avecRepartition([
+      { cle: 'A', libelle: '80', nombre: 21 },
+      { cle: 'B', libelle: '', nombre: 3, image: { idImage: 32, url: '/api/images/32', largeur: 600, hauteur: 400 } },
+    ]))!
+    expect(r.questions[0].repartition).toEqual([
+      { cle: 'A', libelle: '80', nombre: 21 },
+      { cle: 'B', libelle: '', nombre: 3, image: { idImage: 32, largeur: 600, hauteur: 400 } },
+    ])
+  })
+
+  it('image mal formée : réponse mal formée', () => {
+    expect(convertirResultats(avecRepartition([{ cle: 'B', libelle: '', nombre: 3, image: { idImage: 'x' } }]))).toBeNull()
+  })
+})

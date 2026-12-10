@@ -7,8 +7,8 @@ import { LIBELLES } from './libelles.ts'
 import { RenduPdf } from './RenduPdf.tsx'
 import type { RendrePage } from './RenduPdf.tsx'
 
-/** Boutons « Retirer » et « Déplacer » d'une page de quiz ; absents en lecture seule. */
-export interface ActionsPageQuiz {
+/** Boutons « Retirer » et « Déplacer » d'une page insérée (de quiz ou de classement, UC11) ; absents en lecture seule. */
+export interface ActionsPageInseree {
   /** Boutons désactivés : opération en cours ou bloquée. */
   desactivees: boolean
   /** Choix du nouvel emplacement en cours : « Annuler » affiché pour en sortir. */
@@ -17,6 +17,11 @@ export interface ActionsPageQuiz {
   onRetirer(bouton: HTMLButtonElement): void
   onDeplacer(bouton: HTMLButtonElement): void
   onAnnulerDeplacement(): void
+  /**
+   * « Supprimer la question » (QUIZZARD-143), distinct de « Retirer » : absent si la page n'a pas de question connue.
+   * `motif` : pourquoi le bouton est grisé en plus des autres (quiz en séance), lu dans son infobulle.
+   */
+  suppressionQuestion?: { desactivee: boolean, motif: string | null, onSupprimer(bouton: HTMLButtonElement): void }
 }
 
 interface Props {
@@ -24,15 +29,15 @@ interface Props {
   pages: readonly PageInseree[]
   selection: Selection
   rendrePage: RendrePage
-  actions?: ActionsPageQuiz
+  actions?: ActionsPageInseree
   /** Aperçu d'une page de quiz fourni par l'assemblage (UC4, éléments 4 et 18) ; sinon l'encadré de l'UC3. */
   apercuQuiz?: ReactNode
 }
 
 /**
  * Aperçu de la page sélectionnée (élément 4 de E3, lecture seule) : rendu de la page du PDF à la largeur de la zone,
- * ou encadré d'une page insérée (« Question à paramétrer » et titre du quiz pour une page de quiz), avec
- * « Retirer » et « Déplacer » pour une page de quiz.
+ * ou encadré d'une page insérée (« Question à paramétrer » et titre du quiz pour une page de quiz ; nom du classement
+ * pour une page de classement, sans faux podium), avec « Retirer » et « Déplacer » pour les deux types (plan UC11, D10).
  */
 export function ApercuPage({ nbPages, pages, selection, rendrePage, actions, apercuQuiz }: Props) {
   const element = listeAffichee(nbPages, pages).find((e) => selection.genre === 'PAGE_PDF'
@@ -50,7 +55,13 @@ export function ApercuPage({ nbPages, pages, selection, rendrePage, actions, ape
       />
     )
   } else if (element?.genre === 'PAGE_INSEREE' && element.page.type === 'QUIZ' && apercuQuiz !== undefined) {
-    return <section className="apercu apercu-quiz" aria-label={LIBELLES.apercu}>{apercuQuiz}</section>
+    // Les boutons de la page restent sous l'aperçu de la question (QUIZZARD-143 : ils disparaissaient avec l'UC4).
+    return (
+      <section className="apercu apercu-quiz" aria-label={LIBELLES.apercu}>
+        {apercuQuiz}
+        {actions && <BoutonsPageInseree actions={actions} libelle={LIBELLES.actionsPageQuiz} />}
+      </section>
+    )
   } else if (element?.genre === 'PAGE_INSEREE') {
     const quiz = element.page.type === 'QUIZ'
     contenu = (
@@ -61,40 +72,66 @@ export function ApercuPage({ nbPages, pages, selection, rendrePage, actions, ape
         </p>
         {quiz && <p className="apercu-question">{LIBELLES.questionAParametrer}</p>}
         {quiz && element.page.titreQuiz !== null && <p className="apercu-titre-quiz">{element.page.titreQuiz}</p>}
+        {!quiz && element.page.nomClassement !== undefined && (
+          <p className="apercu-titre-quiz">{element.page.nomClassement}</p>
+        )}
       </div>
     )
   }
-  const actionsAffichees = actions && element?.genre === 'PAGE_INSEREE' && element.page.type === 'QUIZ'
+  const actionsAffichees = actions && element?.genre === 'PAGE_INSEREE'
+  const libelleActions = element?.genre === 'PAGE_INSEREE' && element.page.type === 'CLASSEMENT'
+    ? LIBELLES.actionsPageClassement
+    : LIBELLES.actionsPageQuiz
 
   return (
     <section className="apercu" aria-label={LIBELLES.apercu}>
       {element && <p className="apercu-position">{LIBELLES.page(element.position)}</p>}
       <div className="apercu-carte">{contenu}</div>
-      {actionsAffichees && (
-        <div className="apercu-actions" role="group" aria-label={LIBELLES.actionsPage}>
-          <button
-            type="button"
-            className="bouton-secondaire"
-            disabled={actions.desactivees}
-            onClick={(evenement) => actions.onDeplacer(evenement.currentTarget)}
-          >
-            {LIBELLES.deplacer}
-          </button>
-          <button
-            type="button"
-            className="bouton-secondaire"
-            disabled={actions.desactivees}
-            onClick={(evenement) => actions.onRetirer(evenement.currentTarget)}
-          >
-            {LIBELLES.retirer}
-          </button>
-          {actions.deplacementEnCours && (
-            <button type="button" className="bouton-action" onClick={actions.onAnnulerDeplacement}>
-              {LIBELLES.annuler}
-            </button>
-          )}
-        </div>
-      )}
+      {actionsAffichees && <BoutonsPageInseree actions={actions} libelle={libelleActions} />}
     </section>
+  )
+}
+
+/**
+ * « Déplacer » et « Retirer » d'une page insérée (de quiz ou de classement, UC11), « Supprimer la question » d'une page de
+ * quiz qui a sa question (QUIZZARD-143), et « Annuler » pendant un déplacement. `libelle` : nom du groupe.
+ */
+function BoutonsPageInseree({ actions, libelle }: { actions: ActionsPageInseree, libelle: string }) {
+  const { suppressionQuestion } = actions
+  return (
+    <div className="apercu-actions" role="group" aria-label={libelle}>
+      <button
+        type="button"
+        className="bouton-secondaire"
+        disabled={actions.desactivees}
+        onClick={(evenement) => actions.onDeplacer(evenement.currentTarget)}
+      >
+        {LIBELLES.deplacer}
+      </button>
+      <button
+        type="button"
+        className="bouton-secondaire"
+        disabled={actions.desactivees}
+        onClick={(evenement) => actions.onRetirer(evenement.currentTarget)}
+      >
+        {LIBELLES.retirer}
+      </button>
+      {suppressionQuestion && (
+        <button
+          type="button"
+          className="bouton-secondaire"
+          disabled={actions.desactivees || suppressionQuestion.desactivee}
+          title={suppressionQuestion.motif ?? undefined}
+          onClick={(evenement) => suppressionQuestion.onSupprimer(evenement.currentTarget)}
+        >
+          {LIBELLES.supprimerQuestion}
+        </button>
+      )}
+      {actions.deplacementEnCours && (
+        <button type="button" className="bouton-action" onClick={actions.onAnnulerDeplacement}>
+          {LIBELLES.annuler}
+        </button>
+      )}
+    </div>
   )
 }

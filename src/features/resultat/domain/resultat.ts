@@ -19,12 +19,22 @@ export interface SeanceResumee {
   nbParticipants: number
 }
 
+/** Image d'une proposition de QCM dans les résultats (QUIZZARD-147) : lue par `GET /api/images/{idImage}`. */
+export interface ImageSegment {
+  idImage: number
+  largeur: number
+  hauteur: number
+}
+
 /** Une catégorie de réponses : une proposition (QCM) ou un état (réponse libre, points à relier). */
 export interface SegmentRepartition {
   /** `A`, `B`… (QCM) ; `ACCEPTEES`, `A_EXAMINER`, `REFUSEES` ; `TOUTES`, `PARTIEL`, `AUCUNE`. */
   cle: string
+  /** Vide pour une proposition de QCM qui n'a qu'une image (QUIZZARD-147) : l'image s'affiche à sa place. */
   libelle: string
   nombre: number
+  /** Image de la proposition (QCM, QUIZZARD-147) ; absente sans image. */
+  image?: ImageSegment
 }
 
 export interface QuestionResultat {
@@ -211,12 +221,15 @@ export function segmentsAffiches(question: Pick<QuestionResultat, 'type' | 'repa
   return bruts.map((b, i) => ({ ...b.segment, largeur: entiers[i], ton: b.ton }))
 }
 
+// TODO(QUIZZARD-147): mot absent du dossier, pour une proposition qui n'a qu'une image. Valeur provisoire.
+export const LIBELLE_IMAGE_SEULE = 'image'
+
 /**
- * Texte d'un segment pour la légende et les lecteurs d'écran : jamais la couleur seule. QCM : « A (Tableau) : 3 » ;
- * autres types : « 14 acceptées ».
+ * Texte d'un segment pour la légende et les lecteurs d'écran : jamais la couleur seule. QCM : « A (Tableau) : 3 »,
+ * « B (image) : 2 » pour une proposition qui n'a qu'une image ; autres types : « 14 acceptées ».
  */
 export function texteSegment(type: TypeQuestion, segment: SegmentRepartition): string {
-  return type === 'QCM'
-    ? `${segment.cle} (${segment.libelle}) : ${segment.nombre}`
-    : `${segment.nombre} ${segment.libelle.toLowerCase()}`
+  if (type !== 'QCM') return `${segment.nombre} ${segment.libelle.toLowerCase()}`
+  const libelle = segment.libelle === '' && segment.image !== undefined ? LIBELLE_IMAGE_SEULE : segment.libelle
+  return `${segment.cle} (${libelle}) : ${segment.nombre}`
 }

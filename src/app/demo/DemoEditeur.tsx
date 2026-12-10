@@ -1,15 +1,21 @@
-// DÉMO de l'écran E3 (plan UC3, B4 et D17), sans back ni PDF : http://localhost:5173/demo/editeur, en développement
-// seulement (route absente du build de production). Faux cours de 12 pages avec une page de quiz en (2, 0) ; les
+// DÉMO de l'écran E3 (plan UC3, B4 et D17 ; plan UC11, D20), sans back ni PDF : http://localhost:5173/demo/editeur, en
+// développement seulement (route absente du build de production). Faux cours de 12 pages avec une page de quiz en
+// (2, 0) et une page de classement en (6, 0) ; deux faux classements (liste, liste vide ou panne au choix) ; les
 // pages sont dessinées sur le canvas (« Diapositive n »). L'état vient du vrai reducer du domaine ; un sélecteur
 // force chaque état (chargement, prêt, insertion, retrait, déplacement, erreurs, lecture seule). Le faux back répond
 // après un délai.
 
 import { useReducer, useRef, useState } from 'react'
-import type { Cours, Emplacement, PageInseree, PageQuizInseree, QuizResume } from '../../features/cours/domain/cours.ts'
+import type { ChargeurClassements } from '../../features/cours/application/useListeClassements.ts'
+import type {
+  ClassementResume, Cours, Emplacement, PageClassementInseree, PageInseree, PageQuizInseree, QuizResume,
+} from '../../features/cours/domain/cours.ts'
+import { ErreurHttp } from '../../shared/http/ErreurHttp.ts'
 import { ETAT_INITIAL, reduireEditeur } from '../../features/cours/domain/machineEditeur.ts'
 import type { ActionEditeur, EtatEditeur } from '../../features/cours/domain/machineEditeur.ts'
 import { emplacementDeplacement } from '../../features/cours/domain/numerotation.ts'
 import { EditeurCours } from '../../features/cours/presentation/EditeurCours.tsx'
+import { LienRetourMesCours } from '../LienRetourMesCours.tsx'
 import type { RendrePage } from '../../features/cours/presentation/RenduPdf.tsx'
 
 const NB_PAGES = 12
@@ -20,7 +26,14 @@ const COURS: Cours = {
   archive: false,
   version: { idVersion: 3, numero: 3, nbPages: NB_PAGES },
 }
-const PAGES: PageInseree[] = [{ idPage: 1, numeroPage: 2, ordre: 0, type: 'QUIZ', titreQuiz: 'Quiz 1' }]
+const PAGES: PageInseree[] = [
+  { idPage: 1, numeroPage: 2, ordre: 0, type: 'QUIZ', titreQuiz: 'Quiz 1' },
+  { idPage: 2, numeroPage: 6, ordre: 0, type: 'CLASSEMENT', titreQuiz: null, idClassement: 1, nomClassement: 'Classement du semestre' },
+]
+const CLASSEMENTS: ClassementResume[] = [
+  { idClassement: 1, nom: 'Classement du semestre' },
+  { idClassement: 2, nom: 'Cumul des quiz 1 et 2' },
+]
 const QUIZ: QuizResume[] = [{ idQuiz: 1, titre: 'Quiz 1' }, { idQuiz: 2, titre: 'Quiz 2' }]
 
 const charge = (cours: Cours, pages = PAGES, quiz = QUIZ): ActionEditeur =>
@@ -37,6 +50,14 @@ const refus = (statut: number, code?: string) => reduireEditeur(envoi(), {
   type: 'INSERTION_REFUSEE',
   erreur: { statut, code, error: null },
 })
+const refusClassement = (statut: number, code?: string) => reduireEditeur(
+  derouler(
+    charge(COURS),
+    { type: 'OUVRIR_CHOIX', emplacement: { numeroPage: 4, ordre: 0 } },
+    { type: 'CONFIRMER_CLASSEMENT', idClassement: 1 },
+  ),
+  { type: 'INSERTION_REFUSEE', erreur: { statut, code, error: null } },
+)
 
 const pageQuizChoisie = (demande: ActionEditeur) => derouler(
   charge(COURS),
@@ -73,6 +94,14 @@ const ETATS: Record<string, () => EtatEditeur> = {
   'Erreur QUIZ_INTROUVABLE': () => refus(404, 'QUIZ_INTROUVABLE'),
   'Erreur QUIZ_EN_SEANCE': () => refus(409, 'QUIZ_EN_SEANCE'),
   'Erreur ERREUR_SERVEUR': () => refus(500, 'ERREUR_SERVEUR'),
+  'Choix de la page (quiz ou classement)': () => derouler(
+    charge(COURS),
+    { type: 'OUVRIR_CHOIX', emplacement: { numeroPage: 4, ordre: 0 } },
+  ),
+  'Classement : erreur CLASSEMENT_INTROUVABLE': () => refusClassement(404, 'CLASSEMENT_INTROUVABLE'),
+  'Classement : erreur REQUETE_INVALIDE': () => refusClassement(400, 'REQUETE_INVALIDE'),
+  'Classement : JSON illisible (400 sans code)': () => refusClassement(400),
+  'Classement : erreur EMPLACEMENT_INVALIDE (bloquée)': () => refusClassement(422, 'EMPLACEMENT_INVALIDE'),
   'Panne réseau pendant l\'insertion': () => reduireEditeur(envoi(), { type: 'ECHEC_RESEAU_INSERTION', pages: null }),
   'Erreur de chargement': () => derouler({
     type: 'ECHEC_CHARGEMENT',
@@ -124,11 +153,23 @@ function reduireDemo(etat: EtatEditeur, action: ActionDemo): EtatEditeur {
 export default function DemoEditeur() {
   const [etat, envoyer] = useReducer(reduireDemo, undefined, pret)
   const [choix, setChoix] = useState('Prêt')
+  // Liste des classements du dialogue : lue à son ouverture, selon le mode choisi (D7 : chargement, vide, panne).
+  const [modeClassements, setModeClassements] = useState('Deux classements')
   // Faux back : pages et quiz enregistrés, relus par « Recharger ».
   const serveur = useRef({ pages: PAGES, quiz: QUIZ, prochainId: 100 })
 
+  const chargerClassements: ChargeurClassements = (signal) => new Promise((resoudre, rejeter) => {
+    const minuterie = window.setTimeout(() => {
+      if (modeClassements === 'Liste vide') resoudre([])
+      else if (modeClassements === 'Panne (500)') rejeter(new ErreurHttp(500, { error: 'Erreur du serveur.', request_id: 'demo-0002' }))
+      else if (modeClassements === 'Session expirée (401)') rejeter(new ErreurHttp(401, null))
+      else resoudre(CLASSEMENTS)
+    }, DELAI_MS)
+    signal.addEventListener('abort', () => window.clearTimeout(minuterie))
+  })
+
   function confirmer(idQuiz: number | null) {
-    if (etat.nom !== 'PRET' || etat.insertion.nom !== 'CHOIX_QUIZ') return
+    if (etat.nom !== 'PRET' || etat.insertion.nom !== 'CHOIX_CONTENU') return
     const { numeroPage, ordre } = etat.insertion.emplacement
     envoyer({ type: 'CONFIRMER', idQuiz })
     const s = serveur.current
@@ -146,6 +187,25 @@ export default function DemoEditeur() {
       idPage, idQuiz: quiz.idQuiz, titreQuiz: quiz.titre, quizCree, idQuestion: idPage, numeroPage, ordre, pages: s.pages,
     }
     window.setTimeout(() => envoyer({ type: 'INSERTION_REUSSIE', reponse }), DELAI_MS)
+  }
+
+  function confirmerClassement(idClassement: number) {
+    if (etat.nom !== 'PRET' || etat.insertion.nom !== 'CHOIX_CONTENU') return
+    const { numeroPage, ordre } = etat.insertion.emplacement
+    const classement = CLASSEMENTS.find((c) => c.idClassement === idClassement)
+    if (!classement) return
+    envoyer({ type: 'CONFIRMER_CLASSEMENT', idClassement })
+    const s = serveur.current
+    const idPage = s.prochainId++
+    // Décalage fait par le faux back, comme le vrai : le front ne recalcule rien (plan UC3, D9).
+    s.pages = [
+      ...s.pages.map((p) => p.numeroPage === numeroPage && p.ordre >= ordre ? { ...p, ordre: p.ordre + 1 } : p),
+      { idPage, numeroPage, ordre, type: 'CLASSEMENT', titreQuiz: null, idClassement, nomClassement: classement.nom },
+    ]
+    const reponse: PageClassementInseree = {
+      idPage, idClassement, nomClassement: classement.nom, numeroPage, ordre, pages: s.pages,
+    }
+    window.setTimeout(() => envoyer({ type: 'INSERTION_CLASSEMENT_REUSSIE', reponse }), DELAI_MS)
   }
 
   function confirmerRetrait() {
@@ -189,14 +249,24 @@ export default function DemoEditeur() {
         >
           {Object.keys(ETATS).map((nom) => <option key={nom}>{nom}</option>)}
         </select>
+      </label>{' '}
+      <label>
+        Classements du dialogue{' '}
+        <select value={modeClassements} onChange={(evenement) => setModeClassements(evenement.target.value)}>
+          {['Deux classements', 'Liste vide', 'Panne (500)', 'Session expirée (401)'].map((nom) => <option key={nom}>{nom}</option>)}
+        </select>
       </label>
       <EditeurCours
         etat={etat}
+        retour={<LienRetourMesCours />}
         rendrePage={rendreFaussePage}
         onSelectionner={(selection) => envoyer({ type: 'SELECTIONNER', selection })}
         onOuvrirChoix={(emplacement) => envoyer({ type: 'OUVRIR_CHOIX', emplacement })}
         onAnnulerChoix={() => envoyer({ type: 'ANNULER_CHOIX' })}
         onConfirmer={confirmer}
+        onConfirmerClassement={confirmerClassement}
+        chargerClassements={chargerClassements}
+        onSessionExpiree={() => envoyer({ type: 'SESSION_EXPIREE' })}
         onRecharger={recharger}
         onDemanderRetrait={() => envoyer({ type: 'DEMANDER_RETRAIT' })}
         onConfirmerRetrait={confirmerRetrait}

@@ -16,7 +16,7 @@ interface PageQuestionProps extends OptionsRepondreQuestion {
 
 /** Route de l'étudiant pendant une séance : E8 « Question » ou E9 « Résultat », selon l'état de `useRepondreQuestion`. */
 export function PageQuestion({ onRejoindre, ...options }: PageQuestionProps) {
-  const { etat, saisie, changerSaisie, tempsRestantMs, arriveeEnCours, valider } = useRepondreQuestion(options)
+  const { etat, saisie, changerSaisie, tempsRestantMs, arriveeEnCours, valider, adresseImage } = useRepondreQuestion(options)
   const { ecran } = etat
 
   return (
@@ -35,6 +35,7 @@ export function PageQuestion({ onRejoindre, ...options }: PageQuestionProps) {
           erreur={ecran.nom === 'SAISIE' ? ecran.erreur?.message ?? null : null}
           arriveeEnCours={arriveeEnCours}
           onValider={valider}
+          adresseImage={(cible) => adresseImage(ecran.question.idQuestion, cible)}
         />
       )}
       {ecran.nom !== 'CHARGEMENT' && ecran.nom !== 'SAISIE' && ecran.nom !== 'ENVOI' && (

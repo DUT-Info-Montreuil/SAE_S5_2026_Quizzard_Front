@@ -13,6 +13,11 @@ import { ZoneAcces } from './ZoneAcces.tsx'
 
 interface EcranQuizEnCoursProps extends OptionsSeanceEnDirect {
   onQuitter: () => void
+  /**
+   * UC11 : ouvre l'écran projeté E6 « Classement », fourni par l'assemblage (`app`) : `seance` ne connaît pas
+   * `classement`. Absent : pas de bouton. Proposé dès qu'une question a été posée.
+   */
+  onAfficherClassement?: () => void
 }
 
 const LIBELLE_SUIVANT: Record<EtapeSuivante, string> = {
@@ -26,9 +31,10 @@ const LIBELLE_SUIVANT: Record<EtapeSuivante, string> = {
  * question : décompte, énoncé, histogramme en direct, et l'accès en colonne (on peut rejoindre à tout moment).
  * Aucune identité d'étudiant (CLAUDE.md, règle 6) : seulement des nombres.
  */
-export function EcranQuizEnCours({ onQuitter, ...options }: EcranQuizEnCoursProps) {
-  const { direct, refus, erreur, fermerErreur, connexionPerdue, commandeEnCours, questionSuivante, cloreQuestion, terminer } =
-    useSeanceEnDirect(options)
+export function EcranQuizEnCours({ onQuitter, onAfficherClassement, ...options }: EcranQuizEnCoursProps) {
+  const {
+    direct, refus, erreur, fermerErreur, connexionPerdue, commandeEnCours, questionSuivante, cloreQuestion, terminer, adresseImage,
+  } = useSeanceEnDirect(options)
   const [confirmeFin, setConfirmeFin] = useState(false)
 
   const bandeau = connexionPerdue && <p className="bandeau-projete" role="alert">{L.connexionPerdue}</p>
@@ -88,7 +94,7 @@ export function EcranQuizEnCours({ onQuitter, ...options }: EcranQuizEnCoursProp
             ) : (
               <p className="decompte-position">Question {seance.question.position} / {seance.nbQuestions}</p>
             )}
-            <QuestionProjetee seance={seance} />
+            <QuestionProjetee seance={seance} adresseImage={adresseImage} />
           </div>
         )}
         {seance.lienAcces !== null && (
@@ -148,6 +154,11 @@ export function EcranQuizEnCours({ onQuitter, ...options }: EcranQuizEnCoursProp
           >
             {LIBELLE_SUIVANT[etapeSuivante(seance)]}
           </button>
+          {onAfficherClassement !== undefined && seance.position > 0 && (
+            <button type="button" className="bouton-projete bouton-projete-discret" onClick={onAfficherClassement}>
+              {L.afficherClassement}
+            </button>
+          )}
           <button
             type="button"
             className="bouton-projete bouton-projete-discret bouton-projete-fin"

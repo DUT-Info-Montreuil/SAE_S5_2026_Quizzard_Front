@@ -1,6 +1,7 @@
 // Écran E3 (éléments 1 à 4) : UC3, tableau des éléments de E3 ; plan UC3, D11, D12, D16 ; charte, §1 (couleur jamais
 // seule porteuse du sens). L'état vient du reducer du domaine ; faux rendu de pages, aucun PDF.js.
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import type { ComponentProps, ReactNode } from 'react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DUREE_POP_IN_MS } from '../../../shared/ui/PopIn.tsx'
@@ -32,9 +33,10 @@ const pret = () => suite(CHARGE)
 const choix = (charge: ActionEditeur = CHARGE) => suite(charge, { type: 'OUVRIR_CHOIX', emplacement: EMPLACEMENT })
 const envoi = () => reduireEditeur(choix(), { type: 'CONFIRMER', idQuiz: 40 })
 
-function afficher(etat: EtatEditeur) {
+function afficher(etat: EtatEditeur, retour?: ReactNode, autres: Partial<ComponentProps<typeof EditeurCours>> = {}) {
   const props = {
     etat,
+    retour,
     rendrePage: fauxRendrePage(),
     onSelectionner: vi.fn(),
     onOuvrirChoix: vi.fn(),
@@ -46,7 +48,7 @@ function afficher(etat: EtatEditeur) {
     onDemanderDeplacement: vi.fn(),
     onDeplacerVers: vi.fn(),
   }
-  const vue = render(<EditeurCours {...props} />)
+  const vue = render(<EditeurCours {...props} {...autres} />)
   return { ...props, vue }
 }
 
@@ -63,6 +65,26 @@ describe('élément 1 : titre et version', () => {
     afficher(pret())
     expect(screen.getByText(/Réseaux/)).toBeInTheDocument()
     expect(screen.getByText(/version 2/)).toBeInTheDocument()
+  })
+})
+
+describe('retour vers l\'écran d\'origine (QUIZZARD-142)', () => {
+  const retour = <a href="/cours">← Mes cours</a>
+
+  it('dans l\'en-tête, avant le titre du cours', () => {
+    afficher(pret(), retour)
+    const entete = screen.getByRole('banner')
+    expect(within(entete).getByRole('link', { name: '← Mes cours' })).toBeInTheDocument()
+  })
+
+  it('aussi quand le cours ne se charge pas : l\'enseignant n\'est jamais bloqué sur E3', () => {
+    afficher(suite({ type: 'ECHEC_CHARGEMENT', erreur: null }), retour)
+    expect(screen.getByRole('link', { name: '← Mes cours' })).toBeInTheDocument()
+  })
+
+  it('sans lien fourni par l\'assemblage : rien n\'est ajouté', () => {
+    afficher(pret())
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 })
 
@@ -344,3 +366,72 @@ describe('retrait et déplacement d\'une page de quiz', () => {
     expect(onAnnulerChoix).toHaveBeenCalledOnce()
   })
 })
+
+describe('« Supprimer la question » (QUIZZARD-143)', () => {
+  const PAGE_QUESTION = { idPage: 1, numeroPage: 2, ordre: 0, type: 'QUIZ', titreQuiz: 'Quiz 1', idQuiz: 40, idQuestion: 70 } as const
+  const SELECTION = { type: 'SELECTIONNER', selection: { genre: 'PAGE_INSEREE', idPage: 1, titreQuiz: 'Quiz 1' } } as const
+  const avecQuestion = (...actions: ActionEditeur[]) => suite({ ...CHARGE, pages: [PAGE_QUESTION] } as ActionEditeur, SELECTION, ...actions)
+  const gestionnaires = () => ({ onDemanderSuppression: vi.fn(), onConfirmerSuppression: vi.fn() })
+  const bouton = () => screen.queryByRole('button', { name: 'Supprimer la question' })
+
+  it('à côté de « Retirer », distinct de lui ; clic : onDemanderSuppression', async () => {
+    const suppression = gestionnaires()
+    const props = afficher(avecQuestion(), undefined, suppression)
+    expect(screen.getByRole('button', { name: 'Retirer' })).toBeInTheDocument()
+    await userEvent.click(bouton()!)
+    expect(suppression.onDemanderSuppression).toHaveBeenCalledOnce()
+    expect(props.onDemanderRetrait).not.toHaveBeenCalled()
+  })
+
+  it('absent sans question connue sur la page, ou sans gestionnaire (démo de l\'UC3)', () => {
+    afficher(suite(CHARGE, SELECTION), undefined, gestionnaires())
+    expect(bouton()).toBeNull()
+    cleanup()
+    afficher(avecQuestion())
+    expect(bouton()).toBeNull()
+  })
+
+  it('quiz en séance (barème non modifiable) : grisé avec le message du 409 en infobulle ; « Retirer » reste actif', () => {
+    afficher(avecQuestion(), undefined, { ...gestionnaires(), suppressionBloquee: true })
+    expect(bouton()).toBeDisabled()
+    expect(bouton()).toHaveAttribute('title', 'Ce quiz est en cours de séance : réessayez après sa clôture.')
+    expect(screen.getByRole('button', { name: 'Retirer' })).toBeEnabled()
+  })
+
+  it('confirmation : texte définitif, « Annuler » et « Supprimer » ; pendant la requête, boutons désactivés', async () => {
+    const suppression = gestionnaires()
+    afficher(avecQuestion({ type: 'DEMANDER_SUPPRESSION' }), undefined, suppression)
+    const dialogue = screen.getByRole('dialog', { hidden: true })
+    expect(dialogue).toHaveTextContent('Supprimer cette question ?')
+    expect(dialogue).toHaveTextContent('C\'est définitif')
+    expect(dialogue).toHaveTextContent('Le quiz « Quiz 1 »')
+    await userEvent.click(within(dialogue).getByRole('button', { name: 'Supprimer', hidden: true }))
+    expect(suppression.onConfirmerSuppression).toHaveBeenCalledOnce()
+    cleanup()
+    afficher(avecQuestion({ type: 'DEMANDER_SUPPRESSION' }, { type: 'CONFIRMER_SUPPRESSION' }), undefined, gestionnaires())
+    expect(bouton()).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Retirer' })).toBeDisabled()
+  })
+
+  it('page de classement (UC11) : « Déplacer » et « Retirer », jamais « Supprimer la question »', () => {
+    const PAGE_CLASSEMENT = { idPage: 2, numeroPage: 3, ordre: 0, type: 'CLASSEMENT', titreQuiz: null, idClassement: 5, nomClassement: 'Cumul' } as const
+    const etat = suite(
+      { ...CHARGE, pages: [PAGE_QUESTION, PAGE_CLASSEMENT] } as ActionEditeur,
+      { type: 'SELECTIONNER', selection: { genre: 'PAGE_INSEREE', idPage: 2, titreQuiz: null } },
+    )
+    afficher(etat, undefined, gestionnaires())
+    const actions = screen.getByRole('group', { name: 'Actions sur la page de classement' })
+    expect(within(actions).getByRole('button', { name: 'Déplacer' })).toBeEnabled()
+    expect(within(actions).getByRole('button', { name: 'Retirer' })).toBeEnabled()
+    expect(bouton()).toBeNull()
+  })
+
+  it('boutons de la page toujours affichés sous l\'aperçu de la question fourni par l\'assemblage (UC4)', () => {
+    afficher(avecQuestion(), undefined, { ...gestionnaires(), apercuQuiz: <p>Aperçu de la question</p> })
+    expect(screen.getByText('Aperçu de la question')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Déplacer' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retirer' })).toBeInTheDocument()
+    expect(bouton()).toBeInTheDocument()
+  })
+})
+
