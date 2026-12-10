@@ -3,7 +3,7 @@
 // Écrans intermédiaires (`…/ecran`, UC14) et classement (UC11) : hors périmètre de l'UC7.
 
 import { echeanceQuestion } from './echeance.ts'
-import type { ElementARelier, Proposition } from './question.ts'
+import type { DimensionsImage, ElementARelier, Proposition } from './question.ts'
 
 /** PREPAREE : lancée, avant la première question (back, `EtatSession`). */
 export type StatutSeance = 'PREPAREE' | 'EN_COURS' | 'CLOTUREE'
@@ -15,6 +15,8 @@ interface QuestionProjeteeCommune {
   enonce: string
   dureeSec: number
   echeance: string | number | null
+  /** Image de la question (QUIZZARD-148) : dimensions, fichier sur la route publique de la séance. */
+  image?: DimensionsImage
 }
 
 export type QuestionProjetee =
@@ -43,7 +45,11 @@ export interface Correction {
   idQuestion: number
   position: number
   bonnesPropositions: number[]
-  paires: { libelleGauche: string, libelleDroite: string }[]
+  /**
+   * Paires justes ; `gauche` et `droite` (QUIZZARD-148) : `id` des éléments envoyés avec la question, pour retrouver
+   * leurs images ; absents d'un message plus ancien.
+   */
+  paires: { gauche?: number, droite?: number, libelleGauche: string, libelleDroite: string }[]
   reponsesAcceptees: string[]
   total: number
   repartition: NombreParProposition[]
@@ -290,7 +296,9 @@ export function etapeSuivante(seance: Pick<EtatSeance, 'position' | 'nbQuestions
 export interface Barre {
   idProposition: number
   lettre: string
+  /** Vide pour une proposition qui n'a qu'une image. */
   libelle: string
+  image?: DimensionsImage
   nombre: number
   /** Part des réponses reçues, de 0 à 1 (en choix multiple, la somme des parts peut dépasser 1). */
   part: number
@@ -308,6 +316,7 @@ export function barres(
       idProposition: p.idProposition,
       lettre: String.fromCharCode(65 + i),
       libelle: p.libelle,
+      ...(p.image === undefined ? {} : { image: p.image }),
       nombre,
       part: total > 0 ? nombre / total : 0,
       bonne: correction?.bonnesPropositions.includes(p.idProposition) ?? false,

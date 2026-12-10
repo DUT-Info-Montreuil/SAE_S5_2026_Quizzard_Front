@@ -40,6 +40,42 @@ describe('EcranEditeurCours', () => {
   })
 })
 
+describe('retour vers « Mes cours » (QUIZZARD-142)', () => {
+  function MesCours() {
+    return <p>écran : Mes cours</p>
+  }
+
+  it('« ← Mes cours » ramène à /cours, même quand le cours ne se charge pas', async () => {
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () =>
+      new Response(JSON.stringify({ error: 'Panne', request_id: 'r' }), {
+        status: 500,
+        headers: { 'Content-Type': 'application/json' },
+      })))
+    render(
+      <MemoryRouter initialEntries={['/cours/7/editeur']}>
+        <Routes>
+          <Route path="/cours/:idCours/editeur" element={<EcranEditeurCours idCours={7} />} />
+          <Route path="/cours" element={<MesCours />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await userEvent.click(await screen.findByRole('link', { name: '← Mes cours' }))
+    expect(screen.getByText('écran : Mes cours')).toBeInTheDocument()
+  })
+
+  it('identifiant invalide : « Cours introuvable. » avec le retour', () => {
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>())
+    render(
+      <MemoryRouter initialEntries={['/cours/abc/editeur']}>
+        <Routes>
+          <Route path="/cours/:idCours/editeur" element={<RouteEditeur />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('link', { name: '← Mes cours' })).toHaveAttribute('href', '/cours')
+  })
+})
+
 describe('RouteEditeur', () => {
   it.each(['abc', '0', '-3', '1.5'])('identifiant %j : « Cours introuvable. », aucun appel au back', (id) => {
     const faux = vi.fn<typeof fetch>()
@@ -75,8 +111,10 @@ describe('EcranEditeurCours, élément 11 « Lancer la présentation » (UC7)', 
       lireQuizDuCours: async () => [{ idQuiz: 40, titre: 'Quiz 1' }, { idQuiz: 41, titre: 'Quiz 2' }],
       lireFichierPdf: async () => new ArrayBuffer(8),
       insererPageQuiz: vi.fn(),
+      insererPageClassement: vi.fn(),
       retirerPage: vi.fn(),
       deplacerPage: vi.fn(),
+      archiverQuestion: vi.fn(),
     }
     const faux = vi.fn<typeof fetch>(async (url) => new Response(
       String(url).endsWith('/api/auth/csrf') ? '{}' : JSON.stringify({ idSession: 9 }),
@@ -117,8 +155,10 @@ describe('EcranEditeurCours, déroulé du quiz (UC14, éléments 14 à 17)', () 
     lireQuizDuCours: async () => [{ idQuiz: 40, titre: 'Quiz 1' }],
     lireFichierPdf: async () => new ArrayBuffer(8),
     insererPageQuiz: vi.fn(),
+    insererPageClassement: vi.fn(),
     retirerPage: vi.fn(),
     deplacerPage: vi.fn(),
+    archiverQuestion: vi.fn(),
   }
 
   function monter(apiDeroule: ApiDeroule) {

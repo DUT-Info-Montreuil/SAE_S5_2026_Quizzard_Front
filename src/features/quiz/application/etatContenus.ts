@@ -5,7 +5,7 @@
 import { baremeModifie, baremeValide } from '../domain/bareme.ts'
 import type { BaremeEnregistre, ErreursBareme } from '../domain/bareme.ts'
 import { completude, contenuModifie } from '../domain/contenuQuestion.ts'
-import type { Completude, ContenuEnregistre, ImageQuestion } from '../domain/contenuQuestion.ts'
+import type { CibleImageReponse, Completude, ContenuEnregistre, ImageQuestion } from '../domain/contenuQuestion.ts'
 import type { ActionErreurContenu, ErreurContenu, ErreursParLigne } from '../domain/erreursContenu.ts'
 import { reduireQuestion } from '../domain/questionEditee.ts'
 import type { ActionQuestion, QuestionEditee } from '../domain/questionEditee.ts'
@@ -35,6 +35,8 @@ export type EntreeContenu =
     enregistree: boolean
     erreur: ErreurEnregistrement | null
     erreurImage: string | null
+    /** Fichier refusé ou envoi échoué pour l'image d'une réponse (QUIZZARD-147), sous cette réponse. */
+    erreurImageReponse: { cible: CibleImageReponse, message: string } | null
   }
 
 /** Aperçu d'une image enregistrée : URL d'objet, ou message si le fichier n'a pas pu être lu. */
@@ -52,6 +54,11 @@ export const ETAT_CONTENUS_INITIAL: EtatContenus = { entrees: {}, apercus: {}, e
 
 export type ActionContenus =
   | { type: 'OUBLIER' }
+  /**
+   * Seules ces questions restent dans le cours : les autres sont oubliées (page retirée, question supprimée,
+   * QUIZZARD-143), avec leur brouillon. Une question supprimée n'est plus lisible (`404`).
+   */
+  | { type: 'GARDER', idsQuestions: readonly number[] }
   | { type: 'CHARGEE', epoque: number, enregistre: ContenuEnregistre, bareme: BaremeEnregistre }
   | { type: 'LECTURE_ECHOUEE', epoque: number, idQuestion: number, erreur: ErreurContenu }
   | { type: 'RELIRE', idQuestion: number }
@@ -62,8 +69,9 @@ export type ActionContenus =
   | { type: 'ENREGISTREMENT_TERMINE', idQuestion: number }
   | { type: 'ENREGISTREMENT_REFUSE', idQuestion: number, erreur: ErreurEnregistrement }
   | { type: 'TELEVERSEMENT_DEBUT', idQuestion: number }
-  | { type: 'IMAGE_TELEVERSEE', idQuestion: number, image: ImageQuestion, url: string }
-  | { type: 'IMAGE_REFUSEE', idQuestion: number, message: string }
+  /** `cible` : la réponse dont c'est l'image (QUIZZARD-147) ; absente : l'image de la question. */
+  | { type: 'IMAGE_TELEVERSEE', idQuestion: number, image: ImageQuestion, url: string, cible?: CibleImageReponse }
+  | { type: 'IMAGE_REFUSEE', idQuestion: number, message: string, cible?: CibleImageReponse }
   | { type: 'APERCU', idImage: number, apercu: ApercuImage }
 
 type EntreePrete = Extract<EntreeContenu, { statut: 'PRET' }>
@@ -90,6 +98,13 @@ export function reduireContenus(etat: EtatContenus, action: ActionContenus): Eta
     case 'OUBLIER':
       return { entrees: {}, apercus: {}, epoque: etat.epoque + 1 }
 
+    case 'GARDER': {
+      const gardees = new Set(action.idsQuestions)
+      const ids = Object.keys(etat.entrees).map(Number)
+      if (ids.every((id) => gardees.has(id))) return etat
+      return { ...etat, entrees: Object.fromEntries(ids.filter((id) => gardees.has(id)).map((id) => [id, etat.entrees[id]])) }
+    }
+
     case 'CHARGEE': {
       if (action.epoque !== etat.epoque) return etat
       const { idQuestion } = action.enregistre
@@ -103,6 +118,7 @@ export function reduireContenus(etat: EtatContenus, action: ActionContenus): Eta
         enregistree: false,
         erreur: null,
         erreurImage: null,
+        erreurImageReponse: null,
       })
     }
 
@@ -126,6 +142,7 @@ export function reduireContenus(etat: EtatContenus, action: ActionContenus): Eta
         enregistree: false,
         erreur: null,
         erreurImage: null,
+        erreurImageReponse: null,
       })
     }
 
@@ -145,6 +162,7 @@ export function reduireContenus(etat: EtatContenus, action: ActionContenus): Eta
         courant: { ...action.enregistre.contenu, pointsMax, decroissance, pointsPartiels, dureeSec },
         televersement: false,
         erreurImage: null,
+        erreurImageReponse: null,
       })
     }
 
@@ -170,7 +188,9 @@ export function reduireContenus(etat: EtatContenus, action: ActionContenus): Eta
 
     case 'TELEVERSEMENT_DEBUT': {
       const entree = entreePrete(etat, action.idQuestion)
-      return entree === null ? etat : avecEntree(etat, action.idQuestion, { ...entree, televersement: true, erreurImage: null })
+      return entree === null
+        ? etat
+        : avecEntree(etat, action.idQuestion, { ...entree, televersement: true, erreurImage: null, erreurImageReponse: null })
     }
 
     case 'IMAGE_TELEVERSEE': {
@@ -179,11 +199,14 @@ export function reduireContenus(etat: EtatContenus, action: ActionContenus): Eta
       return {
         ...avecEntree(etat, action.idQuestion, {
           ...entree,
-          courant: reduireQuestion(entree.courant, { type: 'IMAGE', valeur: action.image }),
+          courant: reduireQuestion(entree.courant, action.cible === undefined
+            ? { type: 'IMAGE', valeur: action.image }
+            : { type: 'IMAGE_REPONSE', cible: action.cible, valeur: action.image }),
           televersement: false,
           enregistree: false,
           erreur: null,
           erreurImage: null,
+        erreurImageReponse: null,
         }),
         apercus: { ...etat.apercus, [action.image.idImage]: { url: action.url } },
       }
@@ -191,7 +214,10 @@ export function reduireContenus(etat: EtatContenus, action: ActionContenus): Eta
 
     case 'IMAGE_REFUSEE': {
       const entree = entreePrete(etat, action.idQuestion)
-      return entree === null ? etat : avecEntree(etat, action.idQuestion, { ...entree, televersement: false, erreurImage: action.message })
+      if (entree === null) return etat
+      return avecEntree(etat, action.idQuestion, action.cible === undefined
+        ? { ...entree, televersement: false, erreurImage: action.message }
+        : { ...entree, televersement: false, erreurImageReponse: { cible: action.cible, message: action.message } })
     }
 
     case 'APERCU':

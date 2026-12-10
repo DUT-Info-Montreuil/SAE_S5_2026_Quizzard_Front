@@ -1,7 +1,7 @@
 // Types du domaine `cours` (plan UC3, §5 ; UC3, diagramme de classes et contrat de POST .../pages-quiz).
 // Formes déjà converties et vérifiées par la couche api (B3) : aucun DTO brut ici.
 
-/** Type d'une page insérée : page de quiz (UC3) ou page de classement (UC11, affichée sans action). */
+/** Type d'une page insérée : page de quiz (UC3) ou page de classement (UC11). */
 export type TypePage = 'QUIZ' | 'CLASSEMENT'
 
 /** Page insérée dans une version du cours (élément de `pages` du 201 et de `GET .../pages`). */
@@ -18,6 +18,10 @@ export interface PageInseree {
   idQuestion?: number
   /** Quiz de la page, quand le back le donne (pages de quiz) : proposé au lancement de la présentation (UC7). */
   idQuiz?: number
+  /** Classement d'une page de classement (UC11) : absent pour une page de quiz. */
+  idClassement?: number
+  /** Nom du classement affiché dans la miniature et l'aperçu ; absent pour une page de quiz. */
+  nomClassement?: string
 }
 
 /** Emplacement d'insertion envoyé au back. */
@@ -30,6 +34,23 @@ export interface QuizResume {
   idQuiz: number
   titre: string
 }
+
+/**
+ * Classement de l'enseignant proposé dans le dialogue d'insertion (UC11). Type propre à `cours` : la feature `classement`
+ * ne lui est pas importée (CLAUDE.md, règle 1) ; l'assemblage (`app`) lui fournit la liste.
+ */
+export interface ClassementResume {
+  idClassement: number
+  nom: string
+}
+
+/**
+ * Contenu de la page à insérer : un quiz (`idQuiz` null : « Nouveau quiz », requête sans `idQuiz`) ou un classement
+ * existant (UC10).
+ */
+export type ContenuPage =
+  | { genre: 'QUIZ', idQuiz: number | null }
+  | { genre: 'CLASSEMENT', idClassement: number }
 
 export interface VersionCours {
   idVersion: number
@@ -48,6 +69,17 @@ export interface PageQuizInseree {
   numeroPage: number
   ordre: number
   /** Liste à jour des pages insérées de la version : remplace celle de l'éditeur (D9). */
+  pages: PageInseree[]
+}
+
+/** Réponse 201 de POST /api/cours/{idCours}/versions/{idVersion}/pages (UC11, PageClassementResponse). */
+export interface PageClassementInseree {
+  idPage: number
+  idClassement: number
+  nomClassement: string
+  numeroPage: number
+  ordre: number
+  /** Liste à jour des pages insérées de la version : remplace celle de l'éditeur (D9 de l'UC3). */
   pages: PageInseree[]
 }
 

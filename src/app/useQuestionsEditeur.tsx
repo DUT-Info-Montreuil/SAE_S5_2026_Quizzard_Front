@@ -33,6 +33,11 @@ export interface QuestionsEditeur {
   panneau: ReactNode
   /** « QCM · 30 s » de chaque page de quiz dont la question est lue (bande des pages) ; `undefined` hors de l'état PRET. */
   detailsPages: ReadonlyMap<number, string> | undefined
+  /**
+   * « Supprimer la question » grisé (QUIZZARD-143) : `modifiable` faux dans le barème de la question sélectionnée, le quiz
+   * a une séance préparée ou en cours. Tant que le barème n'est pas lu, le bouton reste actif (le 409 du back fait foi).
+   */
+  suppressionBloquee: boolean
 }
 
 /**
@@ -89,7 +94,10 @@ export function useQuestionsEditeur(
   })
 
   if (etat.nom !== 'PRET') {
-    return { quizPret: true, enregistrer: null, apercuQuiz: undefined, panneau: undefined, detailsPages: undefined }
+    return {
+      quizPret: true, enregistrer: null, apercuQuiz: undefined, panneau: undefined, detailsPages: undefined,
+      suppressionBloquee: false,
+    }
   }
 
   // Quiz que « Lancer » lance : celui de la page sélectionnée, sinon l'unique quiz du cours. Une question connue
@@ -122,9 +130,10 @@ export function useQuestionsEditeur(
       }}
     />
   )
+  const suppressionBloquee = vue?.statut === 'PRET' && !vue.bareme.modifiable
   if (pageAffichee === null || idAffichee === null || vue === null) {
     const panneau = deroule === null ? undefined : <div className="panneau-question">{deroule.panneau}</div>
-    return { quizPret, enregistrer, apercuQuiz: undefined, panneau, detailsPages }
+    return { quizPret, enregistrer, apercuQuiz: undefined, panneau, detailsPages, suppressionBloquee }
   }
 
   const memeQuiz = pagesQuestions.filter((p) => p.idQuiz === pageAffichee.idQuiz)
@@ -132,6 +141,7 @@ export function useQuestionsEditeur(
     quizPret,
     enregistrer,
     detailsPages,
+    suppressionBloquee,
     apercuQuiz: (
       <ApercuContenu
         vue={vue}
@@ -150,6 +160,7 @@ export function useQuestionsEditeur(
           onAction={(action) => questions.modifier(idAffichee, action)}
           onTesterMotif={questions.testerMotif}
           onRecharger={editeur.onRecharger}
+          onChoisirImageReponse={(cible, fichier) => questions.choisirImage(idAffichee, fichier, cible)}
         />
         {deroule?.panneau}
       </div>

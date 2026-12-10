@@ -113,6 +113,8 @@ Règles à respecter :
   dans le plan chaque étape terminée, dans la même modification que le code.
 - **Les messages affichés à l'utilisateur sont exactement ceux de la spec** (colonne « Message affiché » du tableau
   des cas d'erreur, libellés des écrans) : mot pour mot, ponctuation et guillemets compris. Ne pas reformuler.
+  Seule exception : l'apostrophe est toujours droite (`'`), jamais courbe (`’`), même si la spec en met une
+  (QUIZZARD-65, vérifié par ESLint).
 - **Si une information manque ou se contredit** dans la spec, le plan ou `docs/`, **demander au lieu de deviner** ;
   ne pas inventer de route, de code d'erreur, de message ni de règle de calcul.
 

@@ -87,3 +87,29 @@ describe('convertirImageTeleversee et convertirResultatTest', () => {
     expect(convertirResultatTest(undefined)).toBeNull()
   })
 })
+
+describe('images des réponses (QUIZZARD-147)', () => {
+  const IMAGE = { idImage: 32, url: '/api/images/32', largeur: 600, hauteur: 400 }
+
+  it('`propositions[i].image`, `paires[i].imageGauche` et `imageDroite` lus ; `null` ou absents → sans image', () => {
+    const qcm = convertirContenuQuestion({
+      ...QCM,
+      propositions: [{ idProposition: 91, libelle: '', estCorrecte: true, rang: 1, image: IMAGE }, { ...QCM.propositions[0], image: null }],
+    })
+    expect(qcm?.contenu.propositions.map((p) => p.image)).toEqual([{ idImage: 32, largeur: 600, hauteur: 400 }, null])
+    const relier = convertirContenuQuestion({
+      ...QCM, type: 'POINTS_A_RELIER', propositions: [],
+      paires: [{ elementGauche: 'A', elementDroit: '', imageGauche: null, imageDroite: IMAGE }, { elementGauche: 'B', elementDroit: 'C' }],
+    })
+    expect(relier?.contenu.paires.map((p) => [p.imageGauche, p.imageDroite])).toEqual([
+      [null, { idImage: 32, largeur: 600, hauteur: 400 }],
+      [null, null],
+    ])
+  })
+
+  it('image d\'une réponse mal formée : réponse entière mal formée', () => {
+    expect(convertirContenuQuestion({
+      ...QCM, propositions: [{ ...QCM.propositions[0], image: { idImage: 'x' } }],
+    })).toBeNull()
+  })
+})

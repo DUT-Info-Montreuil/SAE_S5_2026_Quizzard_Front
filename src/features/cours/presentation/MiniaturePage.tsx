@@ -55,10 +55,13 @@ export function MiniaturePage({ element, titreQuiz, detail = null, selectionnee,
         : (
           <span className="miniature-type">
             <IconePage type={element.page.type} />
-            {/* Titre du quiz en tête quand il est connu (maquette) ; le type reste lu par les lecteurs d'écran. */}
-            {titreQuiz === null
-              ? element.page.type === 'QUIZ' ? LIBELLES.pageQuiz : LIBELLES.pageClassement
-              : <><span className="visuellement-cache">{LIBELLES.pageQuiz} </span>{titreQuiz}</>}
+            {/* Titre du quiz ou nom du classement en tête quand il est connu (maquette) ; le type reste lu par les
+                lecteurs d'écran. */}
+            {titreQuiz !== null
+              ? <><span className="visuellement-cache">{LIBELLES.pageQuiz} </span>{titreQuiz}</>
+              : element.page.type === 'CLASSEMENT' && element.page.nomClassement !== undefined
+                ? <><span className="visuellement-cache">{LIBELLES.pageClassement} </span>{element.page.nomClassement}</>
+                : element.page.type === 'QUIZ' ? LIBELLES.pageQuiz : LIBELLES.pageClassement}
           </span>
         )}
       {detail !== null && <span className="miniature-titre">{detail}</span>}

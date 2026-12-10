@@ -69,13 +69,13 @@ src/
 │   ├── cours/              E2, E3 (pages) : liste des cours, import, versions, pages insérées, aperçu PDF
 │   ├── quiz/               E3 (questions) : contenu (UC4) et barème (UC13) des questions, en place ; déroulé (UC5, UC14)
 │   ├── seance/             E5, E7, E8, E9 : lancement, présentation projetée, parcours étudiant, temps réel
-│   ├── classement/         E4, E6 : classements, podium projeté
+│   ├── classement/         E4 (à venir, UC10), E6 (UC11) : classement projeté, podium animé, liste des classements
 │   ├── resultat/           E10 (UC17) : historique des séances et résultats d'une séance ; E11 (UC16) : correction des réponses libres ; export CSV à venir
 │   └── administration/     Aucun écran défini par le cahier des charges pour l'instant
 └── shared/
     ├── config/             Lecture de la configuration (import.meta.env)
     ├── http/               Client HTTP commun : session, CSRF, jeton de participant, erreurs
-    ├── lib/                Utilitaires sans lien avec une feature (dates, heure du serveur…)
+    ├── lib/                Utilitaires sans lien avec une feature (dates, heure du serveur, évolution d'un rang…)
     ├── styles/             Variables de la charte (tokens.css, seul fichier avec des couleurs en dur), police Rubik
     └── ui/                 Composants communs de la charte (bouton, carte, champ, en-tête avec logo…)
 ```
@@ -115,13 +115,15 @@ flowchart LR
 ## 4. Routage des écrans E1 à E11
 
 Routeur : `react-router` 7, routes déclarées dans `src/app/main.tsx`. Routes en place : E7 (`app/RouteRejoindre.tsx`,
-UC8), E8/E9 (`app/RouteQuestion.tsx`, UC9), E3 (`app/RouteEditeur.tsx`, chargée en `lazy`, UC3), E10
-(`app/RouteResultats.tsx`, chargée en `lazy`, UC17), E11 (`app/RouteCorrection.tsx`, chargée en `lazy`, UC16) et E1 (page vide
+UC8), E8/E9 (`app/RouteQuestion.tsx`, UC9), E3 (`app/RouteEditeur.tsx`, chargée en `lazy`, UC3), E6
+(`app/RouteClassement.tsx`, chargée en `lazy`, UC11), E10 (`app/RouteResultats.tsx`, chargée en `lazy`, UC17), E11
+(`app/RouteCorrection.tsx`, chargée en `lazy`, UC16) et E1 (page vide
 provisoire `app/ConnexionProvisoire.tsx`, `TODO(UC1)`). Les autres chemins restent une **proposition**, fixée au
 ticket de l'écran. Toute autre URL affiche encore le modèle Vite.
 En développement seulement, `/demo/question` affiche E8/E9 sans back (faux client temps réel et fausse API,
 `app/demo/DemoQuestion.tsx`), `/demo/rejoindre?cas=…` affiche E7 avec un sélecteur de cas (fausse API,
-`app/demo/DemoRejoindre.tsx`), `/demo/editeur` affiche E3 sans back (`app/demo/DemoEditeur.tsx`) et `/demo/resultats`
+`app/demo/DemoRejoindre.tsx`), `/demo/editeur` affiche E3 sans back (`app/demo/DemoEditeur.tsx`), `/demo/classement`
+affiche E6 sans back (fausses routes et faux client temps réel, `app/demo/DemoClassement.tsx`), `/demo/resultats`
 affiche E10 sans back (fausses routes, dix cas dont 300 participants et les erreurs, `app/demo/DemoResultats.tsx`),
 `/demo/correction` affiche E11 sans back (six groupes de la maquette, 300 réponses en 45 groupes, un sélecteur de pannes et
 d'erreurs du back, `app/demo/DemoCorrection.tsx`) ; ces
@@ -130,10 +132,12 @@ routes sont absentes du build de production.
 | Chemin proposé | Écran | Accès | Remarque |
 |---|---|---|---|
 | `/connexion` | E1 Connexion | Public | Page vide provisoire (UC1 à venir) ; paramètre `retour` : écran à rouvrir après la connexion |
+| `/mention-information` | Mention d'information | Public | **En place** (QUIZZARD-79) : finalité, base légale, données, durées de conservation, droits, contact (cahier §4.4, texte à valider) ; `app/PageMentionInformation.tsx`, chemin dans `shared/config/routesPubliques.ts` ; ouverte depuis E7-5 dans un nouvel onglet |
 | `/cours` | E2 Mes cours | Enseignant | Page d'accueil de l'enseignant ; **en place** (UC2) |
-| `/cours/:idCours/editeur` | E3 Éditeur cours + quiz | Enseignant | **En place** (UC3, éléments 1 à 4). Ouvre la dernière version ; sélection de page dans l'état ; hook `useEditeurCours` ; identifiant non entier → « Cours introuvable. » ; routes de lecture livrées par le back (cours, pages avec titre du quiz, PDF) ; retirer et déplacer une page de quiz (`DELETE` / `PATCH /api/pages/{idPage}`) ; **UC4** : éléments 4 à 7, 10, 13 et 18, contenu des questions par `useContenusQuestions` (`quiz/application`), monté par `app/useQuestionsEditeur` : lecture de toutes les questions, brouillons gardés par question, enregistrement en un `PUT`, image téléversée aussitôt, complétude qui désactive « Lancer » ; **UC13** : barème et durée de chaque question (éléments 8 et 12) lus avec le contenu (`GET .../bareme`), enregistrés par le même bouton « Enregistrer » (`PUT .../bareme` après le contenu), détail « QCM · 30 s » de la bande des pages |
+| `/cours/:idCours/editeur` | E3 Éditeur cours + quiz | Enseignant | **En place** (UC3, éléments 1 à 4). Ouvre la dernière version ; sélection de page dans l'état ; hook `useEditeurCours` ; identifiant non entier → « Cours introuvable. » ; routes de lecture livrées par le back (cours, pages avec titre du quiz, PDF) ; retirer et déplacer une page de quiz ou de classement (`DELETE` / `PATCH /api/pages/{idPage}`) ; **UC4** : éléments 4 à 7, 10, 13 et 18, contenu des questions par `useContenusQuestions` (`quiz/application`), monté par `app/useQuestionsEditeur` : lecture de toutes les questions, brouillons gardés par question, enregistrement en un `PUT`, image téléversée aussitôt, complétude qui désactive « Lancer » ; **UC13** : barème et durée de chaque question (éléments 8 et 12) lus avec le contenu (`GET .../bareme`), enregistrés par le même bouton « Enregistrer » (`PUT .../bareme` après le contenu), détail « QCM · 30 s » de la bande des pages ; **UC11** : le « + » ouvre un dialogue qui propose aussi une page de classement (liste lue à l'ouverture par `app/EcranEditeurCours.tsx`, qui la tire de `classement/api` : `cours` n'importe pas `classement`) |
 | `/classements` | E4 Classements | Enseignant | |
-| `/seances/:idSession` | E5 Quiz en cours, E6 Classement | Enseignant | **E5 en place** (UC7), en `lazy` : ouvert par « Lancer la présentation » (E3, élément 11), état relu par `GET /api/sessions/{idSession}` (un rechargement reprend la séance) ; hook `useSeanceEnDirect`. E6 et pages du cours à venir (UC11, UC14) |
+| `/seances/:idSession` | E5 Quiz en cours | Enseignant | **En place** (UC7), en `lazy` : ouvert par « Lancer la présentation » (E3, élément 11), état relu par `GET /api/sessions/{idSession}` (un rechargement reprend la séance) ; hook `useSeanceEnDirect`. Bouton « Afficher le classement » (UC11) vers E6. Pages du cours et écrans intermédiaires à venir (UC14) |
+| `/seances/:idSession/classement` | E6 Classement | Enseignant | **En place** (UC11), en `lazy` : ouvert depuis E5 (état de navigation `retour` conservé), « Page suivante du cours » ramène à E5 tant que le cours n'est pas projeté en séance ; hook `useClassementEnDirect` (REST à l'ouverture, STOMP ensuite, relecture toutes les 2 s sans STOMP) ; animation FLIP en CSS et Web Animations, sans bibliothèque |
 | `/rejoindre/:codeAcces` | E7 Rejoindre | Public | **En place** (UC8). Cible du lien et du QR code ; hook `useRejoindreQuiz`, écran `EcranRejoindre` |
 | `/rejoindre/:codeAcces/question` | E8 Question, E9 Résultat | Étudiant (jeton) | **En place** (UC9). E8 et E9 alternent selon les messages temps réel (E9-4) ; hook `useRepondreQuestion` |
 | `/cours/:idCours/resultats` | E10 Résultats de la séance | Enseignant | **En place** (UC17, lecture seule), en `lazy` : ouvert par « Résultats » (E2) ; `?seance={idSession}` ouvre une séance précise (sinon la plus récente) ; hook `useResultatsCours` (liste, filtres côté front, détail annulable) ; le titre et l'état archivé du cours sont lus par `app/RouteResultats.tsx` et donnés à `resultat` par propriétés (`resultat` n'importe rien de `cours`). L'adresse ne porte jamais d'identité d'étudiant |
@@ -293,7 +297,7 @@ route de l'éditeur (`lazy`) et par un `import()` dynamique du hook `useEditeurC
 | Ressources externes | Aucune : pas de CDN, police, image ou script tiers. Une politique de sécurité du contenu (CSP) limitée à la même origine est à définir au reverse proxy. |
 | Liens | `rel="noopener noreferrer"` sur tout lien qui ouvre un nouvel onglet. |
 | Messages d'erreur | Message générique pour un échec de connexion (E1-4, E7-4), sans préciser le champ erroné. |
-| Information RGPD | Mention d'information sur E1, E7 (E7-5) et à la connexion LDAP d'un étudiant : finalité, base légale, durée de conservation, contact ; textes à valider avec le délégué à la protection des données. |
+| Information RGPD | Mention d'information sur E1, E7 (E7-5) et à la connexion LDAP d'un étudiant : finalité, base légale, durée de conservation, contact ; textes à valider avec le délégué à la protection des données. Texte complet sur la page publique `/mention-information` (QUIZZARD-79), liée depuis E7-5. |
 
 ## 10. Configuration
 

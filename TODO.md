@@ -3,6 +3,21 @@
 Reste à faire côté front-end, classé par priorité MoSCoW du cahier des charges. Le détail des tickets vit dans Jira ;
 ce fichier donne la vue d'ensemble et se met à jour à chaque Sprint Review.
 
+## UC11 « Intégrer le classement au cours » (E3, E6)
+
+En place (plan [`docs/plans/UC11-integrer-classement-cours.md`](docs/plans/UC11-integrer-classement-cours.md), blocs B0 à
+B8) : insertion d'une page de classement depuis E3, retrait et déplacement, écran projeté E6 avec podium animé. Reste :
+
+- UC10 (E4, côté back et front) : sans `GET /api/classements`, le dialogue de E3 affiche une erreur avec « Réessayer » ;
+  son bouton « Intégrer au cours » (élément 6) ouvrira E3 du cours choisi (plan UC11, D1 et Q1).
+- Back : diffuser `/topic/sessions/{codeAcces}/classement` avec `titre` (A9 de `docs/API.md`) ; classement cumulé
+  (`cumule` toujours faux, K7).
+- Arrivée de la séance sur une page de classement (K5) : E6 s'ouvre à la main depuis E5 ; la présentation du cours en
+  séance (PDF projeté entre les questions) et les écrans intermédiaires (UC14) n'existent pas encore.
+- Faire valider les libellés provisoires (U1 : dialogue, « Afficher le classement », E6), le message d'un corps invalide
+  propre à l'UC11 (U3) et le maintien du retrait et du déplacement d'une page de classement (Q2).
+- Vérifier l'animation de E6 sur le vidéoprojecteur de la salle (lisibilité à 24 px, 300 participants).
+
 ## UC17 « Consulter les résultats d'une séance » (E10)
 
 En place (plan [`docs/plans/UC17-consulter-resultats-seance.md`](docs/plans/UC17-consulter-resultats-seance.md), blocs B0 à
@@ -16,7 +31,8 @@ de synthèse. Reste :
 - Faire valider les libellés provisoires (U1 : états, bandeau « non utilisable pour l'évaluation », infobulles, filtres),
   la façon de filtrer « Étudiant… » (Q1 : lignes du tableau, ou séances où l'étudiant a participé, ce que le back ne
   permet pas pour l'instant) et le filtre « Date » (Q4 : liste des jours).
-- Conservation d'une séance notée : 24 mois (cahier §4.4) ou 12 mois (`docs/DATABASE.md` du back) : à aligner (Q3, hors UC17).
+- Conservation d'une séance notée : 12 mois retenus, comme `docs/DATABASE.md` du back (QUIZZARD-79) ; le cahier §4.4 dit
+  24 mois, à mettre à jour (Q3, hors UC17).
 
 ## UC16 « Corriger les réponses libres » (E11)
 
@@ -43,6 +59,12 @@ En place (plan [`docs/plans/UC8-rejoindre-quiz.md`](docs/plans/UC8-rejoindre-qui
 - Questions à l'équipe et à l'enseignant : messages de panne réseau et de stockage indisponible (U1, U2, U5), texte
   de la mention E7-5 (U3), titre « Choisis ton pseudo pour rejoindre » (U4).
 - E7-4, connexion avec le compte IUT pour un quiz noté (UC15).
+- Page « Mention d'information » (`/mention-information`, QUIZZARD-79), liée depuis E7-5 : texte provisoire tiré du
+  cahier §4.4, à faire valider par le délégué à la protection des données (base légale et durées « proposées »,
+  adresse de contact absente). Quiz noté : 12 mois, durée de `docs/DATABASE.md` du back (le cahier dit 24 mois ; la
+  suppression automatique n'est pas encore codée côté back). À lier aussi depuis E1 et la connexion LDAP d'un étudiant
+  (UC1, UC15) ; la page tutoie, comme les écrans étudiant.
+
 ## UC12 « Consulter le classement » (E9, étudiant)
 
 En place (dossier UC12, partie 4.9) : dernier rang gardé, rang absent avant la première question close, relecture par
@@ -51,13 +73,16 @@ En place (dossier UC12, partie 4.9) : dernier rang gardé, rang absent avant la 
 - Vérifier avec le back de l'UC12 (QUIZZARD-125) une fois fusionné : route, forme de `MonRangResponse` et `position`
   dans `/user/queue/resultat`.
 - Faire valider « Le quiz est terminé. » et « Ton rang s'affichera après la première question. » (textes du dossier).
+- QUIZZARD-84 : score total et rang de la dernière question close affichés dès la validation (lus aussi dans
+  `GET …/etat`). Faire confirmer au client que « les points dès la validation » veut bien dire le score **avant** la
+  question en cours (choix du back : ses points n'arrivent qu'à la clôture). Libellé « Score total : N pts » provisoire.
 
 ## UC7 « Lancer un quiz en séance » (E3 élément 11, E5)
 
 En place (plan [docs/plans/UC7-lancer-quiz-seance.md](docs/plans/UC7-lancer-quiz-seance.md)). Reste :
 
 - Faire valider les libellés provisoires de E5 et du lancement (U1, U2) et la mise en page de E5 (aucune maquette).
-- Classement projeté E6 (UC11), image de la question (UC4), autorisation « identité non vérifiée » après coup (UC15).
+- Image de la question (UC4), autorisation « identité non vérifiée » après coup (UC15).
 
 ## UC14 « Paramétrer le déroulé d'un quiz » (E3 éléments 14 à 17, E5)
 
@@ -85,7 +110,12 @@ En place (plan [docs/plans/UC4-choisir-type-question.md](docs/plans/UC4-choisir-
   fermeture de l'onglet seulement. Enregistrer toutes les questions modifiées ? Alerte à la navigation interne
   (« ← Mes cours ») (Q4).
 - `GET /api/quiz/{idQuiz}` (indicateur « prêt à lancer ») pourrait remplacer les lectures page par page (Q5).
-- L'image de la question n'est pas encore montrée aux étudiants ni sur l'écran projeté (UC7, UC9 : canal de la séance).
+
+- Images en séance (QUIZZARD-148) : faire valider les textes alternatifs provisoires (`libellesImagesSeance.ts`) ; tester
+  contre le back une fois le ticket 146 fusionné (branche `FIX/146-images-visibles-etudiants`). Limite connue : la bonne
+  réponse en texte de E9 peut avoir un côté vide si l'élément n'a qu'une image.
+- Images des réponses (QUIZZARD-147) : faire valider les libellés provisoires (« Ajouter une image à la proposition A »,
+  « Retirer l'image… », « image » dans la répartition de E10) ; tester contre le back (`develop`).
 
 ## UC13 « Paramétrer le barème d'une question » (E3 éléments 8 et 12)
 
@@ -106,7 +136,9 @@ En place (plan [docs/plans/UC13-parametrer-bareme-question.md](docs/plans/UC13-p
 
 Contenu des questions branché sur la route réelle (UC4, voir la section suivante). Reste :
 
-- Brancher sur le back : durée par défaut du quiz (UC5, champ de la barre du quiz), réappliquer les quiz (UC6), `DELETE /api/questions/{idQuestion}`.
+- Brancher sur le back : durée par défaut du quiz (UC5, champ de la barre du quiz), réappliquer les quiz (UC6).
+- « Supprimer la question » (QUIZZARD-143) : faire valider le titre et le texte de la confirmation et le libellé
+  « Supprimer » (provisoires, `cours/presentation/libelles.ts`) ; tester contre le back (`develop`).
 - Réordonner les écrans intermédiaires (poignée de la maquette) ; ordre fixe pour l'instant.
 - Numérotation de la bande des pages : position dans le cours (UC3) ou numéro de page du PDF (maquette) ?
 - Faire valider les libellés « provisoire » de `quiz/presentation/libellesQuiz.ts`.

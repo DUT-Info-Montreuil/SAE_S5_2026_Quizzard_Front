@@ -1,0 +1,36 @@
+/* Page « Mention d'information » (QUIZZARD-79) : lisible sur smartphone, variables de tokens.css uniquement. */
+.page-mention {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-petit);
+  max-width: var(--largeur-ecran-max);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: var(--espace);
+  background: var(--couleur-fond);
+  color: var(--couleur-texte);
+  font-family: var(--police);
+  font-size: var(--taille-texte);
+  line-height: 1.5;
+}
+
+.page-mention h1 {
+  margin: var(--espace) 0 0;
+  font-size: var(--taille-enonce);
+  line-height: 1.2;
+}
+
+.page-mention h2 {
+  margin: var(--espace) 0 0;
+  font-size: var(--taille-reponse);
+}
+
+.page-mention p,
+.page-mention ul {
+  margin: 0;
+}
+
+.page-mention ul {
+  padding-left: var(--espace);
+}
