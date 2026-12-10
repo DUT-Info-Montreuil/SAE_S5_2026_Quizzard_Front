@@ -41,10 +41,11 @@ export function EcranQuestion({
 }: EcranQuestionProps) {
   const verrouille = envoiEnCours || tempsRestantMs <= 0
   const validerDesactive = verrouille || !reponseComplete(question, saisie)
+  const imageAffichee = question.image !== undefined && adresseImage !== undefined
 
   return (
     <main className="ecran-etudiant">
-      <header className="ecran-question-entete">
+      <header className="ecran-etudiant-entete ecran-question-entete">
         <LogoIut />
       </header>
 
@@ -58,46 +59,54 @@ export function EcranQuestion({
         </p>
       )}
 
-      <h1 className="ecran-question-enonce">{question.enonce}</h1>
+      {/* Énoncé et réponses : côte à côte sur ordinateur quand la question a une image (QUIZZARD-166) ; conteneurs
+          neutres sur téléphone (display: contents). */}
+      <div className={imageAffichee ? 'ecran-question-corps ecran-question-corps-image' : 'ecran-question-corps'}>
+        <div className="ecran-question-sujet">
+          <h1 className="ecran-question-enonce">{question.enonce}</h1>
 
-      {question.image && adresseImage && (
-        <figure className="ecran-question-image">
-          <ImageSeance
-            adresse={adresseImage({ genre: 'QUESTION' })}
-            dimensions={question.image}
-            alt={LIBELLES_IMAGES.question}
-          />
-        </figure>
-      )}
+          {question.image && adresseImage && (
+            <figure className="ecran-question-image">
+              <ImageSeance
+                adresse={adresseImage({ genre: 'QUESTION' })}
+                dimensions={question.image}
+                alt={LIBELLES_IMAGES.question}
+              />
+            </figure>
+          )}
+        </div>
 
-      {question.type === 'QCM' && saisie.type === 'QCM' && (
-        <ZoneQcm
-          propositions={question.propositions}
-          choixMultiple={question.choixMultiple === true}
-          choix={saisie.propositions}
-          onChanger={(propositions) => onChangerSaisie({ type: 'QCM', propositions })}
-          desactive={verrouille}
-          adresseImage={adresseImage}
-        />
-      )}
-      {question.type === 'POINTS_A_RELIER' && saisie.type === 'POINTS_A_RELIER' && (
-        <ZoneRelier
-          key={question.idQuestion}
-          elementsGauche={question.elementsGauche}
-          elementsDroite={question.elementsDroite}
-          liens={saisie.liens}
-          onChanger={(liens) => onChangerSaisie({ type: 'POINTS_A_RELIER', liens })}
-          desactive={verrouille}
-          adresseImage={adresseImage}
-        />
-      )}
-      {question.type === 'REPONSE_LIBRE' && saisie.type === 'REPONSE_LIBRE' && (
-        <ZoneReponseLibre
-          texte={saisie.texte}
-          onChanger={(texte) => onChangerSaisie({ type: 'REPONSE_LIBRE', texte })}
-          desactive={verrouille}
-        />
-      )}
+        <div className="ecran-question-reponses">
+          {question.type === 'QCM' && saisie.type === 'QCM' && (
+            <ZoneQcm
+              propositions={question.propositions}
+              choixMultiple={question.choixMultiple === true}
+              choix={saisie.propositions}
+              onChanger={(propositions) => onChangerSaisie({ type: 'QCM', propositions })}
+              desactive={verrouille}
+              adresseImage={adresseImage}
+            />
+          )}
+          {question.type === 'POINTS_A_RELIER' && saisie.type === 'POINTS_A_RELIER' && (
+            <ZoneRelier
+              key={question.idQuestion}
+              elementsGauche={question.elementsGauche}
+              elementsDroite={question.elementsDroite}
+              liens={saisie.liens}
+              onChanger={(liens) => onChangerSaisie({ type: 'POINTS_A_RELIER', liens })}
+              desactive={verrouille}
+              adresseImage={adresseImage}
+            />
+          )}
+          {question.type === 'REPONSE_LIBRE' && saisie.type === 'REPONSE_LIBRE' && (
+            <ZoneReponseLibre
+              texte={saisie.texte}
+              onChanger={(texte) => onChangerSaisie({ type: 'REPONSE_LIBRE', texte })}
+              desactive={verrouille}
+            />
+          )}
+        </div>
+      </div>
 
       <div className="ecran-etudiant-pied">
         {erreur && <p className="message-erreur" role="alert">{erreur}</p>}

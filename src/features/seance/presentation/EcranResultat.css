@@ -124,3 +124,17 @@
   font-weight: 600;
   text-align: center;
 }
+
+/* Plein écran (QUIZZARD-166) : score et rang côte à côte dès 768 px. */
+@media (min-width: 768px) {
+  .ecran-resultat-cartes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+    gap: var(--espace);
+  }
+
+  .ecran-resultat-rang-a-venir {
+    max-width: var(--longueur-ligne-max);
+  }
+}

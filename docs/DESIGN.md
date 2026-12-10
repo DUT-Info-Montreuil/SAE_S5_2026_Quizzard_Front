@@ -103,11 +103,13 @@ foncée ; le choix final se vérifie avec un outil de contraste avant la validat
   connecter avec son compte IUT, entrer).
 - Page chargée en moins de 3 s en Wi-Fi : écran léger, pas de ressource inutile.
 - Vérifié en portrait sur les navigateurs récents d'iOS et d'Android.
-- Responsive (QUIZZARD-144, QUIZZARD-163) : colonne de 480 px sur téléphone ; dès 768 px, largeur **fluide** de 92 % de
-  l'écran, plafonnée à 1600 px (E7, E8 et E9). Les textes longs (énoncé, formulaire et mention de E7) sont limités à
-  45rem (environ 80 caractères par ligne) ; « Valider » garde 480 px de large, centré. Dès 768 px, propositions du QCM
-  en grille de deux colonnes, image de la question jusqu'à 50 % de la hauteur. Tokens `--part-ecran-etudiant`,
-  `--largeur-ecran-plafond` et `--longueur-ligne-max`.
+- Responsive (QUIZZARD-166, remplace les colonnes élargies de QUIZZARD-144 et 163) : colonne de 480 px sur téléphone,
+  inchangée. Dès 768 px, E7, E8 et E9 suivent la même règle que les écrans enseignant (E2, E3, E10) : page en plein
+  écran sans largeur maximale, en-tête blanc sur toute la largeur, marges `--espace`. Seuls les textes longs (énoncé,
+  formulaire et mention de E7, rang à venir) sont limités à `--longueur-ligne-max` (45rem, environ 80 caractères) ;
+  « Valider » garde 480 px, centré. E8 : propositions du QCM en deux colonnes ; sur ordinateur (≥ 1024 px), une question
+  avec image place énoncé et image à gauche, réponses à droite. E7 : informations du quiz à gauche, formulaire à droite
+  (≥ 1024 px). E9 : score et rang côte à côte. Les conteneurs de mise en page sont en `display: contents` sous 768 px.
 
 ### 2.3 Ordinateur de l'enseignant (E1 à E4, E10, E11)
 
