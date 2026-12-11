@@ -23,8 +23,11 @@ export interface OptionsContenusEditeur {
 }
 
 export interface QuestionsEditeur {
-  /** Faux si une question du quiz que « Lancer » lance est connue incomplète côté serveur (UC4, plan D12). */
-  quizPret: boolean
+  /**
+   * Faux pour un quiz du cours dont une question est connue incomplète côté serveur (UC4, plan D12) ; vaut pour
+   * chaque quiz, y compris celui choisi dans la liste de « Lancer » (QUIZZARD-61).
+   */
+  quizPret: (idQuiz: number) => boolean
   /** Élément 10 « Enregistrer » ; `null` hors de l'état PRET. */
   enregistrer: ReactNode
   /** Éléments 4 et 18 pour la page de quiz sélectionnée ; `undefined` : l'encadré de l'UC3 reste. */
@@ -95,16 +98,16 @@ export function useQuestionsEditeur(
 
   if (etat.nom !== 'PRET') {
     return {
-      quizPret: true, enregistrer: null, apercuQuiz: undefined, panneau: undefined, detailsPages: undefined,
+      quizPret: () => true, enregistrer: null, apercuQuiz: undefined, panneau: undefined, detailsPages: undefined,
       suppressionBloquee: false,
     }
   }
 
-  // Quiz que « Lancer » lance : celui de la page sélectionnée, sinon l'unique quiz du cours. Une question connue
-  // incomplète désactive le bouton ; une question pas encore lue ne bloque pas (le 422 du back fait foi, UC7).
-  const idQuizALancer = pageAffichee?.idQuiz ?? (etat.quiz.length === 1 ? etat.quiz[0].idQuiz : null)
-  const quizPret = idQuizALancer === null
-    || questions.quizPret(pagesQuestions.filter((p) => p.idQuiz === idQuizALancer).map((p) => p.idQuestion))
+  // Chaque quiz du cours, y compris celui choisi dans la liste de « Lancer » quand aucune page n'est sélectionnée
+  // (QUIZZARD-61) : une question connue incomplète désactive le bouton ; une question pas encore lue ne bloque pas
+  // (le 422 du back fait foi, UC7).
+  const quizPret = (idQuiz: number) =>
+    questions.quizPret(pagesQuestions.filter((p) => p.idQuiz === idQuiz).map((p) => p.idQuestion))
 
   // Détail de la bande des pages : type et durée de la saisie en cours, pour les questions lues (UC13, D7).
   const detailsPages = new Map<number, string>()

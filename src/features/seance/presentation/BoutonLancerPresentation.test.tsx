@@ -39,7 +39,7 @@ describe('Lancer la présentation', () => {
 
   it('désactivé, avec une alerte en pop-in hors de l\'en-tête, si une question est incomplète (QUIZZARD-64)', () => {
     const { container } = render(
-      <BoutonLancerPresentation quiz={UN_QUIZ} quizPret={false} onSeance={() => {}} onNonConnecte={() => {}} />,
+      <BoutonLancerPresentation quiz={UN_QUIZ} quizPret={() => false} onSeance={() => {}} onNonConnecte={() => {}} />,
     )
     expect(screen.getByRole('button', { name: 'Lancer la présentation' })).toBeDisabled()
     const popIn = screen.getByRole('status')
@@ -51,7 +51,7 @@ describe('Lancer la présentation', () => {
   it('alerte « question incomplète » : disparaît seule après 6 s, le bouton reste désactivé (QUIZZARD-64)', () => {
     vi.useFakeTimers()
     try {
-      render(<BoutonLancerPresentation quiz={UN_QUIZ} quizPret={false} onSeance={() => {}} onNonConnecte={() => {}} />)
+      render(<BoutonLancerPresentation quiz={UN_QUIZ} quizPret={() => false} onSeance={() => {}} onNonConnecte={() => {}} />)
       expect(screen.getByRole('status')).toBeVisible()
       act(() => { vi.advanceTimersByTime(6000) })
       expect(screen.queryByRole('status')).toBeNull()
@@ -152,5 +152,18 @@ describe('Lancer la présentation', () => {
     expect(liste).toHaveValue('3')
     await userEvent.click(screen.getByRole('button', { name: 'Lancer la présentation' }))
     expect(requetes).toEqual([LANCER])
+  })
+
+  it('plusieurs quiz : le quiz choisi dans la liste est vérifié avant le lancement (QUIZZARD-61)', async () => {
+    const requetes = backSimule(lancee)
+    const quiz = [{ idQuiz: 3, titre: 'Quiz 1' }, { idQuiz: 4, titre: 'Quiz 2' }]
+    render(<BoutonLancerPresentation quiz={quiz} quizPret={(id) => id !== 4} onSeance={() => {}} onNonConnecte={() => {}} />)
+    const lancer = screen.getByRole('button', { name: 'Lancer la présentation' })
+    expect(lancer).toBeEnabled()
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Quiz à lancer' }), '4')
+    expect(lancer).toBeDisabled()
+    expect(screen.getByRole('status')).toHaveTextContent('Une question est incomplète. Complétez-la avant de lancer.')
+    await userEvent.click(lancer)
+    expect(requetes).toEqual([])
   })
 })
