@@ -166,6 +166,18 @@ describe('E3 branché sur les questions (UC4)', () => {
     await waitFor(() => expect(lancer).toBeEnabled())
   })
 
+  it('« Lancer » sans page sélectionnée : le quiz choisi dans la liste est vérifié (QUIZZARD-61)', async () => {
+    monter()
+    const lancer = await screen.findByRole('button', { name: 'Lancer la présentation' })
+    const liste = screen.getByRole('combobox', { name: 'Quiz à lancer' })
+    // Quiz 1 (proposé d'abord) a une question incomplète ; Quiz 2 est complet.
+    await waitFor(() => expect(lancer).toBeDisabled())
+    await userEvent.selectOptions(liste, '41')
+    await waitFor(() => expect(lancer).toBeEnabled())
+    await userEvent.selectOptions(liste, '40')
+    await waitFor(() => expect(lancer).toBeDisabled())
+  })
+
   it('« Enregistrer » : désactivé sans modification, envoie le contenu de la page affichée, puis se désactive', async () => {
     const { api } = monter()
     await screen.findByRole('button', { name: 'Lancer la présentation' })

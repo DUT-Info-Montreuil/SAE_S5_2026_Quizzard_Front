@@ -6,6 +6,8 @@ import type { OptionsLancerQuiz } from '../application/useLancerQuiz.ts'
 import './ecranEnseignant.css'
 import { LIBELLES_ANIMATION as L } from './libellesAnimation.ts'
 
+const TOUJOURS_PRET = () => true
+
 /** Quiz du cours, tel que l'éditeur le connaît (l'assemblage se fait dans `app`). */
 export interface QuizALancer {
   idQuiz: number
@@ -17,8 +19,11 @@ interface BoutonLancerPresentationProps extends Omit<OptionsLancerQuiz, 'idQuiz'
   quiz: readonly QuizALancer[]
   /** Quiz proposé d'abord (celui de la page sélectionnée), sinon le premier. */
   idQuizPropose?: number | null
-  /** Faux si une question du quiz est incomplète : bouton désactivé, avec l'alerte (E3). Le serveur fait foi. */
-  quizPret?: boolean
+  /**
+   * Faux pour un quiz du cours dont une question est connue incomplète, y compris celui choisi dans la liste : bouton
+   * désactivé, avec l'alerte (E3, QUIZZARD-61). Le serveur fait foi (`422 QUIZ_INCOMPLET`).
+   */
+  quizPret?: (idQuiz: number) => boolean
 }
 
 /**
@@ -26,7 +31,7 @@ interface BoutonLancerPresentationProps extends Omit<OptionsLancerQuiz, 'idQuiz'
  * demandent une décision : reprendre ou terminer la séance ouverte, autoriser l'identité non vérifiée.
  */
 export function BoutonLancerPresentation({
-  quiz, idQuizPropose = null, quizPret = true, ...options
+  quiz, idQuizPropose = null, quizPret = TOUJOURS_PRET, ...options
 }: BoutonLancerPresentationProps) {
   const [choix, setChoix] = useState<number | null>(null)
   const idQuiz = [choix, idQuizPropose].find((id) => id !== null && quiz.some((q) => q.idQuiz === id))
@@ -39,7 +44,7 @@ export function BoutonLancerPresentation({
   const enCours = etat.phase === 'EN_COURS'
   // Alerte « question incomplète » fermée (croix ou délai) pour ce quiz ; elle revient si un autre quiz l'est aussi.
   const [incompletFerme, setIncompletFerme] = useState<number | null>(null)
-  const incomplet = idQuiz !== null && !quizPret
+  const incomplet = idQuiz !== null && !quizPret(idQuiz)
 
   return (
     <div className="lancement">
@@ -66,7 +71,7 @@ export function BoutonLancerPresentation({
           type="button"
           className="bouton-lancer"
           aria-label={enCours ? undefined : L.lancer}
-          disabled={idQuiz === null || !quizPret || enCours}
+          disabled={idQuiz === null || incomplet || enCours}
           title={incomplet ? L.quizIncomplet : undefined}
           onClick={lancer}
         >
