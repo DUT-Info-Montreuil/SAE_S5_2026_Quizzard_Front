@@ -72,3 +72,37 @@ describe('convertirRefus (trame ERROR)', () => {
     expect(convertirRefus('Broker indisponible')).toBeNull()
   })
 })
+
+describe('convertirMessage : correction et bonne réponse avec image (QUIZZARD-157)', () => {
+  it('/correction → CORRECTION_RECUE avec les bonnes propositions et les paires, sans le reste', () => {
+    const corps = JSON.stringify({
+      idQuestion: 4, position: 2, type: 'POINTS_A_RELIER', bonnesPropositions: [],
+      paires: [{ gauche: 1, droite: 2, libelleGauche: '', libelleDroite: 'Objet' }],
+      reponsesAcceptees: [], total: 3, repartition: [],
+    })
+    expect(convertirMessage('correction', corps)).toEqual({
+      type: 'CORRECTION_RECUE',
+      correction: { idQuestion: 4, bonnesPropositions: [], paires: [{ gauche: 1, droite: 2 }] },
+    })
+  })
+
+  it('/correction sans listes : lues comme vides', () => {
+    expect(convertirMessage('correction', JSON.stringify({ idQuestion: 4 }))).toEqual({
+      type: 'CORRECTION_RECUE', correction: { idQuestion: 4, bonnesPropositions: [], paires: [] },
+    })
+  })
+
+  it.each([
+    JSON.stringify({ bonnesPropositions: [1] }),
+    JSON.stringify({ idQuestion: 4, bonnesPropositions: ['1'] }),
+    JSON.stringify({ idQuestion: 4, paires: [{ gauche: 1 }] }),
+  ])('/correction mal formée %s → null', (corps) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    expect(convertirMessage('correction', corps)).toBeNull()
+  })
+
+  it('/user/queue/resultat : idQuestion gardé', () => {
+    const resultat = { idQuestion: 4, points: 0, scoreTotal: 0, rang: 1, nombreParticipants: 2, evolution: 0, bonneReponse: [''] }
+    expect(convertirMessage('resultat', JSON.stringify(resultat))).toEqual({ type: 'RESULTAT_RECU', resultat })
+  })
+})

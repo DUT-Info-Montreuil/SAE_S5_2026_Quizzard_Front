@@ -52,6 +52,7 @@ const ACTIONS: Record<ActionReponse['type'], ActionReponse> = {
   SEANCE_CLOTUREE: { type: 'SEANCE_CLOTUREE' },
   JETON_REFUSE: { type: 'JETON_REFUSE' },
   RANG_LU: { type: 'RANG_LU', rang: rangLu },
+  CORRECTION_RECUE: { type: 'CORRECTION_RECUE', correction: { idQuestion: 1, bonnesPropositions: [12], paires: [] } },
 }
 
 /** Couples (écran, action) qui ont une transition dans le plan (§5) ; tous les autres laissent l'état inchangé. */
@@ -78,6 +79,9 @@ function transitionPrevue(ecran: Ecran['nom'], action: ActionReponse['type']): b
     case 'RANG_LU':
       // Le rang (UC12) est noté dans tout état ; seul l'écran dépend de l'état de départ.
       return true
+    case 'CORRECTION_RECUE':
+      // Gardée à part de l'écran (QUIZZARD-157) ; sans question gardée, sans effet.
+      return false
   }
 }
 
@@ -429,5 +433,38 @@ describe('score et rang relus par GET …/etat (QUIZZARD-84)', () => {
   it('un résultat reçu ensuite remplace le rang tiré de l\'état', () => {
     const apres = reducerReponse(resync(null), { type: 'RESULTAT_RECU', resultat })
     expect(apres.rang).toEqual({ position: null, rang: 3, nombreParticipants: 24, evolution: 2, points: 875, scoreTotal: 1200 })
+  })
+})
+
+describe('question et correction gardées pour E9 (QUIZZARD-157)', () => {
+  const correction = { idQuestion: 1, bonnesPropositions: [12], paires: [] }
+
+  it('question reçue, clôture, correction puis résultat : la question et sa correction restent connues', () => {
+    let e = reducerReponse(etat(ECRANS.ATTENTE), { type: 'QUESTION_RECUE', question })
+    e = reducerReponse(e, { type: 'TEMPS_ECOULE' })
+    e = reducerReponse(e, { type: 'CORRECTION_RECUE', correction })
+    e = reducerReponse(e, { type: 'RESULTAT_RECU', resultat })
+    expect(e.ecran.nom).toBe('RESULTAT')
+    expect(e.question).toBe(question)
+    expect(e.correction).toBe(correction)
+  })
+
+  it('correction d\'une autre question : ignorée', () => {
+    const e = reducerReponse(etat(ECRANS.ATTENTE), { type: 'QUESTION_RECUE', question })
+    expect(reducerReponse(e, { type: 'CORRECTION_RECUE', correction: { ...correction, idQuestion: 7 } })).toBe(e)
+  })
+
+  it('nouvelle question : la correction de la précédente est effacée', () => {
+    let e = reducerReponse(etat(ECRANS.ATTENTE), { type: 'QUESTION_RECUE', question })
+    e = reducerReponse(e, { type: 'CORRECTION_RECUE', correction })
+    e = reducerReponse(e, { type: 'QUESTION_RECUE', question: autreQuestion })
+    expect(e.question).toBe(autreQuestion)
+    expect(e.correction).toBeNull()
+  })
+
+  it('question relue (RESYNCHRONISEE) après une coupure : gardée', () => {
+    const e = reducerReponse(etat(ECRANS.CHARGEMENT), { type: 'RESYNCHRONISEE', question, dejaRepondu: true })
+    expect(e.ecran).toEqual({ nom: 'CONFIRMEE', idQuestion: 1 })
+    expect(e.question).toBe(question)
   })
 })

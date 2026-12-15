@@ -138,3 +138,29 @@
     max-width: var(--longueur-ligne-max);
   }
 }
+
+/* Bonne réponse avec image (QUIZZARD-157) : miniature de la proposition ou de l'élément, avant son texte éventuel. */
+.carte-score-reponse {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-petit);
+  margin-top: var(--espace-petit);
+}
+
+.carte-score-image {
+  display: block;
+  flex: none;
+  width: 96px;
+  max-height: 96px;
+  overflow: hidden;
+  border-radius: var(--espace-petit);
+  background: var(--couleur-carte);
+}
+
+.carte-score-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}

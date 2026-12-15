@@ -329,7 +329,8 @@ première clôture : « Le classement s'affichera après la première question. 
 ### E7 – Rejoindre (étudiant, smartphone ou ordinateur) · UC8, UC15
 
 - Titre : nom du cours et du quiz, reçus avec le lien.
-- Quiz non noté : pseudonyme obligatoire, 2 à 20 caractères, unique dans la séance **(à valider)** ; en cas de
+- Quiz non noté : pseudonyme obligatoire, 2 à 20 lettres ou chiffres (au moins une lettre, sans espace ni caractère
+  spécial, QUIZZARD-82), unique dans la séance **(à valider)** ; en cas de
   doublon, le pseudonyme proposé par le back est affiché.
 - Quiz noté : identifiant et mot de passe de l'IUT à la place du pseudonyme ; un pseudonyme d'affichage est proposé ;
   message d'erreur générique en cas d'échec.

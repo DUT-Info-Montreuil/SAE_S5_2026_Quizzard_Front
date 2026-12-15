@@ -52,6 +52,12 @@
   overflow: hidden;
 }
 
+/* Réponse sans texte, image seule (QUIZZARD-157) : vignette plus grande, lisible sur un téléphone. */
+.carte-reponse-image-seule {
+  width: 112px;
+  max-height: 112px;
+}
+
 /* E8-3 cartes de réponse : blanches, fine bordure, arête basse qui s'enfonce à l'appui */
 .zone-qcm {
   display: flex;
@@ -251,6 +257,11 @@
   .carte-reponse-image {
     width: 80px;
     max-height: 80px;
+  }
+
+  .carte-reponse-image-seule {
+    width: 144px;
+    max-height: 144px;
   }
 
   .zone-relier-colonnes {

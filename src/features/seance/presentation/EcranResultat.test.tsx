@@ -164,3 +164,47 @@ describe('E9 : score total et rang dès la validation (QUIZZARD-84)', () => {
   })
 })
 
+
+describe('E9 : bonne réponse composée d\'une image (QUIZZARD-157)', () => {
+  const image = { largeur: 600, hauteur: 400 }
+
+  it('proposition image seule : miniature affichée sur la route publique de la séance, aucune ligne vide', () => {
+    render(
+      <EcranResultat
+        ecran={{ nom: 'RESULTAT', resultat: { ...resultat, bonneReponse: [''] } }}
+        bonneReponse={[{ genre: 'PROPOSITION', proposition: { idProposition: 12, libelle: '', image }, lettre: 'B' }]}
+        adresseImage={(cible) => `/images/${cible.genre === 'PROPOSITION' ? cible.idProposition : 0}`}
+        onRejoindre={() => {}}
+        onRecharger={() => {}}
+      />,
+    )
+    const miniature = screen.getByRole('img', { name: 'Image de la réponse B' })
+    expect(miniature).toHaveAttribute('src', '/images/12')
+    const items = screen.getAllByRole('listitem')
+    expect(items).toHaveLength(1)
+  })
+
+  it('paire avec un élément image seule : miniature et texte de l\'autre élément', () => {
+    render(
+      <EcranResultat
+        ecran={{ nom: 'RESULTAT', resultat }}
+        bonneReponse={[{
+          genre: 'PAIRE', gauche: { id: 1, libelle: '', image }, droite: { id: 101, libelle: 'Fonctionnel' },
+          rangGauche: 1, rangDroite: 1,
+        }]}
+        adresseImage={() => '/images/1'}
+        onRejoindre={() => {}}
+        onRecharger={() => {}}
+      />,
+    )
+    expect(screen.getByRole('img', { name: 'Image de l\'élément 1 à gauche' })).toBeInTheDocument()
+    expect(screen.getByRole('listitem')).toHaveTextContent('Fonctionnel')
+  })
+
+  it('sans bonne réponse calculée : texte du résultat, sans libellé vide', () => {
+    afficher({ nom: 'RESULTAT', resultat: { ...resultat, bonneReponse: ['', 'Table de hachage'] } })
+    const items = screen.getAllByRole('listitem')
+    expect(items).toHaveLength(1)
+    expect(items[0]).toHaveTextContent('Table de hachage')
+  })
+})

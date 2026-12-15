@@ -1,5 +1,6 @@
 import { useRepondreQuestion } from '../application/useRepondreQuestion.ts'
 import type { OptionsRepondreQuestion } from '../application/useRepondreQuestion.ts'
+import { elementsBonneReponse } from '../domain/bonneReponse.ts'
 import { connexionInterrompue } from '../domain/machineReponse.ts'
 import { BandeauConnexion } from './BandeauConnexion.tsx'
 import { EcranQuestion } from './EcranQuestion.tsx'
@@ -18,6 +19,8 @@ interface PageQuestionProps extends OptionsRepondreQuestion {
 export function PageQuestion({ onRejoindre, ...options }: PageQuestionProps) {
   const { etat, saisie, changerSaisie, tempsRestantMs, arriveeEnCours, valider, adresseImage } = useRepondreQuestion(options)
   const { ecran } = etat
+  // Question close gardée après la clôture : sa bonne réponse et ses images sur E9 (QUIZZARD-157).
+  const questionClose = etat.question ?? null
 
   return (
     <>
@@ -42,6 +45,12 @@ export function PageQuestion({ onRejoindre, ...options }: PageQuestionProps) {
         <EcranResultat
           ecran={ecran}
           rang={etat.rang}
+          bonneReponse={ecran.nom === 'RESULTAT'
+            ? elementsBonneReponse(
+              ecran.resultat.bonneReponse, ecran.resultat.idQuestion, questionClose, etat.correction ?? null,
+            )
+            : undefined}
+          adresseImage={questionClose ? (cible) => adresseImage(questionClose.idQuestion, cible) : undefined}
           onRejoindre={onRejoindre}
           onRecharger={() => location.reload()}
         />

@@ -6,11 +6,12 @@ import { ErreurHttp } from '../../../shared/http/ErreurHttp.ts'
 import type { ClientTempsReel, EcouteursConnexion } from '../../../shared/tempsReel/ClientTempsReel.ts'
 import { convertirClassementSeance } from '../api/convertirClassement.ts'
 import type { ClassementAffiche } from '../domain/classement.ts'
-import { useClassementEnDirect } from './useClassementEnDirect.ts'
+import { DELAI_RELECTURE_PARTICIPANTS_MS, useClassementEnDirect } from './useClassementEnDirect.ts'
 import type { ApiClassementEnDirect } from './useClassementEnDirect.ts'
 
 const CLASSEMENT = '/topic/sessions/AB12/classement'
 const ETAT = '/topic/sessions/AB12/etat'
+const CONNECTES = '/topic/sessions/AB12/connectes'
 
 const corps = (position: number, pseudos: string[], plus: object = {}) => ({
   titre: 'Quiz 1',
@@ -86,7 +87,7 @@ describe('ouverture', () => {
     expect(etat().classement).toMatchObject({ titre: 'Quiz 1', position: 1 })
     expect(api.lireCodeAcces).toHaveBeenCalledWith(7, expect.any(AbortSignal))
     expect(stomp.creerClient).toHaveBeenCalledOnce()
-    expect(stomp.abonnements()).toEqual([CLASSEMENT, ETAT])
+    expect(stomp.abonnements()).toEqual([CLASSEMENT, ETAT, CONNECTES])
   })
 
   it('le front n\'envoie rien par STOMP : aucun en-tête de connexion, aucune commande (règle 4)', async () => {
@@ -170,6 +171,46 @@ describe('mises à jour par STOMP', () => {
     api.lireClassementSeance.mockResolvedValueOnce(lu(corps(2, ['Bob'])))
     await stomp.recevoir(ETAT, {})
     expect(etat().classement).toMatchObject({ position: 3 })
+  })
+})
+
+describe('nombre de participants avant la première clôture (QUIZZARD-153)', () => {
+  it('E6 ouvert avant l\'entrée des étudiants : chaque entrée fait relire le nombre de participants', async () => {
+    const api = fausseApi({
+      lireClassementSeance: vi.fn<ApiClassementEnDirect['lireClassementSeance']>(async () => lu(corps(0, []))),
+    })
+    const { stomp, etat } = monter(api)
+    await attendre()
+    await stomp.connecte()
+    expect(etat().classement).toMatchObject({ position: 0, nombreParticipants: 0 })
+
+    api.lireClassementSeance.mockResolvedValue(lu({ ...corps(0, []), nombreParticipants: 3 }))
+    await stomp.recevoir(CONNECTES, { nombre: 3 })
+    await avancer(DELAI_RELECTURE_PARTICIPANTS_MS)
+    expect(etat().classement).toMatchObject({ position: 0, nombreParticipants: 3, lignes: [] })
+  })
+
+  it('entrées rapprochées : une seule relecture', async () => {
+    const { api, stomp } = monter()
+    await attendre()
+    await stomp.connecte()
+    const avant = api.lireClassementSeance.mock.calls.length
+    for (let nombre = 1; nombre <= 5; nombre++) await stomp.recevoir(CONNECTES, { nombre })
+    await avancer(DELAI_RELECTURE_PARTICIPANTS_MS - 1)
+    expect(api.lireClassementSeance.mock.calls.length).toBe(avant)
+    await avancer(1)
+    expect(api.lireClassementSeance.mock.calls.length).toBe(avant + 1)
+  })
+
+  it('démontage pendant le regroupement : aucune relecture', async () => {
+    const { api, stomp, vue } = monter()
+    await attendre()
+    await stomp.connecte()
+    const avant = api.lireClassementSeance.mock.calls.length
+    await stomp.recevoir(CONNECTES, { nombre: 1 })
+    vue.unmount()
+    await avancer(DELAI_RELECTURE_PARTICIPANTS_MS)
+    expect(api.lireClassementSeance.mock.calls.length).toBe(avant)
   })
 })
 

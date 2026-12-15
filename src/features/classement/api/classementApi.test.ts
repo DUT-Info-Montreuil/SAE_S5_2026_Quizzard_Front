@@ -69,10 +69,11 @@ describe('listerClassements', () => {
 })
 
 describe('destinationsClassement', () => {
-  it('destinations du back (docs/API.md §4) : classement, et etat qui déclenche la relecture', () => {
+  it('destinations du back (docs/API.md §4) : classement, etat et connectes qui déclenchent la relecture', () => {
     expect(destinationsClassement('AB12')).toEqual({
       classement: '/topic/sessions/AB12/classement',
       etat: '/topic/sessions/AB12/etat',
+      connectes: '/topic/sessions/AB12/connectes',
     })
   })
 })

@@ -5,6 +5,8 @@ import type { ActionRejoindre, EcranRejoindre, SessionPublique } from './ecranRe
 
 const SESSION: SessionPublique = { titreCours: 'Réseaux', titreQuiz: 'Quiz 1', estNotee: false }
 const INVALIDE = 'Ton pseudonyme doit faire de 2 à 20 caractères.'
+// Refus par le front (QUIZZARD-82) : message validé par l'équipe ; le 422 du back garde celui de l'UC8.
+const INVALIDE_FRONT = 'Ton pseudonyme doit faire de 2 à 20 lettres ou chiffres, sans espace ni caractère spécial.'
 const SERVEUR = 'Une erreur est survenue. Réessayez dans un instant.'
 
 function formulaire(champs: Partial<Extract<EcranRejoindre, { nom: 'FORMULAIRE' }>> = {}): EcranRejoindre {
@@ -55,9 +57,9 @@ describe('saisie', () => {
       .toEqual(formulaire({ saisie: 'Bob', erreur: 'e', suggestion: 's' }))
   })
 
-  it('pseudonyme invalide : message du 422, pas d\'envoi', () => {
+  it('pseudonyme invalide : message du front (QUIZZARD-82), pas d\'envoi', () => {
     expect(suite(formulaire({ saisie: '  a  ' }), { type: 'ENTRER' }))
-      .toEqual(formulaire({ saisie: '  a  ', erreur: INVALIDE }))
+      .toEqual(formulaire({ saisie: '  a  ', erreur: INVALIDE_FRONT }))
   })
 
   it('pseudonyme valide : envoi, erreur et suggestion effacées', () => {

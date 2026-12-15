@@ -222,7 +222,10 @@ Le serveur **pousse** l'état de la séance ; le front **n'envoie aucune command
     `creerClient`). Aucun en-tête : l'enseignant est reconnu par son cookie. À venir : `ecran` (UC14), `classement`
     (UC11) ;
   - E8, E9 (étudiant) : `etat`, `question`, `correction` sous `/topic/sessions/{codeAcces}/`, et
-    `/user/queue/resultat`.
+    `/user/queue/resultat` ; `correction` garde les bonnes propositions et paires de la question close, pour la
+    bonne réponse de E9 avec ses images (QUIZZARD-157) ;
+  - E6 (enseignant, UC11) : `classement`, `etat` et `connectes` (`classement/api/destinationsClassement.ts`) ;
+    `etat` et `connectes` déclenchent la relecture REST du classement (QUIZZARD-153).
 - Un seul client STOMP par onglet, ouvert à l'entrée dans la séance et fermé à la sortie ou à la clôture.
 
 ### Reconnexion

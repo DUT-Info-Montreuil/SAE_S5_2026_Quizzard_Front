@@ -1,6 +1,7 @@
 // UC11, écran E6 : classement projeté d'une séance (plan UC11, D12 et D13).
 // - le classement est lu par REST à l'ouverture, à chaque (re)connexion STOMP et à chaque message `etat` (la clôture
-//   d'une question change l'état de la séance) ;
+//   d'une question change l'état de la séance), et après l'entrée ou le départ d'un participant (`…/connectes`), pour
+//   que le nombre de participants soit juste avant la première clôture (QUIZZARD-153) ;
 // - les changements arrivent par STOMP sur `…/classement` (le back ne le diffuse pas encore : voir
 //   destinationsClassement.ts) ; tant que STOMP n'est pas connecté (coupure, refus), le classement est relu par REST ;
 // - le front n'envoie rien par STOMP (CLAUDE.md, règle 4) ;
@@ -19,6 +20,12 @@ import { lireErreurClassement } from '../domain/erreursClassement.ts'
 
 /** Relecture par REST tant que le temps réel n'est pas connecté (même règle que E5, plan UC7 D2). */
 const INTERVALLE_RELECTURE_MS = 2000
+
+/**
+ * Regroupement des messages `…/connectes` avant de relire le classement : bien en dessous du délai de 2 secondes
+ * (plan UC11, D13), sans une lecture par étudiant qui entre.
+ */
+export const DELAI_RELECTURE_PARTICIPANTS_MS = 500
 
 /** Séance inaccessible (403, 404) : message du back, rien à relire. */
 export interface RefusClassement {
@@ -137,6 +144,13 @@ export function useClassementEnDirect({
     })
     // Le classement n'est pas encore diffusé par le back : un changement d'état (clôture d'une question) le fait relire.
     client.sAbonner(destinations.etat, () => void relire(controleur.signal))
+    // Entrée ou départ d'un participant : le nombre de participants affiché est relu, même avant la première clôture
+    // (QUIZZARD-153). Les entrées rapprochées (toute une salle qui scanne le QR code) ne font qu'une relecture.
+    let relectureParticipants: ReturnType<typeof setTimeout> | undefined
+    client.sAbonner(destinations.connectes, () => {
+      clearTimeout(relectureParticipants)
+      relectureParticipants = setTimeout(() => void relire(controleur.signal), DELAI_RELECTURE_PARTICIPANTS_MS)
+    })
     // L'enseignant est reconnu par son cookie de session : aucun en-tête.
     client.connecter({}, {
       connecte() {
@@ -153,6 +167,7 @@ export function useClassementEnDirect({
     })
     return () => {
       controleur.abort()
+      clearTimeout(relectureParticipants)
       client.deconnecter()
       setTempsReelConnecte(false)
     }

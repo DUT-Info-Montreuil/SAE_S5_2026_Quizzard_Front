@@ -73,7 +73,7 @@ describe('route /rejoindre/:codeAcces', () => {
     const faux = fauxBack()
     monter([`/rejoindre/${CODE}`])
     await userEvent.type(await champ(), ' a {Enter}')
-    expect(screen.getByRole('alert')).toHaveTextContent('Ton pseudonyme doit faire de 2 à 20 caractères.')
+    expect(screen.getByRole('alert')).toHaveTextContent('Ton pseudonyme doit faire de 2 à 20 lettres ou chiffres, sans espace ni caractère spécial.')
     expect(appels(faux, '/participants')).toHaveLength(0)
   })
 
