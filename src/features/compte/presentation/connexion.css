@@ -1,0 +1,158 @@
+/* E1 « Connexion », d'après la maquette (cahier §5.2.1, Figure 28). Règles limitées à .connexion ;
+   couleurs : variables de tokens.css uniquement. */
+body:has(.connexion) { margin: 0; background: var(--couleur-fond); }
+
+.connexion {
+  --texte-doux: color-mix(in srgb, var(--couleur-texte) 70%, var(--couleur-carte));
+  --bordure-champ: color-mix(in srgb, var(--couleur-structure) 18%, var(--couleur-carte));
+  --rayon-panneau: 32px;
+
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100dvh;
+  color: var(--couleur-texte);
+  font-family: var(--police);
+  font-size: var(--taille-texte);
+
+  & *, & *::before, & *::after { box-sizing: inherit; }
+  & h1, & p { margin: 0; }
+
+  /* Panneau d'accroche (violet), à gauche */
+  & .connexion-accroche {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    padding: 48px clamp(24px, 5vw, 64px);
+    border-radius: 0 var(--rayon-panneau) var(--rayon-panneau) 0;
+    background: var(--couleur-structure);
+    color: var(--couleur-action-texte);
+  }
+  & .connexion-accroche .logo-iut { align-self: flex-start; }
+  & .connexion-accroche-texte { display: grid; gap: 12px; max-width: 28rem; }
+  & .connexion-slogan {
+    font-size: clamp(2.25rem, 4vw, 3.5rem);
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+  }
+  & .connexion-accroche-texte p:not(.connexion-slogan) { font-size: 1.125rem; line-height: 1.4; }
+
+  /* Touches A à D, décoratives (couleurs des réponses de la charte) */
+  & .connexion-touches { display: flex; gap: 12px; margin-top: auto; }
+  & .connexion-touches span {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: var(--rayon);
+    color: var(--couleur-action-texte);
+    font-size: 1.375rem;
+    font-weight: 900;
+    box-shadow: 0 var(--arete) 0 color-mix(in srgb, var(--couleur-texte) 35%, transparent);
+  }
+  & .connexion-touches span:nth-child(1) { background: var(--couleur-reponse-a); }
+  & .connexion-touches span:nth-child(2) { background: var(--couleur-succes); }
+  /* Texte bleu nuit sur l'ambre : le blanc n'y est pas lisible (charte §1.2). */
+  & .connexion-touches span:nth-child(3) { background: var(--couleur-alerte); color: var(--couleur-texte); }
+  & .connexion-touches span:nth-child(4) { background: var(--couleur-iut); }
+
+  /* Carte de connexion, à droite */
+  & .connexion-principal {
+    display: grid;
+    place-items: center;
+    padding: 48px var(--espace);
+  }
+  & .connexion-carte {
+    display: grid;
+    gap: 18px;
+    width: 100%;
+    max-width: 26rem;
+    padding: 32px 28px 24px;
+    border: var(--bordure);
+    border-radius: 24px;
+    background: var(--couleur-carte);
+    box-shadow: 0 2px 0 color-mix(in srgb, var(--couleur-texte) 8%, transparent);
+  }
+  & h1 { font-size: 1.5rem; font-weight: 700; }
+
+  & .connexion-champ { display: grid; gap: 6px; }
+  & label { font-size: 0.875rem; font-weight: 600; }
+  & input {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 14px;
+    border: 2px solid var(--bordure-champ);
+    border-radius: var(--rayon);
+    background: var(--couleur-carte);
+    color: var(--couleur-texte);
+    font: inherit;
+    font-weight: 500;
+    transition: border-color var(--duree-animation), box-shadow var(--duree-animation);
+  }
+  & input:focus-visible {
+    outline: none;
+    border-color: var(--couleur-structure);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--couleur-structure) 18%, transparent);
+  }
+
+  /* E1-4 : message d'erreur, texte rouge */
+  & [role='alert']:empty { display: none; }
+  & .connexion-erreur {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: var(--rayon);
+    background: color-mix(in srgb, var(--couleur-action) 10%, var(--couleur-carte));
+    color: color-mix(in srgb, var(--couleur-action) 75%, var(--couleur-texte));
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+  & .connexion-erreur svg { flex: none; margin-top: 2px; }
+
+  /* E1-3 : bouton principal à arête basse, qui s'enfonce à l'appui */
+  & .connexion-bouton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 52px;
+    margin-bottom: var(--arete);
+    border: 0;
+    border-radius: var(--rayon);
+    background: var(--couleur-action);
+    color: var(--couleur-action-texte);
+    font: inherit;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 var(--arete) 0 color-mix(in srgb, var(--couleur-action) 70%, var(--couleur-texte));
+    transition: transform var(--duree-animation), box-shadow var(--duree-animation);
+  }
+  & .connexion-bouton:active:not(:disabled) { transform: translateY(var(--arete)); box-shadow: none; }
+  & .connexion-bouton:focus-visible {
+    outline: 3px solid var(--couleur-structure);
+    outline-offset: 3px;
+  }
+  & .connexion-bouton:disabled { opacity: 0.55; }
+
+  & .connexion-note { color: var(--texte-doux); font-size: 0.8125rem; line-height: 1.4; text-align: center; }
+  & .connexion-note a { color: var(--couleur-structure); font-weight: 600; }
+
+  /* Fenêtre étroite : l'accroche devient un bandeau au-dessus de la carte. */
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+
+    & .connexion-accroche {
+      gap: 20px;
+      padding: 24px var(--espace) 28px;
+      border-radius: 0 0 var(--rayon-panneau) var(--rayon-panneau);
+    }
+    & .connexion-slogan { font-size: 2rem; }
+    & .connexion-touches { display: none; }
+    & .connexion-principal { place-items: start center; padding-top: 24px; }
+  }
+}

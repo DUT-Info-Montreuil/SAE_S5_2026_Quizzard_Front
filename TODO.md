@@ -3,6 +3,22 @@
 Reste à faire côté front-end, classé par priorité MoSCoW du cahier des charges. Le détail des tickets vit dans Jira ;
 ce fichier donne la vue d'ensemble et se met à jour à chaque Sprint Review.
 
+## UC1 « S'authentifier » (E1, E12)
+
+En place côté front (QUIZZARD-8 ; dossier [`docs/uc/UC1-s-authentifier.md`](docs/uc/UC1-s-authentifier.md), QUIZZARD-199 ;
+plan [`docs/plans/UC1-s-authentifier.md`](docs/plans/UC1-s-authentifier.md), blocs B0 à B7, QUIZZARD-192) : écran E1
+d'après la maquette, arrivée sur E2 (ou l'écran demandé) ou E12 selon le rôle, garde des écrans enseignant et de E12.
+Reste :
+
+- Back (QUIZZARD-198) : coder `POST /api/auth/connexion`, `GET /api/auth/moi`, `POST /api/auth/deconnexion` et
+  `GET /api/auth/csrf` (documentées dans son `docs/API.md`, §3.1) ; tant qu'elles manquent, E1 ne peut pas se
+  connecter et la garde laisse passer (`SECURITE_OUVERTE`).
+- Faire valider le dossier UC1 (V1 à V6) : rôle dans l'annuaire (M. Groff), limite des tentatives, durée de session,
+  messages proposés (`429`, `503`, panne réseau), message après une session expirée, titre pour l'administrateur.
+- Texte du lien de la mention d'information sur E1 (provisoire) ; chemin `/administration` de E12 (proposé).
+- E12 : contenu (UC19, UC20).
+- Cahier de recette (QUIZZARD-200) et tests fonctionnels (QUIZZARD-201).
+
 ## UC11 « Intégrer le classement au cours » (E3, E6)
 
 En place (plan [`docs/plans/UC11-integrer-classement-cours.md`](docs/plans/UC11-integrer-classement-cours.md), blocs B0 à
@@ -62,8 +78,8 @@ En place (plan [`docs/plans/UC8-rejoindre-quiz.md`](docs/plans/UC8-rejoindre-qui
 - Page « Mention d'information » (`/mention-information`, QUIZZARD-79), liée depuis E7-5 : texte provisoire tiré du
   cahier §4.4, à faire valider par le délégué à la protection des données (base légale et durées « proposées »,
   adresse de contact absente). Quiz noté : 12 mois, durée de `docs/DATABASE.md` du back (le cahier dit 24 mois ; la
-  suppression automatique n'est pas encore codée côté back). À lier aussi depuis E1 et la connexion LDAP d'un étudiant
-  (UC1, UC15) ; la page tutoie, comme les écrans étudiant.
+  suppression automatique n'est pas encore codée côté back). Liée aussi depuis E1 (UC1) ; à lier depuis la connexion
+  LDAP d'un étudiant (UC15) ; la page tutoie, comme les écrans étudiant.
 
 ## UC10 « Créer un classement » (E4)
 
