@@ -9,7 +9,7 @@ réel. Ce fichier **ne redéfinit pas** le contrat.
 >
 > **État actuel du back** : seul le socle existe (`GET /actuator/health`, format d'erreur, sécurité, CORS). Les autres
 > routes sont la **cible** de sa documentation. La documentation Swagger/OpenAPI générée depuis le code du back
-> (prévue sur `/swagger-ui.html` et `/v3/api-docs`) deviendra la référence détaillée des schémas.
+> (`/swagger-ui.html` et `/v3/api-docs`, relayés par `deploy/nginx.conf` sur la réf) est la référence détaillée des schémas.
 
 ---
 
