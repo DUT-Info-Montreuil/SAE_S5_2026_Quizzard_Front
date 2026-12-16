@@ -1,0 +1,45 @@
+# Dependabot : ouvre chaque semaine des PR de mise à jour vers develop.
+# Elles passent par la même CI que les autres PR (lint + tests + build) : on ne fusionne que si c'est vert.
+# Activer aussi Settings > Code security > Dependabot alerts et Dependabot security updates.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Paris
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "CHORE"
+    groups:
+      # Une seule PR pour les outils de dev (vite, vitest, eslint, typescript…) en mineur/correctif
+      outils-dev:
+        dependency-type: development
+        update-types: [minor, patch]
+      # Une seule PR pour les dépendances de l'appli en mineur/correctif
+      dependances-mineures:
+        dependency-type: production
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Paris
+    commit-message:
+      prefix: "CHORE"
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "CHORE"
+    groups:
+      actions:
+        patterns: ["*"]

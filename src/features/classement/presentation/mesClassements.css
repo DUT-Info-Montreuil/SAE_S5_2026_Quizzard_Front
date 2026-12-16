@@ -1,0 +1,224 @@
+/* E4 « Mes classements » (UC10, maquette E4). Règles limitées à .mes-classements ; couleurs : tokens.css uniquement. */
+body:has(.mes-classements) { margin: 0; background: var(--couleur-fond); }
+
+.mes-classements {
+  --texte-doux: color-mix(in srgb, var(--couleur-texte) 70%, var(--couleur-carte));
+  --ombre-carte: 0 2px 0 color-mix(in srgb, var(--couleur-texte) 8%, transparent);
+
+  box-sizing: border-box;
+  min-height: 100dvh;
+  color: var(--couleur-texte);
+  font-family: var(--police);
+  font-size: var(--taille-texte);
+
+  & h1, & h2, & p { margin: 0; }
+  & ul { margin: 0; padding: 0; list-style: none; }
+
+  & .visuellement-cache {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* En-tête */
+  & .mes-classements-entete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espace);
+    padding: 10px var(--espace);
+    border-bottom: var(--bordure);
+    background: var(--couleur-carte);
+  }
+  & .mes-classements-marque { display: flex; align-items: center; gap: var(--espace); }
+  & .mes-classements-ecran { font-size: 1.125rem; font-weight: 600; }
+
+  /* Deux colonnes : liste (éléments 1 et 2) et détail ou formulaire (3 à 5) */
+  & .mes-classements-corps {
+    display: grid;
+    grid-template-columns: minmax(240px, 360px) 1fr;
+    min-height: calc(100dvh - 64px);
+  }
+  & .mes-classements-liste {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: var(--espace);
+    border-right: var(--bordure);
+  }
+  & .mes-classements-liste ul { display: flex; flex-direction: column; gap: 12px; }
+  & .mes-classements-detail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espace);
+    max-width: 960px;
+    padding: var(--espace) calc(var(--espace) * 2);
+  }
+  & .mes-classements-detail h1 { font-size: 2rem; font-weight: 800; }
+
+  & .carte {
+    border: var(--bordure);
+    border-radius: var(--rayon);
+    background: var(--couleur-carte);
+    box-shadow: var(--ombre-carte);
+  }
+
+  & .classements-element {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 12px var(--espace);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  & .classements-element[aria-current] {
+    border: 2px solid var(--couleur-structure);
+    background: color-mix(in srgb, var(--couleur-structure) 8%, var(--couleur-carte));
+  }
+  & .classements-element strong { display: block; }
+  & .classements-icone {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--couleur-alerte) 20%, var(--couleur-carte));
+  }
+  & .classements-resume, & .classements-aide, & .classements-etiquette { color: var(--texte-doux); font-size: 0.875rem; }
+
+  /* Formulaire « Nouveau classement » */
+  & .classements-formulaire { display: flex; flex-direction: column; gap: 12px; }
+  & .classements-nom {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid color-mix(in srgb, var(--couleur-texte) 55%, var(--couleur-carte));
+    border-radius: 10px;
+    background: var(--couleur-carte);
+    color: inherit;
+    font: inherit;
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+  & .classements-nom[aria-invalid="true"] { border-color: var(--couleur-action); }
+  & .champ-erreur { color: color-mix(in srgb, var(--couleur-action) 85%, var(--couleur-texte)); font-weight: 600; }
+
+  & .classements-cours { margin: 0; padding: 12px var(--espace); }
+  & .classements-cours-titre { padding: 0 4px; font-weight: 700; }
+  & .classements-quiz {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: var(--hauteur-touche-min);
+    border-top: var(--bordure);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  & .classements-quiz:first-of-type { border-top: 0; }
+  & .classements-quiz input { width: 22px; height: 22px; accent-color: var(--couleur-structure); }
+
+  & .classements-bandeau {
+    display: flex;
+    align-items: center;
+    gap: var(--espace-petit);
+    padding: 12px var(--espace);
+    border-radius: var(--rayon);
+    background: color-mix(in srgb, var(--couleur-alerte) 22%, var(--couleur-carte));
+    font-weight: 600;
+  }
+
+  /* Classement sélectionné (QUIZZARD-164, 165) : formulaire pré-rempli, classement total, suppression */
+  & .classements-detail, & .classements-section { display: flex; flex-direction: column; gap: 12px; }
+  & :is(.classements-section, .classements-formulaire, .classements-dialogue) h2 { font-size: 1.25rem; font-weight: 700; }
+  & .classements-quiz .classements-aide { margin-left: auto; font-weight: 400; }
+  & .classements-pastille {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--couleur-texte) 10%, var(--couleur-carte));
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  & .classements-total { width: 100%; border-spacing: 0; overflow: hidden; }
+  & .classements-total :is(th, td) { padding: 10px var(--espace); text-align: left; }
+  & .classements-total :is(th, td):is(:nth-child(3), :nth-child(4)) { text-align: right; font-variant-numeric: tabular-nums; }
+  & .classements-total thead th { color: var(--texte-doux); font-size: 0.875rem; font-weight: 600; }
+  & .classements-total tbody :is(th, td) { border-top: var(--bordure); }
+  & .classements-total tbody th { width: 4rem; font-weight: 800; }
+
+  & .classements-dialogue {
+    max-width: min(520px, calc(100vw - 2 * var(--espace)));
+    padding: calc(var(--espace) * 1.5);
+    color: inherit;
+  }
+  & .classements-dialogue > * + * { margin-top: var(--espace); }
+  & .classements-dialogue::backdrop { background: color-mix(in srgb, var(--couleur-texte) 45%, transparent); }
+
+  /* Boutons à arête basse (charte), comme E2 */
+  & .boutons { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  & .bouton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--espace-petit);
+    box-sizing: border-box;
+    min-height: 36px;
+    margin-bottom: 3px;
+    padding: 6px 16px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--couleur-structure);
+    color: var(--couleur-action-texte);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--couleur-texte) 35%, transparent);
+    transition: transform var(--duree-animation), box-shadow var(--duree-animation);
+  }
+  & .bouton-large { width: 100%; min-height: var(--hauteur-touche-min); font-size: 1rem; }
+  & .bouton-action {
+    background: var(--couleur-action);
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--couleur-action) 60%, var(--couleur-texte));
+  }
+  & .bouton-secondaire {
+    border: 1px solid color-mix(in srgb, var(--couleur-texte) 18%, var(--couleur-carte));
+    background: var(--couleur-carte);
+    color: var(--couleur-texte);
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--couleur-structure) 18%, var(--couleur-carte));
+  }
+  & .bouton:active:not(:disabled) { transform: translateY(3px); box-shadow: none; }
+  & .bouton:disabled, & .classements-element:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  & :is(a, button, input):focus-visible { outline: 3px solid var(--couleur-texte); outline-offset: 2px; }
+
+  & .alerte, & .succes {
+    padding: 12px var(--espace);
+    border-left: var(--arete) solid var(--couleur-action);
+    border-radius: var(--rayon);
+    background: color-mix(in srgb, var(--couleur-action) 10%, var(--couleur-carte));
+    font-weight: 600;
+  }
+  & .alerte p { margin-bottom: var(--espace-petit); }
+  & .alerte .reference { font-weight: 400; }
+  & .succes {
+    border-color: var(--couleur-succes);
+    background: color-mix(in srgb, var(--couleur-succes) 12%, var(--couleur-carte));
+  }
+
+  /* Écran étroit : une seule colonne */
+  @media (max-width: 760px) {
+    & .mes-classements-corps { grid-template-columns: 1fr; }
+    & .mes-classements-liste { border-right: 0; border-bottom: var(--bordure); }
+    & .mes-classements-detail { padding: var(--espace); }
+  }
+}
