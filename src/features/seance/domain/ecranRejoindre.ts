@@ -25,7 +25,7 @@
 
 import { ERREURS_REJOINDRE, MESSAGE_ECHEC, lireErreurConsultation, lireErreurRejoindre } from './erreursRejoindre.ts'
 import type { ErreurRecue } from './erreursRejoindre.ts'
-import { pseudonymeValide } from './pseudonyme.ts'
+import { MESSAGE_PSEUDONYME_INVALIDE, pseudonymeValide } from './pseudonyme.ts'
 
 /** Quiz lu par `GET /api/public/sessions/{codeAcces}`, une fois converti par la couche api. */
 export interface SessionPublique {
@@ -109,7 +109,7 @@ function pendantSaisie(ecran: Formulaire, action: ActionRejoindre): EcranRejoind
     case 'ENTRER':
       return pseudonymeValide(ecran.saisie)
         ? { ...ecran, envoi: true, erreur: null, suggestion: null }
-        : { ...ecran, erreur: ERREURS_REJOINDRE.PSEUDONYME_INVALIDE.message }
+        : { ...ecran, erreur: MESSAGE_PSEUDONYME_INVALIDE }
     case 'SUGGESTION_CHOISIE':
       return ecran.suggestion === null ? ecran : { ...ecran, saisie: ecran.suggestion, suggestion: null, erreur: null }
     default:

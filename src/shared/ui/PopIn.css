@@ -9,6 +9,11 @@
   gap: var(--espace-petit);
   width: min(420px, calc(100vw - 2 * var(--espace)));
   pointer-events: none;
+  /* Conteneur posé dans <body> par un portail : il n'hérite pas de la police de l'écran, il la fixe lui-même
+     (QUIZZARD-174). */
+  font-family: var(--police);
+  font-size: var(--taille-texte);
+  line-height: 1.4;
 }
 
 .zone-pop-ins:empty {
@@ -39,6 +44,9 @@
 }
 
 .pop-in-contenu > p { margin: 0; }
+
+/* Les boutons n'héritent pas de la police par défaut (« Recharger », « Annuler », ×). */
+.pop-in button { font-family: inherit; }
 
 .pop-in-contenu > * + * { margin-top: var(--espace-petit); }
 

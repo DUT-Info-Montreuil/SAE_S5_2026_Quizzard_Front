@@ -4,6 +4,7 @@
 // Aucune règle métier ici : les transitions sont dans le reducer (domain/machineReponse.ts).
 
 import { estEnDeveloppement } from '../../../shared/config/config.ts'
+import type { CorrectionRecue } from '../domain/bonneReponse.ts'
 import type { ActionReponse } from '../domain/machineReponse.ts'
 import type { ElementARelier, Proposition, Question, RangConnu, ResultatQuestion, ScoreEtat } from '../domain/question.ts'
 import type { CanalSeance } from './destinationsSeance.ts'
@@ -80,18 +81,39 @@ function lireQuestion(valeur: unknown): Question | null {
 
 function lireResultat(valeur: unknown): ResultatQuestion | null {
   if (!estObjet(valeur)) return null
-  const { position, points, scoreTotal, rang, nombreParticipants, evolution, bonneReponse } = valeur
+  const { idQuestion, position, points, scoreTotal, rang, nombreParticipants, evolution, bonneReponse } = valeur
   if (
     !estNombre(points) || !estNombre(scoreTotal) || !estNombre(rang) || !estNombre(nombreParticipants) ||
-    !estNombre(evolution) || (position !== undefined && !estNombre(position))
+    !estNombre(evolution) || (position !== undefined && !estNombre(position)) ||
+    (idQuestion !== undefined && !estNombre(idQuestion))
   ) {
     return null
   }
   const resultat: ResultatQuestion = { points, scoreTotal, rang, nombreParticipants, evolution }
+  if (idQuestion !== undefined) resultat.idQuestion = idQuestion
   if (position !== undefined) resultat.position = position
   if (bonneReponse === undefined) return resultat
   const libelles = estListe(bonneReponse, (l) => (typeof l === 'string' ? l : null))
   return libelles === null ? null : { ...resultat, bonneReponse: libelles }
+}
+
+/**
+ * Correction de `…/correction` (docs/API.md du back, §3.4) : `{idQuestion, position, type, bonnesPropositions, paires,
+ * reponsesAcceptees, total, repartition}`, `paires` = `[{gauche, droite, libelleGauche, libelleDroite}]` avec les `id`
+ * des éléments envoyés avec la question. Listes absentes lues comme vides ; `null` si mal formé.
+ */
+function lireCorrection(valeur: unknown): CorrectionRecue | null {
+  if (!estObjet(valeur) || !estNombre(valeur.idQuestion)) return null
+  const bonnesPropositions = valeur.bonnesPropositions === undefined
+    ? []
+    : estListe(valeur.bonnesPropositions, (id) => (estNombre(id) ? id : null))
+  const paires = valeur.paires === undefined
+    ? []
+    : estListe(valeur.paires, (p) => (estObjet(p) && estNombre(p.gauche) && estNombre(p.droite)
+      ? { gauche: p.gauche, droite: p.droite }
+      : null))
+  if (bonnesPropositions === null || paires === null) return null
+  return { idQuestion: valeur.idQuestion, bonnesPropositions, paires }
 }
 
 /** Convertit l'objet déjà lu d'un canal en action ; `undefined` si mal formé, `null` si sans effet. */
@@ -108,10 +130,12 @@ function convertir(canal: CanalSeance, donnees: unknown): ActionReponse | null |
       // provisoire : seule CLOTUREE a un effet ; la question suivante arrive par /question, la fin du temps par le
       // décompte.
       return donnees.etat === 'CLOTUREE' ? { type: 'SEANCE_CLOTUREE' } : null
-    case 'correction':
-      // TODO(UC9): forme de /correction inconnue (plan UC9, question B7) et aucune action du reducer pour elle.
-      // Valeur provisoire : message sans effet.
-      return null
+    case 'correction': {
+      // Seuls `idQuestion`, `bonnesPropositions` et `paires` sont lus (QUIZZARD-157) : ils retrouvent sur E9 les
+      // bonnes propositions et paires avec leur image. Le reste du message (répartition, total) sert à l'écran projeté.
+      const correction = lireCorrection(donnees)
+      return correction === null ? undefined : { type: 'CORRECTION_RECUE', correction }
+    }
     case 'resultat': {
       const resultat = lireResultat(donnees)
       return resultat === null ? undefined : { type: 'RESULTAT_RECU', resultat }

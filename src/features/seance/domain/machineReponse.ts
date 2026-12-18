@@ -40,9 +40,14 @@
 //     RESYNCHRONISEE avec un score (GET …/etat, QUIZZARD-84) ──▶ score et rang relus, seulement si aucun rang n'est
 //                   encore connu : un message ou `classement/moi` (avec évolution et position) l'emporte toujours
 //
+//   Question et correction (QUIZZARD-157), à part de l'écran et gardées après la clôture, pour la bonne réponse de E9 :
+//     QUESTION_RECUE ou RESYNCHRONISEE avec une autre question ──▶ question gardée, correction effacée
+//     CORRECTION_RECUE de la question gardée ──▶ correction gardée (l'écran ne change pas)
+//
 // « Nouvelle » question : identifiant différent de la question courante ; la même question rediffusée est ignorée.
 // Bandeau « connexion perdue » (`connexionInterrompue`) : temps réel coupé, ou réponse en attente de son renvoi.
 
+import type { CorrectionRecue } from './bonneReponse.ts'
 import { corpsReponse } from './corpsReponse.ts'
 import type { CorpsReponse } from './corpsReponse.ts'
 import { codeErreur, lireErreurEnvoi } from './erreursReponse.ts'
@@ -69,6 +74,13 @@ export interface EtatReponse {
   connexionPerdue: boolean
   /** Dernier rang connu (UC12) ; `null` tant que rien n'a été reçu ni relu. */
   rang: RangConnu | null
+  /**
+   * Dernière question reçue, gardée après la clôture pour afficher sa bonne réponse sur E9 (QUIZZARD-157) ; absente ou
+   * `null` tant qu'aucune n'a été reçue.
+   */
+  question?: Question | null
+  /** Correction de la dernière question close (`…/correction`) ; absente ou `null` tant qu'elle n'est pas reçue. */
+  correction?: CorrectionRecue | null
 }
 
 export type ActionReponse =
@@ -90,6 +102,8 @@ export type ActionReponse =
   | { type: 'JETON_REFUSE' }
   /** Rang relu par `GET …/classement/moi` (UC12, reprise après une coupure). */
   | { type: 'RANG_LU', rang: RangConnu }
+  /** Correction de la question close (`…/correction`, QUIZZARD-157) : ne change pas l'écran. */
+  | { type: 'CORRECTION_RECUE', correction: CorrectionRecue }
 
 export const ETAT_INITIAL: EtatReponse = { ecran: { nom: 'CHARGEMENT' }, connexionPerdue: false, rang: null }
 
@@ -146,9 +160,26 @@ function resynchroniserEcran(etat: EtatReponse, question: Question | null, dejaR
   return etat
 }
 
+/**
+ * Dernière question reçue et sa correction (QUIZZARD-157), à part de l'écran. Une question reçue (ou relue) qui change
+ * l'état devient la question gardée, et sa correction est effacée si c'est une autre question ; une correction n'est
+ * gardée que pour la question gardée. Une action sans effet laisse l'état identique.
+ */
 export function reducerReponse(etat: EtatReponse, action: ActionReponse): EtatReponse {
+  if (etat.ecran.nom === 'SESSION_EXPIREE') return etat
+  const gardee = etat.question ?? null
+  if (action.type === 'CORRECTION_RECUE') {
+    return gardee?.idQuestion === action.correction.idQuestion ? { ...etat, correction: action.correction } : etat
+  }
+  const suivant = reducerEcran(etat, action)
+  const recue = action.type === 'QUESTION_RECUE' || action.type === 'RESYNCHRONISEE' ? action.question : null
+  if (suivant === etat || recue === null) return suivant
+  if (gardee?.idQuestion === recue.idQuestion) return { ...suivant, question: recue }
+  return { ...suivant, question: recue, correction: null }
+}
+
+function reducerEcran(etat: EtatReponse, action: ActionReponse): EtatReponse {
   const { ecran } = etat
-  if (ecran.nom === 'SESSION_EXPIREE') return etat
 
   switch (action.type) {
     case 'RESYNCHRONISEE': {
@@ -212,6 +243,9 @@ export function reducerReponse(etat: EtatReponse, action: ActionReponse): EtatRe
 
     case 'RANG_LU':
       return rangPlusRecent(action.rang, etat.rang) ? { ...etat, rang: action.rang } : etat
+
+    case 'CORRECTION_RECUE':
+      return etat
 
     case 'SEANCE_CLOTUREE':
       return vers(etat, { nom: 'SEANCE_CLOSE' })

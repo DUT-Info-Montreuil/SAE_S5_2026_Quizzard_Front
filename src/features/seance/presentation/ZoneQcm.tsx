@@ -42,7 +42,7 @@ export function ZoneQcm({ propositions, choixMultiple, choix, onChanger, desacti
             {/* Image de la proposition (QUIZZARD-148), lue dans le nom de la case ; libellé vide = image seule. */}
             {p.image && adresseImage && (
               <ImageSeance
-                className="carte-reponse-image"
+                className={p.libelle === '' ? 'carte-reponse-image carte-reponse-image-seule' : 'carte-reponse-image'}
                 adresse={adresseImage({ genre: 'PROPOSITION', idProposition: p.idProposition })}
                 dimensions={p.image}
                 alt={LIBELLES_IMAGES.proposition(lettre)}

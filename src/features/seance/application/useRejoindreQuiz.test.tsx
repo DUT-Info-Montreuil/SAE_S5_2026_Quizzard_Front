@@ -52,7 +52,7 @@ describe('useRejoindreQuiz', () => {
     act(() => result.current.changerSaisie(' a '))
     act(() => result.current.entrer())
     expect(api.rejoindreSession).not.toHaveBeenCalled()
-    expect(result.current.ecran).toMatchObject({ erreur: 'Ton pseudonyme doit faire de 2 à 20 caractères.' })
+    expect(result.current.ecran).toMatchObject({ erreur: 'Ton pseudonyme doit faire de 2 à 20 lettres ou chiffres, sans espace ni caractère spécial.' })
   })
 
   it('succès : un seul POST, jeton gardé, puis onRejoint', async () => {

@@ -76,6 +76,8 @@ export type ReponseSaisie =
 
 /** Résultat reçu sur `/user/queue/resultat` (docs/API.md du back §4 ; dossier UC12, ResultatPersonnelMessage). */
 export interface ResultatQuestion {
+  /** Question close ; absente si le message ne la donne pas. Sert à rapprocher la correction (QUIZZARD-157). */
+  idQuestion?: number
   /** Position de la question close (UC12) ; absente si le message ne la donne pas. */
   position?: number
   points: number

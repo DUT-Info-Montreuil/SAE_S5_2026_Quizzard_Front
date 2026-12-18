@@ -34,7 +34,7 @@ export function ZoneRelier({ elementsGauche, elementsDroite, liens, onChanger, d
   }
   const image = (e: ElementARelier, cote: 'gauche' | 'droite', rang: number) => e.image && adresseImage && (
     <ImageSeance
-      className="carte-reponse-image"
+      className={e.libelle === '' ? 'carte-reponse-image carte-reponse-image-seule' : 'carte-reponse-image'}
       adresse={adresseImage({ genre: 'ELEMENT', cote, id: e.id })}
       dimensions={e.image}
       alt={LIBELLES_IMAGES.element(rang, cote)}

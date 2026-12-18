@@ -30,18 +30,17 @@ describe('pseudonymeValide', () => {
     expect(pseudonymeValide(saisie)).toBe(attendu)
   })
 
-  it('compte un emoji comme un seul caractère', () => {
+  it('compte un emoji comme un seul caractère ; un emoji est refusé (caractère spécial, QUIZZARD-82)', () => {
     expect(longueurPseudonyme('😀')).toBe(1)
-    expect(pseudonymeValide('😀'.repeat(20))).toBe(true)
-    expect(pseudonymeValide('😀'.repeat(21))).toBe(false)
+    expect(pseudonymeValide('Alice😀')).toBe(false)
   })
 
   it('compte « e » suivi d\'un accent combinant comme un caractère, après NFC', () => {
     expect(pseudonymeValide('é'.repeat(20))).toBe(true)
   })
 
-  it('accepte une tabulation, transformée en espace par le nettoyage', () => {
-    expect(pseudonymeValide('Al\tice')).toBe(true)
+  it('refuse une tabulation au milieu, transformée en espace par le nettoyage (QUIZZARD-82)', () => {
+    expect(pseudonymeValide('Al\tice')).toBe(false)
   })
 })
 
@@ -65,13 +64,33 @@ describe('pseudonyme (B5, d\'après la spec UC8 « Pseudonyme et jeton »)', () 
     expect(pseudonymeValide(saisie)).toBe(false)
   })
 
-  it('21 caractères bruts qui en font 20 après réduction des espaces : valide', () => {
-    const saisie = `${'a'.repeat(9)}  ${'b'.repeat(10)}`
-    expect([...saisie]).toHaveLength(21)
+  it('22 caractères bruts qui en font 20 après retrait des espaces de début et de fin : valide', () => {
+    const saisie = ` ${'a'.repeat(20)} `
+    expect([...saisie]).toHaveLength(22)
     expect(pseudonymeValide(saisie)).toBe(true)
   })
 
   it('emoji composé (famille, ZWJ) : compté en points de code, règle provisoire du plan (D8, K3)', () => {
     expect(longueurPseudonyme('\u{1F468}\u200D\u{1F469}\u200D\u{1F467}')).toBe(5)
+  })
+})
+
+describe('pseudonymeValide : lettres et chiffres seulement (QUIZZARD-82)', () => {
+  it.each([
+    ['lettres', 'Alice', true],
+    ['lettres et chiffres', 'Alice2', true],
+    ['accents', 'Renée', true],
+    ['cédille et majuscule accentuée', 'ÉlodieFrançois', true],
+    ['chiffres seuls (exemple du ticket)', '12345', false],
+    ['espace au milieu', 'Le petit', false],
+    ['tiret', 'Jean-Paul', false],
+    ['tiret bas', 'jean_paul', false],
+    ['point', 'a.b', false],
+    ['arobase', 'alice@iut', false],
+    ['ponctuation seule', '!!', false],
+    ['chevrons', '<b>gras</b>', false],
+    ['vide', '', false],
+  ])('%s : %j', (_cas, saisie, attendu) => {
+    expect(pseudonymeValide(saisie)).toBe(attendu)
   })
 })

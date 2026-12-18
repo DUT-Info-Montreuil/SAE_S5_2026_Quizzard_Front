@@ -1,4 +1,7 @@
 import { LogoIut } from '../../../shared/ui/LogoIut.tsx'
+import type { CibleImageSeance } from '../api/imagesSeance.ts'
+import { elementsBonneReponse } from '../domain/bonneReponse.ts'
+import type { ElementBonneReponse } from '../domain/bonneReponse.ts'
 import type { Ecran } from '../domain/machineReponse.ts'
 import type { RangConnu } from '../domain/question.ts'
 import { CarteRang } from './CarteRang.tsx'
@@ -33,6 +36,13 @@ interface EcranResultatProps {
   ecran: EcranE9
   /** Dernier rang connu (UC12), affiché en dehors du résultat d'une question ; `null` si rien n'est encore connu. */
   rang?: RangConnu | null
+  /**
+   * Bonne réponse de la question close (QUIZZARD-157), avec ses images ; absente : le texte du résultat, sans les
+   * libellés vides.
+   */
+  bonneReponse?: readonly ElementBonneReponse[]
+  /** Adresse d'une image de la question close (miniatures de la bonne réponse). */
+  adresseImage?: (cible: CibleImageSeance) => string
   /** Retour vers E7 « Rejoindre » (session expirée). */
   onRejoindre: () => void
   /** Rechargement de la page (requête invalide). */
@@ -40,7 +50,9 @@ interface EcranResultatProps {
 }
 
 /** Écran E9 « Résultat et classement » : présentation seule, toutes les données et actions arrivent par props. */
-export function EcranResultat({ ecran, rang = null, onRejoindre, onRecharger }: EcranResultatProps) {
+export function EcranResultat({
+  ecran, rang = null, bonneReponse, adresseImage, onRejoindre, onRecharger,
+}: EcranResultatProps) {
   const erreur = ecran.nom === 'REFUSEE' || ecran.nom === 'SESSION_EXPIREE' ? ecran.erreur : null
   // Message d'attente (E9-4) tant que la séance peut encore envoyer une question.
   const attendQuestion = ecran.nom !== 'SESSION_EXPIREE' && ecran.nom !== 'SEANCE_CLOSE'
@@ -66,7 +78,11 @@ export function EcranResultat({ ecran, rang = null, onRejoindre, onRecharger }: 
 
       {ecran.nom === 'RESULTAT' && (
         <div className="ecran-resultat-cartes">
-          <CarteScore resultat={ecran.resultat} />
+          <CarteScore
+            resultat={ecran.resultat}
+            bonneReponse={bonneReponse ?? elementsBonneReponse(ecran.resultat.bonneReponse, undefined, null, null)}
+            adresseImage={adresseImage}
+          />
           <CarteRang resultat={ecran.resultat} />
         </div>
       )}
