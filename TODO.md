@@ -18,6 +18,21 @@ Reste :
 - Texte du lien de la mention d'information sur E1 (provisoire) ; chemin `/administration` de E12 (proposé).
 - E12 : contenu (UC19, UC20).
 - Cahier de recette (QUIZZARD-200) et tests fonctionnels (QUIZZARD-201).
+## UC20 « Supprimer des contenus volumineux ou orphelins » (E12)
+
+En place côté front (QUIZZARD-27 ; fiche [`docs/uc/UC20-supprimer-contenus.md`](docs/uc/UC20-supprimer-contenus.md), plan
+[`docs/plans/UC20-supprimer-contenus.md`](docs/plans/UC20-supprimer-contenus.md), blocs B0 à B8) : E12 sur
+`/administration`, tableau des contenus et liste des fichiers orphelins, « Supprimer » avec fenêtre de confirmation
+(impact : archivage ou suppression), espace libéré annoncé. Reste :
+
+- Back (QUIZZARD-218) : documenter et coder les routes de l'UC20. Le front utilise un **contrat proposé**
+  (`GET /api/admin/contenus`, format de `GET /api/admin/fichiers/orphelins`, `DELETE` d'un cours, d'un quiz et d'un
+  fichier orphelin avec l'espace libéré) à faire valider (plan UC20, Q1, Q2 ; `docs/API.md`, A12).
+- Dossier de conception UC20 (QUIZZARD-219) : messages de la fenêtre de confirmation, de l'espace libéré et des
+  erreurs, codes d'erreur (Q3) ; séance en cours (Q4), unités des tailles (Q5), contenu déjà archivé (Q6).
+- Fusion avec l'UC1 (`FEAT/uc1-authentification`) : passer `/administration` sous la garde du rôle administrateur.
+- UC19 (QUIZZARD-26) : jauge et seuil d'alerte (élément 2), journal des actions (élément 6), tri au choix.
+- Cahier de recette (QUIZZARD-220) et tests fonctionnels (QUIZZARD-221).
 
 ## UC11 « Intégrer le classement au cours » (E3, E6)
 
