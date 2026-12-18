@@ -150,8 +150,16 @@ Onze écrans : six pour l'enseignant, deux projetés en salle, trois pour l'étu
 
 - Identifiant et mot de passe obligatoires ; bouton « Se connecter » actif quand les deux champs sont remplis.
 - Échec : message d'erreur générique en rouge, sans préciser le champ erroné.
-- Succès : E2. Mention d'information RGPD sur l'écran.
+- Succès : E2 (enseignant, ou l'écran demandé avant la connexion) ou E12 (administrateur). Mention d'information RGPD
+  sur l'écran.
 - Tant que le LDAP n'est pas intégré, les identifiants sont ceux des comptes locaux provisoires du back.
+- **En place** (UC1, `compte/presentation/EcranConnexion.tsx`), d'après la maquette (cahier Figure 28) : panneau
+  violet à gauche (logo, « Des cours qui répondent. », accroche, touches A à D décoratives), carte « Connexion
+  enseignant » à droite ; sous 900 px, le panneau devient un bandeau au-dessus de la carte, sans les touches.
+  Message d'erreur (E1-4) dans un encadré rouge clair avec une croix, annoncé par une zone `role="alert"`, retiré
+  dès qu'un champ change ; mot de passe gardé après un échec (maquette). Note « Compte de l'annuaire de l'IUT. Le mot
+  de passe n'est pas conservé. » et lien vers la mention d'information (texte provisoire). Libellés dans
+  `compte/presentation/libellesConnexion.ts`, messages d'échec dans `compte/domain/connexion.ts`.
 
 ### E2 – Mes cours (enseignant, ordinateur) · UC2, UC6
 
