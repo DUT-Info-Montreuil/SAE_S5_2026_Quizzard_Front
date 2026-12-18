@@ -65,13 +65,13 @@ src/
 ├── app/
 │   └── main.tsx            Point d'entrée et routes ; à venir : fournisseurs de contexte, mise en page commune
 ├── features/
-│   ├── compte/             E1 : connexion et déconnexion de l'enseignant, profil connecté
+│   ├── compte/             E1 : connexion et déconnexion (enseignant, administrateur), profil connecté, garde
 │   ├── cours/              E2, E3 (pages) : liste des cours, import, versions, pages insérées, aperçu PDF
 │   ├── quiz/               E3 (questions) : contenu (UC4) et barème (UC13) des questions, en place ; déroulé (UC5, UC14)
 │   ├── seance/             E5, E7, E8, E9 : lancement, présentation projetée, parcours étudiant, temps réel
 │   ├── classement/         E4 (à venir, UC10), E6 (UC11) : classement projeté, podium animé, liste des classements
 │   ├── resultat/           E10 (UC17) : historique des séances et résultats d'une séance ; E11 (UC16) : correction des réponses libres ; export CSV à venir
-│   └── administration/     Aucun écran défini par le cahier des charges pour l'instant
+│   └── administration/     E12 (UC20) : contenus, fichiers orphelins et leur suppression ; jauge et journal à venir (UC19)
 └── shared/
     ├── config/             Lecture de la configuration (import.meta.env)
     ├── http/               Client HTTP commun : session, CSRF, jeton de participant, erreurs
@@ -117,7 +117,10 @@ flowchart LR
 Routeur : `react-router` 7, routes déclarées dans `src/app/main.tsx`. Routes en place : E7 (`app/RouteRejoindre.tsx`,
 UC8), E8/E9 (`app/RouteQuestion.tsx`, UC9), E3 (`app/RouteEditeur.tsx`, chargée en `lazy`, UC3), E6
 (`app/RouteClassement.tsx`, chargée en `lazy`, UC11), E10 (`app/RouteResultats.tsx`, chargée en `lazy`, UC17), E11
-(`app/RouteCorrection.tsx`, chargée en `lazy`, UC16) et E1 (page vide
+(`app/RouteCorrection.tsx`, chargée en `lazy`, UC16), E1 (`app/RouteConnexion.tsx`, UC1) et E12 provisoire
+(`app/RouteAdministration.tsx`, UC1). Les autres chemins restent une **proposition**, fixée au ticket de l'écran.
+Toute autre URL renvoie vers `/cours`.
+(`app/RouteCorrection.tsx`, chargée en `lazy`, UC16), E12 (`app/RouteAdministration.tsx`, chargée en `lazy`, UC20) et E1 (page vide
 provisoire `app/ConnexionProvisoire.tsx`, `TODO(UC1)`). Les autres chemins restent une **proposition**, fixée au
 ticket de l'écran. Toute autre URL affiche encore le modèle Vite.
 En développement seulement, `/demo/question` affiche E8/E9 sans back (faux client temps réel et fausse API,
@@ -126,12 +129,14 @@ En développement seulement, `/demo/question` affiche E8/E9 sans back (faux clie
 affiche E6 sans back (fausses routes et faux client temps réel, `app/demo/DemoClassement.tsx`), `/demo/resultats`
 affiche E10 sans back (fausses routes, dix cas dont 300 participants et les erreurs, `app/demo/DemoResultats.tsx`),
 `/demo/correction` affiche E11 sans back (six groupes de la maquette, 300 réponses en 45 groupes, un sélecteur de pannes et
-d'erreurs du back, `app/demo/DemoCorrection.tsx`) ; ces
+d'erreurs du back, `app/demo/DemoCorrection.tsx`), `/demo/administration` affiche E12 (UC20) sans back (contenus et
+fichiers orphelins de la maquette, un sélecteur de pannes et d'erreurs, `app/demo/DemoAdministration.tsx`) ; ces
 routes sont absentes du build de production.
 
 | Chemin proposé | Écran | Accès | Remarque |
 |---|---|---|---|
-| `/connexion` | E1 Connexion | Public | Page vide provisoire (UC1 à venir) ; paramètre `retour` : écran à rouvrir après la connexion |
+| `/connexion` | E1 Connexion | Public | **En place** (UC1, plan [`docs/plans/UC1-s-authentifier.md`](plans/UC1-s-authentifier.md)). Écran à rouvrir après la connexion : `?retour=` ou état de navigation `{retour}`, suivi seulement s'il est interne à l'application (`app/retourConnexion.ts`) ; administrateur → `/administration` ; enseignant → `retour`, sinon `/cours` ; navigation `replace`. Session déjà ouverte → écran d'arrivée sans formulaire. Hook `useConnexion` |
+| `/administration` | E12 Administration | Administrateur | **Provisoire** (UC1) : titre, « Écran à venir. » et « Se déconnecter » (`app/PageAVenir.tsx`) ; contenu avec l'UC19 et l'UC20. Chemin proposé |
 | `/mention-information` | Mention d'information | Public | **En place** (QUIZZARD-79) : finalité, base légale, données, durées de conservation, droits, contact (cahier §4.4, texte à valider) ; `app/PageMentionInformation.tsx`, chemin dans `shared/config/routesPubliques.ts` ; ouverte depuis E7-5 dans un nouvel onglet |
 | `/cours` | E2 Mes cours | Enseignant | Page d'accueil de l'enseignant ; **en place** (UC2) |
 | `/cours/:idCours/editeur` | E3 Éditeur cours + quiz | Enseignant | **En place** (UC3, éléments 1 à 4). Ouvre la dernière version ; sélection de page dans l'état ; hook `useEditeurCours` ; identifiant non entier → « Cours introuvable. » ; routes de lecture livrées par le back (cours, pages avec titre du quiz, PDF) ; retirer et déplacer une page de quiz ou de classement (`DELETE` / `PATCH /api/pages/{idPage}`) ; **UC4** : éléments 4 à 7, 10, 13 et 18, contenu des questions par `useContenusQuestions` (`quiz/application`), monté par `app/useQuestionsEditeur` : lecture de toutes les questions, brouillons gardés par question, enregistrement en un `PUT`, image téléversée aussitôt, complétude qui désactive « Lancer » ; **UC13** : barème et durée de chaque question (éléments 8 et 12) lus avec le contenu (`GET .../bareme`), enregistrés par le même bouton « Enregistrer » (`PUT .../bareme` après le contenu), détail « QCM · 30 s » de la bande des pages ; **UC11** : le « + » ouvre un dialogue qui propose aussi une page de classement (liste lue à l'ouverture par `app/EcranEditeurCours.tsx`, qui la tire de `classement/api` : `cours` n'importe pas `classement`) |
@@ -142,12 +147,17 @@ routes sont absentes du build de production.
 | `/rejoindre/:codeAcces/question` | E8 Question, E9 Résultat | Étudiant (jeton) | **En place** (UC9). E8 et E9 alternent selon les messages temps réel (E9-4) ; hook `useRepondreQuestion` |
 | `/cours/:idCours/resultats` | E10 Résultats de la séance | Enseignant | **En place** (UC17, lecture seule), en `lazy` : ouvert par « Résultats » (E2) ; `?seance={idSession}` ouvre une séance précise (sinon la plus récente) ; hook `useResultatsCours` (liste, filtres côté front, détail annulable) ; le titre et l'état archivé du cours sont lus par `app/RouteResultats.tsx` et donnés à `resultat` par propriétés (`resultat` n'importe rien de `cours`). L'adresse ne porte jamais d'identité d'étudiant |
 | `/cours/:idCours/resultats/:idSession/corrections/:idQuestion` | E11 Correction des réponses libres | Enseignant | **En place** (UC16), en `lazy` : ouvert depuis E10 (bouton « Réponses libres à corriger » = première question qui a des réponses à examiner, lien « Corriger » sur chaque question à réponse libre) ; « ← Résultats » revient sur `/cours/:idCours/resultats?seance={idSession}`. Hook `useCorrection` (lecture, décisions locales, test d'un motif, enregistrement) ; `app/RouteCorrection.tsx` valide les identifiants (`app/identifiantRoute.ts`, partagé avec E10) et donne le lien de retour par propriété (`resultat` ne connaît pas les routes). L'adresse ne porte ni texte de réponse ni pseudonyme. Chemin différent de la proposition initiale `/seances/:idSession/questions/:idQuestion/correction` : le cours reste dans l'adresse pour que « ← Résultats » retrouve E10 sans appel supplémentaire |
+| `/administration` | E12 Administration | Administrateur | **En place pour l'UC20** (contenus, fichiers orphelins, suppression avec confirmation), en `lazy` ; hook `useSuppressionContenus`, écran `EcranAdministration`, `app/RouteAdministration.tsx`. Routes du back **proposées, à valider** (plan UC20, Q1). La garde du rôle administrateur arrive avec l'UC1 (`GardeCompte`, branche `FEAT/uc1-authentification`) : à la fusion, la route passe sous la garde (plan UC20, D1). Jauge et journal : UC19 |
 
 Règles :
 
-- **Garde enseignant** : au chargement d'un écran enseignant, le front appelle `GET /api/auth/moi` ; un `401`
-  renvoie vers `/connexion`, puis vers l'écran demandé après la connexion. En attendant l'UC1, chaque écran gère le
-  `401` de ses propres requêtes : l'éditeur E3 passe à l'état `CONNEXION` et redirige vers
+- **Garde enseignant et administrateur** (UC1, `app/GardeCompte.tsx`, route parente dans `main.tsx`, hook
+  `compte/application/useGarde`) : à l'ouverture d'un écran enseignant (E2 à E6, E10, E11) ou de E12, le front
+  appelle `GET /api/auth/moi`. Un `401` renvoie vers `/connexion?retour=…` (sans `retour` pour E12), puis vers
+  l'écran demandé après la connexion ; un profil de l'autre rôle renvoie vers l'écran de ce rôle (l'administrateur
+  n'ouvre jamais l'espace enseignant). Rien n'est affiché pendant la vérification. Route absente, panne ou `5xx`
+  (back en `SECURITE_OUVERTE=true`) : l'écran s'ouvre quand même. Chaque écran garde aussi le traitement du `401` de
+  ses propres requêtes (session expirée en cours d'usage) : l'éditeur E3 passe à l'état `CONNEXION` et redirige vers
   `/connexion?retour=/cours/{idCours}/editeur`.
 - **Garde étudiant** : sans jeton de participant pour ce `codeAcces`, `/rejoindre/:codeAcces/question` renvoie vers
   E7 (`app/RouteQuestion.tsx`). Le jeton est supprimé quand la session expire (`JETON_INVALIDE`) ou que la séance est
@@ -170,7 +180,7 @@ Proposition, sans bibliothèque tant que le besoin ne se présente pas :
 | État | Où | Comment |
 |---|---|---|
 | Données du serveur (cours, quiz, classements, résultats) | Hook de la couche `application` de la feature | Chargement à l'ouverture de l'écran, rechargement après une action ; états chargement, erreur, vide |
-| Enseignant connecté | Contexte React fourni dans `app` | Rempli par `GET /api/auth/moi`, vidé à la déconnexion ou sur un `401` |
+| Enseignant connecté | Contexte React `ContexteProfil` (`compte/application/contexteProfil.ts`), fourni par la garde dans `app` | Rempli par `GET /api/auth/moi` à l'ouverture d'un écran gardé ; lu par l'en-tête (`useCompte`), qui ne relit pas `/moi` ; quitté à la déconnexion (retour à E1, hors de la garde) |
 | Participant (jeton, pseudonyme) | Feature `seance` | Conservé par `codeAcces` pour survivre à un rechargement de la page : `sessionStorage`, clé `quizzard.jeton.<codeAcces>` (`seance/application/jetonParticipant.ts` : `lireJeton`, `enregistrerJeton`, `supprimerJeton`, chacune protégée contre un stockage indisponible). Écrit par E7 (UC8), lu par les deux gardes. Seul le jeton est gardé : ni pseudonyme ni `idParticipant` |
 | Entrée dans le quiz (E7) | Feature `seance` | Réducteur pur `seance/domain/ecranRejoindre.ts`, assemblé par `useRejoindreQuiz` (consultation du quiz, envoi du pseudonyme nettoyé, enregistrement du jeton) |
 | Séance en direct (question, échéance, répartition, classement) | Feature `seance` | Réducteur (`useReducer`) alimenté par les messages STOMP et par les resynchronisations REST ; côté étudiant, assemblé par `useRepondreQuestion` (envoi REST, temps réel, décompte) |

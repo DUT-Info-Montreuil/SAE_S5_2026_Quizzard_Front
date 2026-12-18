@@ -1,0 +1,35 @@
+/* Écran pas encore réalisé (E12 provisoire, UC1). Couleurs : variables de tokens.css uniquement. */
+body:has(.page-a-venir) { margin: 0; background: var(--couleur-fond); }
+
+.page-a-venir {
+  min-height: 100dvh;
+  color: var(--couleur-texte);
+  font-family: var(--police);
+
+  & .page-a-venir-entete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espace);
+    padding: 10px var(--espace);
+    border-bottom: var(--bordure);
+    background: var(--couleur-carte);
+  }
+  & .boutons { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espace-petit); }
+  & .nom-utilisateur { font-size: 0.875rem; font-weight: 600; }
+  & .bouton {
+    min-height: var(--hauteur-touche-min);
+    padding: 0 var(--espace);
+    border: var(--bordure);
+    border-radius: var(--rayon);
+    background: var(--couleur-carte);
+    color: var(--couleur-structure);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  & main { padding: 24px var(--espace) 48px; }
+  & h1 { margin: 0 0 var(--espace-petit); font-size: 1.75rem; }
+  & p { margin: 0; }
+}
