@@ -1,0 +1,185 @@
+/* E12 « Administration » (UC20, maquette figure 40). Règles limitées à .ecran-administration ; couleurs : tokens.css
+   uniquement. */
+body:has(.ecran-administration) { margin: 0; background: var(--couleur-fond); }
+
+.ecran-administration {
+  --texte-doux: color-mix(in srgb, var(--couleur-texte) 70%, var(--couleur-carte));
+  --ombre-carte: 0 2px 0 color-mix(in srgb, var(--couleur-texte) 8%, transparent);
+
+  box-sizing: border-box;
+  min-height: 100dvh;
+  color: var(--couleur-texte);
+  font-family: var(--police);
+  font-size: var(--taille-texte);
+
+  & h1, & h2, & p { margin: 0; }
+  & ul { margin: 0; padding: 0; list-style: none; }
+
+  & .visuellement-cache {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* En-tête (élément 1) */
+  & .administration-entete {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espace);
+    padding: 10px calc(var(--espace) * 1.5);
+    border-bottom: var(--bordure);
+    background: var(--couleur-carte);
+  }
+  & .administration-marque { display: flex; align-items: center; gap: var(--espace); }
+  & .administration-marque h1 { font-size: 1.5rem; font-weight: 800; }
+  & .nom-utilisateur { color: var(--texte-doux); }
+
+  /* Corps : contenus (3) à gauche, fichiers orphelins (4) à droite, comme la maquette */
+  & .administration-corps {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+    align-items: start;
+    gap: calc(var(--espace) * 1.5);
+    padding: calc(var(--espace) * 1.5);
+  }
+  & .administration-annonces, & .administration-corps > .alerte { grid-column: 1 / -1; }
+  & .administration-annonces:empty { display: none; }
+
+  & .carte {
+    border: var(--bordure);
+    border-radius: var(--rayon);
+    background: var(--couleur-carte);
+    box-shadow: var(--ombre-carte);
+  }
+  & .administration-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espace);
+    padding: calc(var(--espace) * 1.5);
+  }
+  & .administration-section h2 { font-size: 1.375rem; font-weight: 700; }
+  & .administration-aide, & .administration-type { color: var(--texte-doux); font-size: 0.875rem; }
+
+  /* Tableau des contenus */
+  & .administration-tableau { width: 100%; border-collapse: collapse; }
+  & .administration-tableau :is(th, td) {
+    padding: 12px var(--espace-petit);
+    border-bottom: var(--bordure);
+    text-align: left;
+    vertical-align: middle;
+  }
+  & .administration-tableau thead th { color: var(--couleur-structure); font-size: 0.875rem; font-weight: 600; }
+  & .administration-tableau .nombre { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  & .administration-tableau .action { text-align: right; }
+  & .administration-contenu { font-weight: 400; }
+  & .administration-titre {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espace-petit);
+    font-weight: 700;
+  }
+  & .administration-contenu .administration-type { display: block; }
+  & .administration-pastille {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--couleur-alerte) 25%, var(--couleur-carte));
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  & .administration-rappel {
+    padding: 12px var(--espace);
+    border-radius: var(--rayon);
+    background: color-mix(in srgb, var(--couleur-succes) 12%, var(--couleur-carte));
+    color: color-mix(in srgb, var(--couleur-succes) 55%, var(--couleur-texte));
+    font-weight: 600;
+  }
+
+  /* Fichiers orphelins */
+  & .administration-orphelins li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: var(--bordure);
+  }
+  & .administration-orphelin-nom { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+  & .administration-orphelin-nom strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .administration-taille { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+
+  /* Boutons à arête basse (charte), comme E4 */
+  & .boutons { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  & .bouton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--espace-petit);
+    box-sizing: border-box;
+    min-height: 36px;
+    margin-bottom: 3px;
+    padding: 6px 16px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--couleur-structure);
+    color: var(--couleur-action-texte);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  & .bouton-action {
+    background: var(--couleur-action);
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--couleur-action) 60%, var(--couleur-texte));
+  }
+  & .bouton-secondaire {
+    border: 1px solid color-mix(in srgb, var(--couleur-texte) 18%, var(--couleur-carte));
+    background: var(--couleur-carte);
+    color: var(--couleur-texte);
+    box-shadow: 0 3px 0 color-mix(in srgb, var(--couleur-structure) 18%, var(--couleur-carte));
+  }
+  /* « Supprimer » de la maquette : contour rouge, texte rouge */
+  & .bouton-supprimer {
+    border: 2px solid color-mix(in srgb, var(--couleur-action) 55%, var(--couleur-carte));
+    background: var(--couleur-carte);
+    color: var(--couleur-action);
+    font-weight: 700;
+  }
+  & .bouton:active:not(:disabled) { transform: translateY(3px); box-shadow: none; }
+  & .bouton:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  & :is(a, button):focus-visible { outline: 3px solid var(--couleur-texte); outline-offset: 2px; }
+
+  & .alerte, & .succes {
+    padding: 12px var(--espace);
+    border-left: var(--arete) solid var(--couleur-action);
+    border-radius: var(--rayon);
+    background: color-mix(in srgb, var(--couleur-action) 10%, var(--couleur-carte));
+    font-weight: 600;
+  }
+  & .alerte p + * { margin-top: var(--espace-petit); }
+  & .alerte .reference { font-weight: 400; }
+  & .succes {
+    border-color: var(--couleur-succes);
+    background: color-mix(in srgb, var(--couleur-succes) 12%, var(--couleur-carte));
+  }
+
+  /* Fenêtre de confirmation */
+  & .administration-dialogue {
+    max-width: min(540px, calc(100vw - 2 * var(--espace)));
+    padding: calc(var(--espace) * 1.5);
+    color: inherit;
+  }
+  & .administration-dialogue h2 { font-size: 1.25rem; font-weight: 700; overflow-wrap: anywhere; }
+  & .administration-dialogue > * + *, & .administration-impact > * + * { margin-top: var(--espace); }
+  & .administration-dialogue::backdrop { background: color-mix(in srgb, var(--couleur-texte) 45%, transparent); }
+
+  /* Écran étroit : une seule colonne */
+  @media (max-width: 960px) {
+    & .administration-corps { grid-template-columns: 1fr; }
+  }
+}

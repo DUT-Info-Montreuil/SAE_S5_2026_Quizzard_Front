@@ -111,7 +111,7 @@ foncée ; le choix final se vérifie avec un outil de contraste avant la validat
   avec image place énoncé et image à gauche, réponses à droite. E7 : informations du quiz à gauche, formulaire à droite
   (≥ 1024 px). E9 : score et rang côte à côte. Les conteneurs de mise en page sont en `display: contents` sous 768 px.
 
-### 2.3 Ordinateur de l'enseignant (E1 à E4, E10, E11)
+### 2.3 Ordinateur de l'enseignant et de l'administrateur (E1 à E4, E10 à E12)
 
 - Navigateurs récents (Chrome, Firefox, Edge, Safari).
 - L'éditeur (E3) est pensé pour un écran d'ordinateur ; son usage sur smartphone n'est pas demandé.
@@ -442,6 +442,37 @@ page. » avec « Recharger », etc.), référence de la requête, « Réessayer 
 sont conservées. Libellés absents de la spec : `resultat/presentation/libellesCorrection.ts` et
 `domain/erreursCorrection.ts` **(à valider)**, dont « Tester un motif » (la maquette dit « + Ajouter un motif »). Démo :
 `/demo/correction` (développement).
+
+### E12 – Administration (administrateur, ordinateur) · UC19, UC20
+
+Écran réservé à l'administrateur ; il ne montre ni les réponses, ni les scores, ni l'identité des participants (cahier
+§5.2.10, maquette figure 40).
+
+- Élément 1 « Se déconnecter » ; alerte visible au-delà du seuil réglé (UC19).
+- Élément 2 « Occupation du serveur » : jauge de l'espace utilisé et disponible, seuil d'alerte, part de l'historique
+  des séances, fichiers orphelins (UC19).
+- Élément 3 « Contenus, du plus volumineux au plus léger » : enseignant, cours ou quiz, taille, séances conservées,
+  dernière séance.
+- Élément 4 « Fichiers orphelins » : nom, taille, date (fichiers sans cours ni quiz associé).
+- Élément 5 « Supprimer » : un bouton par ligne, fenêtre de confirmation ; affiche l'espace libéré et rappelle que
+  l'historique des séances est conservé (UC20).
+- Élément 6 « Journal des actions » : date, action, contenu, espace libéré, en lecture seule (UC19).
+
+En place pour l'UC20 sur `/administration` : `EcranAdministration` branché par le hook `useSuppressionContenus`
+(`features/administration`). En-tête (logo, « Administration • Stockage », nom et « Se déconnecter » fournis par
+`app`), puis deux colonnes comme la maquette : tableau des contenus (éléments 3 et 5 ; titre et version d'un cours,
+type écrit sous le titre, pastille « Archivé », « – » sans séance ; tailles « 1,8 Go », « 640 Mo », dates « 12 sept. »)
+avec le rappel vert de la maquette (« Supprimer retire les fichiers volumineux : l'historique des séances (questions,
+réponses, scores) est toujours conservé. »), et liste des fichiers orphelins (éléments 4 et 5). Chaque « Supprimer » a
+un nom accessible qui cite le contenu. La **fenêtre de confirmation** (`<dialog>` modal, focus sur « Annuler », Échap =
+« Annuler ») annonce l'**impact** avant tout envoi (cahier, figure 26) : un cours ou un quiz qui a des séances sera
+**archivé** et ses fichiers volumineux supprimés, sans séance il sera supprimé entièrement ; un fichier orphelin est
+supprimé ; l'action est irréversible hors sauvegarde quotidienne. Un seul envoi (verrou contre le double clic) ; après
+le succès, l'espace libéré et le rappel de l'historique s'affichent dans une zone annoncée (`role="status"`), la ligne
+disparaît ou passe « Archivé », puis les deux listes sont relues. La jauge (2) et le journal (6) viendront avec l'UC19.
+Routes du back **proposées, à valider** ; libellés absents de la spec (fenêtre de confirmation, messages d'erreur et de
+succès, listes vides) dans `administration/presentation/libellesAdministration.ts` et
+`domain/erreursAdministration.ts` **(à valider)**. Démo : `/demo/administration` (développement).
 
 ### États communs
 

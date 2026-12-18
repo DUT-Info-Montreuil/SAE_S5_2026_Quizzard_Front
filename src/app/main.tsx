@@ -39,9 +39,16 @@ const routeur = createBrowserRouter([
     path: '/seances/:idSession/classement',
     lazy: async () => ({ Component: (await import('./RouteClassement.tsx')).RouteClassement }),
   },
+  // E12 « Administration » (administrateur, UC20), en `lazy` : hors du bundle des écrans enseignant et étudiant.
+  // TODO(UC1): garde du rôle administrateur (GardeCompte) à la fusion avec FEAT/uc1-authentification (plan UC20, D1).
+  {
+    path: '/administration',
+    lazy: async () => ({ Component: (await import('./RouteAdministration.tsx')).RouteAdministration }),
+  },
   // Démo sans back, en développement seulement : absente du build de production.
   ...(import.meta.env.DEV
     ? [
+      { path: '/demo/administration', lazy: async () => ({ Component: (await import('./demo/DemoAdministration.tsx')).default }) },
       { path: '/demo/contenu-question', lazy: async () => ({ Component: (await import('./demo/DemoContenuQuestion.tsx')).default }) },
       { path: '/demo/question', lazy: async () => ({ Component: (await import('./demo/DemoQuestion.tsx')).default }) },
       { path: '/demo/correction', lazy: async () => ({ Component: (await import('./demo/DemoCorrection.tsx')).default }) },
