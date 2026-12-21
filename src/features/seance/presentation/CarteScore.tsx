@@ -41,7 +41,7 @@ export function CarteScore({ resultat, bonneReponse = [], adresseImage }: CarteS
       {/* TODO(UC9): libellés absents de la spec (plan UC9, question U3). Valeurs provisoires, à valider. */}
       <h2 id="carte-score-titre" className="visuellement-cache">Points de la question</h2>
       <p className="carte-score-points">
-        {points >= 0 ? '+' : ''}{formaterNombre(points)} pts
+        {points >= 0 ? '+' : ''}{formaterNombre(points)}<span className="visuellement-cache"> pts</span>
       </p>
       <p className="carte-score-total">Score total : {formaterNombre(scoreTotal)} pts</p>
       {bonneReponse.length > 0 && (

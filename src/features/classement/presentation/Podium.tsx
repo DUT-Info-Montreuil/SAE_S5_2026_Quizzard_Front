@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import type { PlacePodium } from '../domain/classement.ts'
+import { formaterScore } from './formaterScore.ts'
 import { IndicateurEvolution } from './IndicateurEvolution.tsx'
 import { LIBELLES_CLASSEMENT as L } from './libellesClassement.ts'
 import { useAnimationRangs } from './useAnimationRangs.ts'
@@ -31,7 +32,7 @@ export function Podium({ podium }: { podium: readonly PlacePodium[] }) {
             <span className="visuellement-cache">{L.place(place)} : </span>
             <span className="podium-avatar" aria-hidden="true">{initiale(ligne.pseudonyme)}</span>
             <span className="podium-pseudo">{ligne.pseudonyme}</span>
-            <span className="podium-score">{ligne.score} {L.points}</span>
+            <span className="podium-score">{formaterScore(ligne.score)} {L.points}</span>
             <IndicateurEvolution evolution={ligne.evolution} />
           </li>
         ))}

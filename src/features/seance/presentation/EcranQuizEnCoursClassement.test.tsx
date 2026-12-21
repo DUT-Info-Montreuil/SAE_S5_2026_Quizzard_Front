@@ -39,7 +39,7 @@ describe('E5, bouton « Afficher le classement » (UC11)', () => {
   it('sans la propriété : E5 inchangé, aucun bouton', async () => {
     await afficher(etatQuestionOuverteJson())
     expect(screen.queryByRole('button', { name: 'Afficher le classement' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Clore' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Clore maintenant' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Clore le quiz' })).toBeInTheDocument()
   })
 })

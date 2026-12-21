@@ -60,7 +60,7 @@ describe('E9 : chaque état', () => {
 
   it('RESULTAT : points de la question, score total, rang sur le nombre de participants', () => {
     afficher({ nom: 'RESULTAT', resultat })
-    expect(screen.getByText(/\+\s?875 pts/)).toBeInTheDocument()
+    expect(screen.getByText(/\+\s?875/)).toBeInTheDocument()
     expect(screen.getByText(/Score total : 1\s?200 pts/)).toBeInTheDocument()
     expect(screen.getByText('3')).toBeInTheDocument()
     expect(screen.getByText(/\/ 24/)).toBeInTheDocument()
@@ -69,13 +69,14 @@ describe('E9 : chaque état', () => {
 
 describe('E9 : évolution du rang, toujours doublée d\'un symbole', () => {
   it.each([
-    [2, '▲', /2 places gagnées/],
-    [-1, '▼', /1 place perdue/],
-    [0, '=', /inchangé/i],
+    [2, 'hausse', /2 places gagnées/],
+    [-1, 'baisse', /1 place perdue/],
+    [0, 'egalite', /inchangé/i],
   ])('évolution %i : symbole %s et texte', (evolution, symbole, texte) => {
     afficher({ nom: 'RESULTAT', resultat: { ...resultat, evolution } })
-    expect(screen.getByText(new RegExp(`^${symbole}`))).toBeInTheDocument()
-    expect(screen.getByText(texte)).toBeInTheDocument()
+    const evolutionLue = screen.getByText(texte).closest('.carte-rang-evolution')!
+    expect(evolutionLue).toHaveAttribute('data-sens', symbole)
+    expect(evolutionLue.querySelector('svg')).not.toBeNull()
   })
 })
 

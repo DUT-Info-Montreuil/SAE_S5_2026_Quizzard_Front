@@ -122,7 +122,7 @@ En place (dossier UC12, partie 4.9) : dernier rang gardé, rang absent avant la 
 
 En place (plan [docs/plans/UC7-lancer-quiz-seance.md](docs/plans/UC7-lancer-quiz-seance.md)). Reste :
 
-- Faire valider les libellés provisoires de E5 et du lancement (U1, U2) et la mise en page de E5 (aucune maquette).
+- Faire valider les libellés provisoires de E5 et du lancement (U1, U2) et l'écran d'attente de E5 (aucune maquette).
 - Image de la question (UC4), autorisation « identité non vérifiée » après coup (UC15).
 
 ## UC14 « Paramétrer le déroulé d'un quiz » (E3 éléments 14 à 17, E5)

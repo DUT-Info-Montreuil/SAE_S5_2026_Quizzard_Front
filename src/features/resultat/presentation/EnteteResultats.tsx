@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { Icone } from '../../../shared/ui/Icone.tsx'
 import { LogoIut } from '../../../shared/ui/LogoIut.tsx'
 import { anneeDeLaDate, formaterDateCourte, libelleSeance } from '../domain/formats.ts'
 import type { FiltreNote, FiltresSeances, SeanceResumee } from '../domain/resultat.ts'
@@ -34,7 +35,7 @@ export function EnteteResultats({ titreCours, archive, historique }: Props) {
   return (
     <header className="resultats-entete">
       <LogoIut />
-      <Link className="resultats-retour" to="/cours">← {L.retourCours}</Link>
+      <Link className="resultats-retour" to="/cours"><Icone nom="retour" /> {L.retourCours}</Link>
       <h1 className="resultats-titre-page">
         {L.resultats}{titreCours !== null && <> · {titreCours}</>}
       </h1>

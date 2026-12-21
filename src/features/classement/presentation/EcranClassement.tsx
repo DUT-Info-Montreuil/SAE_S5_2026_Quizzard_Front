@@ -45,7 +45,7 @@ export function EcranClassement({ classement, connexionPerdue = false, onPageSui
         <footer className="classement-pied">
           <LogoIut />
           <button type="button" className="classement-bouton" onClick={onPageSuivante}>
-            <Icone nom="ouvrir" taille={24} />
+            <Icone nom="ouvrir" />
             {L.pageSuivante}
           </button>
         </footer>

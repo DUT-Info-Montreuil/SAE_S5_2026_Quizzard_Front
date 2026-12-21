@@ -8,7 +8,7 @@
   max-width: var(--largeur-ecran-max);
   min-height: 100dvh;
   margin: 0 auto;
-  padding: var(--espace);
+  padding: var(--espace) 20px;
   background: var(--couleur-fond);
   color: var(--couleur-texte);
   font-family: var(--police);
@@ -50,24 +50,28 @@
   padding: 12px var(--espace);
   border-left: var(--arete) solid var(--couleur-action);
   border-radius: var(--rayon);
-  background: color-mix(in srgb, var(--couleur-action) 10%, var(--couleur-carte));
+  background: var(--couleur-action-claire);
   font-weight: 600;
 }
 
 /* E8-4 Valider : couleur de la maquette (violet), arête basse qui s'enfonce à l'appui */
 .bouton-principal {
   width: 100%;
-  min-height: var(--hauteur-touche-reponse);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 56px;
   margin-bottom: var(--arete);
   border: 0;
-  border-radius: var(--rayon);
+  border-radius: var(--rayon-carte);
   background: var(--couleur-structure);
   color: var(--couleur-action-texte);
   font: inherit;
-  font-size: var(--taille-reponse);
+  font-size: 1.125rem;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 var(--arete) 0 color-mix(in srgb, var(--couleur-structure) 60%, var(--couleur-texte));
+  box-shadow: 0 var(--arete) 0 var(--couleur-structure-arete);
   transition: transform var(--duree-animation), box-shadow var(--duree-animation);
 }
 
@@ -83,7 +87,7 @@
 
 .bouton-principal:disabled {
   background: color-mix(in srgb, var(--couleur-structure) 20%, var(--couleur-fond));
-  color: color-mix(in srgb, var(--couleur-texte) 75%, var(--couleur-fond));
+  color: var(--couleur-texte-doux);
   box-shadow: none;
   cursor: not-allowed;
 }

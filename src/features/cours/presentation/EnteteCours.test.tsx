@@ -40,7 +40,7 @@ describe('ouvrir un cours', () => {
     const chemins = back(() => json(COURS))
     const { contenu } = afficher('4')
     expect(await screen.findByRole('heading', { name: 'Réseaux' })).toBeVisible()
-    expect(screen.getByText('v2 · 12 pages · 3 quiz')).toBeVisible()
+    expect(screen.getByText('v2 · 12 pages, 3 quiz')).toBeVisible()
     expect(screen.getByText('Éditeur')).toBeVisible()
     expect(contenu).toHaveBeenLastCalledWith(expect.objectContaining({ idVersion: 9 }))
     expect(chemins).toEqual(['/api/cours/4'])

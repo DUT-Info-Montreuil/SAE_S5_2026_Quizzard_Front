@@ -82,7 +82,7 @@ describe('affichage (éléments 1 à 6 de la maquette)', () => {
     expect(within(tableau).getByText('Refusée')).toBeVisible()
     expect(within(tableau).getByText('14')).toBeVisible()
     expect(screen.getByText('5 réponses restent à examiner.')).toBeVisible()
-    expect(screen.getByRole('link', { name: '← Résultats' })).toHaveAttribute('href', '/cours/7/resultats?seance=4')
+    expect(screen.getByRole('link', { name: 'Résultats' })).toHaveAttribute('href', '/cours/7/resultats?seance=4')
   })
 
   it('« Valider » est appuyé pour un groupe accepté par un motif, « Refuser » pour un groupe refusé, rien pour un groupe à examiner', async () => {

@@ -34,7 +34,7 @@ export function FormulaireImport({ onAnnuler, ...options }: FormulaireImportProp
         <span className="zone-import-icone" aria-hidden="true"><Icone nom="document" taille={22} /></span>
         <div className="zone-import-textes">
           <h2 id={`${id}-entete`}>Importer un PDF</h2>
-          <p>Il devient un cours en ligne dans lequel vous insérez vos quiz. PDF uniquement. 50 Mo maximum.</p>
+          <p>Il devient un cours en ligne dans lequel vous insérez vos quiz. PDF uniquement, 50 Mo maximum.</p>
           {fichier !== null && <p className="zone-import-fichier">Fichier choisi : {fichier.name}</p>}
         </div>
         <label className={`bouton bouton-action choix-fichier${bloque ? ' choix-fichier-bloque' : ''}`}>

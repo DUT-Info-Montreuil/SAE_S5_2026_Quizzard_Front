@@ -107,13 +107,17 @@ describe('E4 « Mes classements »', () => {
     expect(within(td).getByRole('checkbox', { name: 'Quiz 1' })).not.toBeChecked()
     expect(within(td).getByRole('checkbox', { name: /Quiz archivé/ })).toBeChecked()
     expect(within(td).getByText('Archivé')).toBeVisible()
-    expect(screen.getByText('Les scores des 2 quiz cochés sont additionnés (2 cours).')).toBeVisible()
+    expect(screen.getByText('Les scores des 2 quiz cochés sont additionnés pour 3 participants.')).toBeVisible()
     expect(within(formulaire).getByRole('button', { name: 'Enregistrer' })).toBeDisabled()
     expect(screen.getByText('Aucune modification à enregistrer.')).toBeVisible()
 
     const lignes = within(total).getAllByRole('row').slice(1).map((l) => [...l.children].map((c) => c.textContent))
     expect(lignes).toEqual([['1', 'Lili', '2400', '3'], ['2', 'Max', '1800', '2'], ['2', 'Noé', '1800', '3']])
     expect(screen.queryByText(/arrivent bientôt/)).toBeNull()
+
+    // Sélection modifiée : le nombre de participants n'est plus connu avant l'enregistrement.
+    await userEvent.click(within(cm).getByRole('checkbox', { name: 'Quiz 2' }))
+    expect(screen.getByText('Les scores des 3 quiz cochés sont additionnés (2 cours).')).toBeVisible()
   })
 
   it('détail sans séance close : message, pas d\'erreur', async () => {

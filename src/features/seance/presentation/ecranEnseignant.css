@@ -17,10 +17,10 @@
   gap: var(--espace-petit);
 }
 
-.lancement-etiquette { font-weight: 600; }
+.lancement-etiquette { font-size: 0.75rem; font-weight: 600; }
 
 .lancement-liste {
-  min-height: var(--hauteur-touche-min);
+  min-height: 36px;
   padding: 0 var(--espace-petit);
   border: var(--bordure);
   border-radius: var(--rayon);
@@ -29,7 +29,7 @@
   font: inherit;
 }
 
-.lancement-aide { margin: 0; color: color-mix(in srgb, var(--couleur-texte) 75%, var(--couleur-fond)); }
+.lancement-aide { margin: 0; color: var(--couleur-texte-doux); }
 
 .bouton-lancer,
 .bouton-lancer-secondaire,
@@ -38,12 +38,13 @@
   align-items: center;
   justify-content: center;
   gap: var(--espace-petit);
-  min-height: var(--hauteur-touche-min);
+  min-height: 36px;
   margin-bottom: var(--arete);
-  padding: 0 var(--espace);
+  padding: 0 20px;
   border: 0;
   border-radius: var(--rayon);
   font: inherit;
+  font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
   transition: transform var(--duree-animation), box-shadow var(--duree-animation);
@@ -52,14 +53,14 @@
 .bouton-lancer {
   background: var(--couleur-action);
   color: var(--couleur-action-texte);
-  box-shadow: 0 var(--arete) 0 color-mix(in srgb, var(--couleur-action) 60%, var(--couleur-texte));
+  box-shadow: 0 var(--arete) 0 var(--couleur-action-arete);
 }
 
 .bouton-lancer-secondaire {
   border: var(--bordure);
   background: var(--couleur-carte);
   color: var(--couleur-texte);
-  box-shadow: 0 var(--arete) 0 color-mix(in srgb, var(--couleur-structure) 15%, var(--couleur-carte));
+  box-shadow: 0 var(--arete) 0 var(--couleur-ligne);
 }
 
 .bouton-lancer:active:not(:disabled),
@@ -81,7 +82,7 @@
 .bouton-lancer-secondaire:disabled,
 .bouton-projete:disabled {
   background: color-mix(in srgb, var(--couleur-structure) 20%, var(--couleur-fond));
-  color: color-mix(in srgb, var(--couleur-texte) 75%, var(--couleur-fond));
+  color: var(--couleur-texte-doux);
   box-shadow: none;
   cursor: not-allowed;
 }
@@ -90,7 +91,7 @@
   padding: 12px var(--espace);
   border-left: var(--arete) solid var(--couleur-action);
   border-radius: var(--rayon);
-  background: color-mix(in srgb, var(--couleur-action) 10%, var(--couleur-carte));
+  background: var(--couleur-action-claire);
   font-weight: 600;
 }
 
@@ -105,16 +106,19 @@ body:has(.ecran-projete) {
 }
 
 .ecran-projete {
-  --taille-projetee: 1.5rem;
-  --taille-reponse-projetee: 1.75rem;
-  --taille-enonce-projete: 2.5rem;
+  /* Centième de la largeur de la maquette (16/9) : à 1280 × 720 les tailles sont celles de la maquette, sur un écran plus
+     grand elles suivent ; jamais sous les minimums de la charte (24 px, 28 px pour les réponses). */
+  --u: min(1vw, 1.7778vh);
+  --taille-projetee: max(1.5rem, 1.875 * var(--u));
+  --taille-reponse-projetee: max(1.75rem, 2.1875 * var(--u));
+  --taille-enonce-projete: max(2.25rem, 3.5 * var(--u));
 
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: var(--espace);
   height: 100dvh;
-  padding: 24px 32px;
+  padding: 24px clamp(24px, 4vw, 80px) 28px;
   overflow: hidden;
   background: var(--couleur-fond);
   color: var(--couleur-texte);
@@ -148,12 +152,23 @@ body:has(.ecran-projete) {
 .ecran-projete-entete {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: var(--espace);
+}
+
+/* Pastille « Quiz 1 · Question 1 sur 3 » (maquette) */
+.ecran-projete-quiz {
+  min-width: 0;
+  margin: 0;
+  padding: 2px var(--espace);
+  border-radius: 24px;
+  background: var(--couleur-structure-claire);
+  color: var(--couleur-structure-foncee);
+  font-size: var(--taille-projetee);
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .ecran-projete-titre {
-  flex: 1;
-  min-width: 0;
   margin: 0;
   font-size: 2rem;
   font-weight: 800;
@@ -161,23 +176,57 @@ body:has(.ecran-projete) {
 }
 
 .ecran-projete-connectes {
-  padding: var(--espace-petit) var(--espace);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-petit);
+  padding: 2px var(--espace);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--couleur-structure) 10%, var(--couleur-carte));
-  color: color-mix(in srgb, var(--couleur-structure) 75%, var(--couleur-texte));
+  background: var(--couleur-succes-claire);
+  color: var(--couleur-succes-foncee);
   font-weight: 600;
   white-space: nowrap;
 }
 
-.ecran-projete-connectes strong { font-variant-numeric: tabular-nums; }
+.ecran-projete-connectes strong { font-weight: inherit; font-variant-numeric: tabular-nums; }
+
+/* Réponses reçues : absent de la maquette, gardé pour savoir quand clore */
+.ecran-projete-recues { color: var(--couleur-texte-doux); white-space: nowrap; }
+.ecran-projete-recues strong { font-variant-numeric: tabular-nums; }
+
+/* E5-5 : anneau du temps restant, en haut à droite */
+.anneau {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: max(104px, 8.125 * var(--u));
+  height: max(104px, 8.125 * var(--u));
+  margin-left: auto;
+}
+
+.anneau-trace { position: absolute; inset: 0; transform: rotate(-90deg); }
+
+.anneau circle {
+  fill: none;
+  stroke-width: 11;
+}
+
+.anneau-piste { stroke: var(--couleur-ligne); }
+.anneau-reste { stroke: var(--couleur-structure); stroke-linecap: round; }
+
+.ecran-projete .anneau-chiffre {
+  position: relative;
+  font-size: max(2.5rem, 3.125 * var(--u));
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.ecran-projete .anneau-chiffre-clos { color: var(--couleur-action-arete); }
 
 .ecran-projete-corps {
-  display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 32px;
   min-height: 0;
-  align-items: start;
+  overflow-y: auto;
 }
 
 /* Avant la première question : l'accès occupe l'écran */
@@ -204,72 +253,117 @@ body:has(.ecran-projete) {
 
 .ecran-projete-attente { text-align: center; }
 
-/* Décompte de l'UC9, agrandi pour la salle */
-.ecran-projete .decompte-barre { height: 16px; }
-.ecran-projete .decompte-chiffre { font-size: 3rem; }
-.ecran-projete .decompte-position { align-self: flex-start; }
-
 /* QR code et lien */
 .zone-acces {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: var(--espace);
-  padding: var(--espace);
+  flex: 0 1 max(30rem, 37.5 * var(--u));
+  min-width: 24rem;
+  padding: 8px var(--espace) 8px 8px;
   border: var(--bordure);
-  border-radius: var(--rayon);
+  border-radius: var(--rayon-carte);
   background: var(--couleur-carte);
+}
+
+/* Question close : le lien seul, sans carte */
+.zone-acces-reduite {
+  padding: 0;
+  border: 0;
+  background: none;
 }
 
 .zone-acces-qr {
   display: block;
-  width: 100%;
+  flex: none;
+  width: max(112px, 8.75 * var(--u));
   height: auto;
   image-rendering: pixelated;
 }
 
-.ecran-projete[data-attente='true'] .zone-acces { flex-direction: row; align-items: center; gap: 32px; }
+.ecran-projete[data-attente='true'] .zone-acces { flex: none; gap: 32px; padding: var(--espace) 32px var(--espace) var(--espace); }
 .ecran-projete[data-attente='true'] .zone-acces-qr { width: 50dvh; flex: none; }
 .ecran-projete[data-attente='true'] .zone-acces-titre { font-size: 2rem; }
 
-.zone-acces-texte { display: flex; flex-direction: column; gap: var(--espace-petit); min-width: 0; }
+.zone-acces-texte { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.ecran-projete[data-attente='true'] .zone-acces-texte { gap: var(--espace-petit); }
 .zone-acces-titre { font-weight: 800; }
-.zone-acces-lien { overflow-wrap: anywhere; color: var(--couleur-structure); font-weight: 600; }
+.zone-acces-lien { overflow-wrap: anywhere; color: var(--couleur-texte-doux); font-weight: 500; }
 
 /* Question et histogramme */
-.question-projetee { display: flex; flex-direction: column; gap: var(--espace); min-height: 0; }
+.question-projetee { display: flex; flex-direction: column; gap: 20px; }
+
+/* E5-1 et E5-10 : énoncé, image à sa droite, dans une carte */
+.question-projetee-carte {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  min-height: 24dvh;
+  padding: var(--espace) 24px var(--espace) clamp(24px, 3.4vw, 64px);
+  border: var(--bordure);
+  border-radius: 34px;
+  background: var(--couleur-carte);
+}
+
+.question-projetee-bilan {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 12px;
+  padding: 10px 24px;
+  border-radius: var(--rayon-carte);
+  background: var(--couleur-succes);
+  color: var(--couleur-action-texte);
+  font-weight: 700;
+}
 
 .question-projetee-enonce {
+  flex: 1 1 0;
+  min-width: 0;
   margin: 0;
   font-size: var(--taille-enonce-projete);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 
-.histogramme { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.histogramme { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
 
 .histogramme-ligne {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: var(--espace);
-  padding: var(--espace-petit) var(--espace);
-  border: 3px solid transparent;
-  border-radius: var(--rayon);
+  gap: 20px;
+  min-height: max(82px, 6.4 * var(--u));
+  margin-bottom: 5px;
+  padding: 10px 24px;
+  border: var(--bordure);
+  border-radius: var(--rayon-grand);
   background: var(--couleur-carte);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--couleur-texte) 12%, transparent);
+  box-shadow: 0 5px 0 var(--couleur-ligne);
   font-size: var(--taille-reponse-projetee);
 }
 
-.histogramme-bonne { border-color: var(--couleur-succes); }
+/* Question close : la bonne réponse ressort (fond vert clair et coche), les autres s'effacent. L'estompage reste lisible
+   (texte à 4,5:1 au moins, docs/DESIGN.md §1.2), contrairement à celui de la maquette. */
+.histogramme[data-close='true'] .histogramme-ligne:not(.histogramme-bonne) { color: var(--couleur-texte-doux); }
+.histogramme[data-close='true'] .histogramme-ligne:not(.histogramme-bonne) .histogramme-lettre { opacity: 0.6; }
+
+.histogramme-bonne {
+  border-color: var(--couleur-succes);
+  background: var(--couleur-succes-claire);
+  box-shadow: 0 5px 0 var(--couleur-succes);
+}
 
 .histogramme-lettre {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--rayon);
+  width: max(56px, 4.375 * var(--u));
+  height: max(56px, 4.375 * var(--u));
+  border-radius: 18px;
   color: var(--couleur-action-texte);
   font-weight: 800;
 }
@@ -286,8 +380,12 @@ body:has(.ecran-projete) {
 /* Images projetées (QUIZZARD-148) : place réservée aux proportions reçues, fichier masqué s'il n'est pas servi. */
 .image-projetee-question {
   display: block;
-  max-width: 100%;
-  max-height: 35vh;
+  /* Hauteur fixe, largeur d'après les proportions reçues ; une image très large est réduite (object-fit). */
+  flex: none;
+  height: 20dvh;
+  max-width: 36%;
+  border-radius: var(--rayon);
+  overflow: hidden;
 }
 
 .image-projetee-reponse {
@@ -307,32 +405,24 @@ body:has(.ecran-projete) {
   object-fit: contain;
 }
 
-.histogramme-marque {
-  margin-left: 12px;
-  color: color-mix(in srgb, var(--couleur-succes) 70%, var(--couleur-texte));
-  font-size: var(--taille-projetee);
-  font-weight: 800;
-}
+.histogramme-marque { display: inline-flex; flex: none; color: var(--couleur-succes-foncee); }
 
-.histogramme-piste {
-  display: block;
-  height: 14px;
-  margin-top: 6px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--couleur-structure) 8%, var(--couleur-carte));
-  overflow: hidden;
-}
+/* Barre posée sur le bord bas de la carte (maquette), coupée par son arrondi */
+.histogramme-ligne:not(.histogramme-bonne) { overflow: hidden; }
 
 .histogramme-barre {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 10px;
   transition: width var(--duree-animation);
 }
 
 .histogramme-nombre {
   min-width: 2ch;
-  font-weight: 800;
+  font-size: max(2.5rem, 3.125 * var(--u));
+  font-weight: 900;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -353,48 +443,58 @@ body:has(.ecran-projete) {
 .correction-projetee ul { margin: var(--espace-petit) 0 0; }
 .correction-projetee-titre { font-weight: 800; }
 
-.question-projetee-recues strong { font-variant-numeric: tabular-nums; }
-.question-projetee-close { font-weight: 600; }
-
 /* Commandes de l'enseignant */
-.boutons-projetes {
+.ecran-projete-pied {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
+  justify-content: space-between;
   gap: var(--espace);
 }
 
+/* Commandes lues de près par l'enseignant : taille de la maquette, sous les 24 px du texte projeté. */
+.boutons-projetes {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.boutons-projetes .bouton-projete { min-height: max(38px, 3 * var(--u)); padding: 0 14px; font-size: max(0.8125rem, var(--u)); white-space: nowrap; font-weight: 600; }
+.boutons-projetes .bouton-projete-action { font-weight: 700; }
+
 .bouton-projete {
-  min-width: 160px;
   background: var(--couleur-structure);
   color: var(--couleur-action-texte);
-  box-shadow: 0 var(--arete) 0 color-mix(in srgb, var(--couleur-structure) 60%, var(--couleur-texte));
+  box-shadow: 0 var(--arete) 0 var(--couleur-structure-arete);
 }
 
 .bouton-projete-action {
   background: var(--couleur-action);
-  box-shadow: 0 var(--arete) 0 color-mix(in srgb, var(--couleur-action) 60%, var(--couleur-texte));
+  box-shadow: 0 var(--arete) 0 var(--couleur-action-arete);
 }
 
 .bouton-projete-discret {
   border: var(--bordure);
   background: var(--couleur-carte);
   color: var(--couleur-texte);
-  box-shadow: 0 var(--arete) 0 color-mix(in srgb, var(--couleur-structure) 15%, var(--couleur-carte));
+  box-shadow: 0 var(--arete) 0 var(--couleur-ligne);
 }
-
-.bouton-projete-fin { margin-left: auto; }
 
 .bandeau-projete {
   padding: 12px var(--espace);
   border-radius: var(--rayon);
-  background: color-mix(in srgb, var(--couleur-alerte) 22%, var(--couleur-carte));
+  background: var(--couleur-alerte-claire);
   font-weight: 600;
 }
 
 @media (max-width: 900px) {
   .ecran-projete { height: auto; min-height: 100dvh; overflow: visible; }
-  .ecran-projete-corps { grid-template-columns: 1fr; }
+  .ecran-projete-entete, .ecran-projete-pied { flex-wrap: wrap; }
+  .zone-acces { min-width: 0; }
+  .question-projetee-carte { flex-direction: column; align-items: flex-start; }
+  .image-projetee-question { max-width: 100%; }
+  .histogramme { grid-template-columns: minmax(0, 1fr); }
   .ecran-projete[data-attente='true'] .zone-acces { flex-direction: column; }
 }
 
@@ -409,7 +509,8 @@ body:has(.ecran-projete) {
   gap: var(--espace);
   padding: 8px 16px;
   border: var(--bordure);
-  border-radius: 12px;
+  border-radius: var(--rayon-carte);
+  background: var(--couleur-carte);
   font-size: 1.5rem;
   font-weight: 700;
 }
@@ -417,7 +518,7 @@ body:has(.ecran-projete) {
 .classement-projete-score { font-variant-numeric: tabular-nums; }
 .classement-projete-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .classement-projete-evolution { text-align: end; font-variant-numeric: tabular-nums; }
-.classement-projete-evolution-hausse { color: var(--couleur-succes); }
-.classement-projete-evolution-baisse { color: var(--couleur-action); }
-.classement-projete-total { color: color-mix(in srgb, var(--couleur-texte) 75%, var(--couleur-fond)); }
-.passage-automatique { align-self: flex-end; font-weight: 700; font-variant-numeric: tabular-nums; }
+.classement-projete-evolution-hausse { color: var(--couleur-succes-foncee); }
+.classement-projete-evolution-baisse { color: var(--couleur-action-arete); }
+.classement-projete-total { color: var(--couleur-texte-doux); }
+.passage-automatique { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }

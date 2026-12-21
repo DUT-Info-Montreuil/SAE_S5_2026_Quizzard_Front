@@ -16,14 +16,14 @@
   float: left;
   margin-right: var(--espace-petit);
   padding: 0;
-  color: color-mix(in srgb, var(--couleur-texte) 75%, var(--couleur-fond));
-  font-size: 0.8125rem;
+  color: var(--couleur-texte-doux);
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
 .segments-options {
   display: flex;
-  gap: 4px;
+  gap: 6px;
 }
 
 .segment {
@@ -36,14 +36,14 @@
   justify-content: center;
   gap: 6px;
   width: 100%;
-  min-height: 32px;
+  min-height: 30px;
   padding: 0 12px;
   border: var(--bordure);
-  border-radius: 10px;
+  border-radius: 11px;
   background: var(--couleur-carte);
   color: var(--couleur-texte);
-  font-size: 0.8125rem;
-  font-weight: 700;
+  font-size: 0.75rem;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   transition: background var(--duree-animation), color var(--duree-animation);
@@ -76,7 +76,7 @@
 }
 
 .segments-pleins .segment-libelle {
-  min-height: 36px;
+  min-height: 34px;
 }
 
 /* Durées : pastilles */
@@ -111,16 +111,16 @@
   gap: 4px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--couleur-iut) 12%, var(--couleur-carte));
-  color: color-mix(in srgb, var(--couleur-action) 70%, var(--couleur-texte));
-  font-size: 0.8125rem;
+  background: var(--couleur-action-claire);
+  color: var(--couleur-action-foncee);
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
 .barre-quiz-emplacement {
   margin-right: var(--espace);
-  color: color-mix(in srgb, var(--couleur-texte) 75%, var(--couleur-fond));
-  font-size: 0.875rem;
+  color: var(--couleur-texte-doux);
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -128,18 +128,21 @@
 .apercu-question-carte {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--espace) * 1.25);
-  padding: calc(var(--espace) * 1.5);
+  gap: var(--espace);
+  padding: 28px 34px;
   border: var(--bordure);
-  border-radius: calc(var(--rayon) * 2);
+  border-radius: var(--rayon-grand);
   background: var(--couleur-carte);
 }
+
+/* Zone d'annonces vide : hors du flux, pour ne pas ajouter un espace. */
+.apercu-question-carte > [role='status']:empty { position: absolute; }
 
 .apercu-question-entete {
   display: flex;
   justify-content: space-between;
   gap: var(--espace);
-  color: color-mix(in srgb, var(--couleur-texte) 70%, var(--couleur-fond));
+  color: var(--couleur-texte-doux);
   font-size: 0.875rem;
   font-weight: 600;
 }
@@ -154,8 +157,9 @@
   max-width: 22ch;
   margin: 0;
   font-size: 2rem;
-  font-weight: 800;
-  line-height: 1.2;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 
@@ -168,20 +172,16 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  width: min(100%, 300px);
-  padding: calc(var(--espace) * 1.5) var(--espace) var(--espace);
-  border: 2px dashed color-mix(in srgb, var(--couleur-structure) 55%, var(--couleur-carte));
-  border-radius: calc(var(--rayon) * 1.5);
-  background: color-mix(in srgb, var(--couleur-structure) 8%, var(--couleur-carte));
+  width: min(100%, 400px);
+  padding: calc(var(--espace) * 1.5) var(--espace) 12px;
+  border: 2px dashed color-mix(in srgb, var(--couleur-structure) 60%, var(--couleur-carte));
+  border-radius: var(--rayon-carte);
+  background: var(--couleur-structure-claire);
   text-align: center;
 }
 
 .zone-image p {
   margin: 0;
-}
-
-.zone-image-icone {
-  color: var(--couleur-structure);
 }
 
 .zone-image-apercu {
@@ -193,18 +193,18 @@
 }
 
 .zone-image-titre {
-  color: var(--couleur-structure);
-  font-size: 1.125rem;
+  color: var(--couleur-structure-foncee);
+  font-size: 1.25rem;
   font-weight: 700;
 }
 
 .zone-image-formats {
-  color: color-mix(in srgb, var(--couleur-texte) 70%, var(--couleur-fond));
+  color: var(--couleur-texte-doux);
   font-size: 0.8125rem;
 }
 
 .zone-image-formats[role="alert"] {
-  color: color-mix(in srgb, var(--couleur-action) 75%, var(--couleur-texte));
+  color: var(--couleur-action-foncee);
   font-weight: 700;
 }
 
@@ -214,11 +214,10 @@
   margin-top: var(--espace-petit);
 }
 
-.apercu-reponses,
-.apercu-libres {
+.apercu-reponses {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px var(--espace);
+  gap: 16px 14px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -229,28 +228,28 @@
   align-items: center;
   gap: 12px;
   min-height: var(--hauteur-touche-reponse);
-  padding: var(--espace-petit) 12px;
-  border: 2px solid color-mix(in srgb, var(--couleur-texte) 10%, var(--couleur-carte));
-  border-radius: var(--rayon);
+  padding: var(--espace-petit) 16px;
+  border: var(--bordure);
+  border-radius: 18px;
   background: var(--couleur-carte);
-  box-shadow: 0 var(--arete) 0 color-mix(in srgb, var(--couleur-structure) 12%, var(--couleur-carte));
-  font-size: var(--taille-reponse);
-  font-weight: 600;
+  box-shadow: 0 3px 0 var(--couleur-ligne);
+  font-size: 1.0625rem;
+  font-weight: 500;
 }
 
 .apercu-reponse-bonne {
   border-color: var(--couleur-succes);
-  background: color-mix(in srgb, var(--couleur-succes) 12%, var(--couleur-carte));
-  box-shadow: 0 var(--arete) 0 color-mix(in srgb, var(--couleur-succes) 35%, var(--couleur-carte));
+  background: var(--couleur-succes-claire);
+  box-shadow: 0 3px 0 var(--couleur-succes);
 }
 
 .apercu-reponse-lettre {
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
   color: var(--couleur-action-texte);
   font-weight: 800;
 }
@@ -264,6 +263,21 @@
 .apercu-reponse-coche {
   display: inline-flex;
   color: var(--couleur-succes);
+}
+
+/* Réponse libre : la zone de saisie que verront les étudiants (maquette, figure 31) */
+.apercu-saisie {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 132px;
+  margin: 0;
+  border: 2px dashed var(--couleur-ligne-forte);
+  border-radius: var(--rayon-carte);
+  background: var(--couleur-structure-claire);
+  color: var(--couleur-structure-foncee);
+  font-weight: 600;
 }
 
 .apercu-paires {
@@ -291,16 +305,16 @@
 .panneau-question {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .carte-reglages {
   display: flex;
   flex-direction: column;
-  gap: var(--espace-petit);
-  padding: 12px;
+  gap: 7px;
+  padding: 12px 14px;
   border: var(--bordure);
-  border-radius: calc(var(--rayon) * 1.5);
+  border-radius: var(--rayon-carte);
   background: var(--couleur-carte);
   font-size: 0.8125rem;
 }
@@ -316,7 +330,7 @@
   gap: 6px;
   white-space: nowrap;
   margin: 0 0 4px;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 
@@ -328,14 +342,14 @@
 .champ {
   width: 100%;
   min-width: 0;
-  min-height: 32px;
-  padding: 4px 10px;
+  min-height: 28px;
+  padding: 3px 11px;
   border: var(--bordure);
-  border-radius: 10px;
+  border-radius: 11px;
   background: var(--couleur-carte);
   color: var(--couleur-texte);
   font: inherit;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .champ::placeholder {
@@ -345,7 +359,7 @@
 .liste-reponses {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -362,9 +376,9 @@
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
+  width: 23px;
+  height: 23px;
+  border-radius: 7px;
   color: var(--couleur-action-texte);
   font-size: 0.75rem;
   font-weight: 800;
@@ -374,10 +388,10 @@
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 23px;
+  height: 23px;
   padding: 0;
-  border: 2px solid color-mix(in srgb, var(--couleur-texte) 35%, var(--couleur-carte));
+  border: 2px solid var(--couleur-ligne-forte);
   border-radius: 50%;
   background: var(--couleur-carte);
   color: var(--couleur-carte);
@@ -412,23 +426,25 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: color-mix(in srgb, var(--couleur-texte) 70%, var(--couleur-fond));
+  color: var(--couleur-texte-doux);
   cursor: pointer;
 }
 
 .bouton-icone:hover {
-  background: color-mix(in srgb, var(--couleur-structure) 10%, var(--couleur-carte));
+  background: var(--couleur-structure-claire);
 }
 
 .bouton-ajout {
   width: 100%;
   min-height: 30px;
-  border: 1px dashed var(--couleur-structure);
-  border-radius: 10px;
+  padding: 0 12px;
+  border: 2px dashed var(--couleur-ligne);
+  border-radius: 11px;
   background: transparent;
-  color: var(--couleur-structure);
+  color: var(--couleur-structure-foncee);
   font: inherit;
-  font-weight: 700;
+  font-weight: 600;
+  text-align: left;
   cursor: pointer;
 }
 
@@ -437,7 +453,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  font-weight: 600;
+  min-height: 28px;
+  font-weight: 500;
 }
 
 .champ-points {
@@ -467,7 +484,7 @@
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--couleur-structure) 25%, var(--couleur-carte));
+  background: color-mix(in srgb, var(--couleur-ligne-forte) 75%, var(--couleur-carte));
   cursor: pointer;
   transition: background var(--duree-animation);
 }
@@ -505,20 +522,20 @@
   display: flex;
   align-items: center;
   gap: var(--espace-petit);
-  min-height: 34px;
-  padding: 4px 10px;
+  min-height: 35px;
+  padding: 3px 10px;
   border: var(--bordure);
-  border-radius: 10px;
-  font-weight: 700;
+  border-radius: 11px;
+  font-weight: 600;
 }
 
 .ligne-ecran-inactif {
   border-style: dashed;
-  color: color-mix(in srgb, var(--couleur-texte) 70%, var(--couleur-fond));
+  color: var(--couleur-texte-doux);
 }
 
 .ligne-ecran-poignee {
-  color: color-mix(in srgb, var(--couleur-texte) 45%, var(--couleur-fond));
+  color: var(--couleur-ligne-forte);
 }
 
 /* Poignée d'un écran déplaçable (QUIZZARD-160) : curseur « main », saisie pendant le glisser. */
@@ -550,7 +567,7 @@
 }
 
 .ligne-ecran-detail {
-  color: color-mix(in srgb, var(--couleur-texte) 70%, var(--couleur-fond));
+  color: var(--couleur-texte-doux);
   font-size: 0.75rem;
   font-weight: 600;
 }
@@ -579,7 +596,7 @@
 
 .erreur-deroule {
   margin: 0;
-  color: color-mix(in srgb, var(--couleur-action) 75%, var(--couleur-texte));
+  color: var(--couleur-action-foncee);
   font-size: 0.8125rem;
   font-weight: 700;
 }
@@ -602,8 +619,7 @@
 }
 
 @media (max-width: 900px) {
-  .apercu-reponses,
-  .apercu-libres {
+  .apercu-reponses {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -624,7 +640,7 @@
 .erreur-ligne,
 .zone-image-erreur {
   margin: 0;
-  color: color-mix(in srgb, var(--couleur-action) 75%, var(--couleur-texte));
+  color: var(--couleur-action-foncee);
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -683,12 +699,12 @@
 
 .bandeau-question-jouee {
   border-color: color-mix(in srgb, var(--couleur-structure) 45%, var(--couleur-carte));
-  background: color-mix(in srgb, var(--couleur-structure) 8%, var(--couleur-carte));
+  background: var(--couleur-structure-claire);
 }
 
 .bandeau-question-incomplete {
   border-color: var(--couleur-alerte);
-  background: color-mix(in srgb, var(--couleur-alerte) 14%, var(--couleur-carte));
+  background: var(--couleur-alerte-claire);
 }
 
 .bandeau-question-titre {
@@ -710,7 +726,7 @@
   padding: var(--espace-petit) 12px;
   border: 1px solid var(--couleur-action);
   border-radius: var(--rayon);
-  background: color-mix(in srgb, var(--couleur-action) 8%, var(--couleur-carte));
+  background: var(--couleur-action-claire);
   font-size: 0.875rem;
   font-weight: 600;
 }
@@ -727,7 +743,7 @@
 .question-attente {
   margin: 0;
   padding: var(--espace);
-  color: color-mix(in srgb, var(--couleur-texte) 75%, var(--couleur-fond));
+  color: var(--couleur-texte-doux);
 }
 
 /* Barème et durée (UC13) */
@@ -757,7 +773,7 @@
 
 .note-reglage {
   margin: 0;
-  color: color-mix(in srgb, var(--couleur-texte) 70%, var(--couleur-fond));
+  color: var(--couleur-texte-doux);
   font-size: 0.75rem;
 }
 
@@ -768,7 +784,7 @@
 
 .apercu-question-bareme {
   margin: 0;
-  color: color-mix(in srgb, var(--couleur-texte) 75%, var(--couleur-fond));
+  color: var(--couleur-texte-doux);
   font-size: 0.875rem;
   font-weight: 600;
 }
@@ -796,7 +812,7 @@
   max-height: 72px;
   overflow: hidden;
   border-radius: calc(var(--rayon) / 2);
-  background: color-mix(in srgb, var(--couleur-structure) 8%, var(--couleur-carte));
+  background: var(--couleur-structure-claire);
 }
 
 .apercu-reponse-image img {

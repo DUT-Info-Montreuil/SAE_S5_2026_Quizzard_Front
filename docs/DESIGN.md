@@ -1,7 +1,7 @@
 # Conception du front-end : charte, écrans et conventions
 
 Ce document décrit l'interface de Quizzard : charte graphique, règles pour l'écran projeté et le smartphone,
-accessibilité, écrans E1 à E11 et conventions de code du front. L'organisation technique est dans
+accessibilité, écrans E1 à E12 et conventions de code du front. L'organisation technique est dans
 [ARCHITECTURE.md](ARCHITECTURE.md), les échanges avec le back dans [API.md](API.md).
 
 Les éléments marqués **(à valider)** attendent une réponse du client (A. Bossard), de M. Groff ou du délégué à la
@@ -27,6 +27,8 @@ Tout le reste est une **proposition de l'équipe** (cahier des charges §5.3), i
 | Fond | `#F4F2FB` | Fond lavande très clair |
 | Texte | `#231F3A` | Texte bleu nuit |
 | Cartes | Blanc | Cartes blanches à fine bordure |
+| Lignes | `#E0DCF1` | Bordures, séparateurs, arête basse des cartes et des boutons blancs |
+| Texte doux | `#5A5578` | Textes secondaires |
 
 Couleurs des réponses A à D :
 
@@ -40,8 +42,9 @@ Couleurs des réponses A à D :
 La lettre de la réponse est **toujours** affichée : la couleur ne porte jamais seule le sens.
 
 Les couleurs sont définies une seule fois, en variables CSS (`:root`) dans la feuille de style globale, et utilisées
-partout par leur nom (`var(--couleur-action)`), jamais en dur. Le nommage exact des variables est à fixer au premier
-ticket d'interface.
+partout par leur nom (`var(--couleur-action)`), jamais en dur. Chaque couleur d'état a aussi, relevées sur les maquettes
+(QUIZZARD-224), une teinte d'arête (`--couleur-action-arete`), un fond clair (`--couleur-alerte-claire`) et un texte
+foncé (`--couleur-alerte-foncee`) : les utiliser plutôt qu'un `color-mix` (`shared/styles/tokens.css`).
 
 ### 1.2 Contrastes à surveiller
 
@@ -81,7 +84,8 @@ foncée ; le choix final se vérifie avec un outil de contraste avant la validat
 
 ### 1.5 Formes
 
-- Coins arrondis, cartes blanches à fine bordure.
+- Coins arrondis (`--rayon` 14 px pour les boutons et les champs, `--rayon-carte` 20 px, `--rayon-grand` 28 px), cartes
+  blanches à bordure lavande de 2 px (`--bordure`).
 - Boutons à arête basse qui s'enfoncent à l'appui.
 - Une seule action principale par écran sur smartphone.
 
@@ -142,9 +146,42 @@ foncée ; le choix final se vérifie avec un outil de contraste avant la validat
 
 ## 5. Écrans
 
-Onze écrans : six pour l'enseignant, deux projetés en salle, trois pour l'étudiant. Les chemins sont une proposition
+Douze écrans : six pour l'enseignant, un pour l'administrateur, deux projetés en salle, trois pour l'étudiant. Les chemins sont une proposition
 (voir [ARCHITECTURE.md](ARCHITECTURE.md) §4) ; les numéros d'éléments renvoient aux tableaux du cahier des charges
-(§5.2). Les routes du back utilisées sont détaillées dans [API.md](API.md).
+(§5.2). Les routes du back utilisées sont détaillées dans [API.md](API.md). Maquettes : `docs/maquettes/`.
+
+### Écarts gardés avec les maquettes (QUIZZARD-224)
+
+Chaque écran a été comparé à sa maquette (figures 28 à 40, à la taille de la maquette : 1280 px de large, téléphone
+étroit pour E7 à E9). Ce qui n'est pas listé ici a été aligné.
+
+| Écran | Écart | Raison |
+|---|---|---|
+| Tous | Logo reproduit en CSS | Fichier officiel à fournir (QUIZZARD-90) |
+| E1 | « Quizzard » au lieu de « Des cours qui répondent. » | Choix de l'équipe (21/12/2026) |
+| E1 | Lien vers la mention d'information | RGPD (QUIZZARD-79) |
+| E2 | « Mes classements » au lieu de « Mes leaderboards » ; « Nouvelle version » grisé | Libellé du tableau §5.2.2 ; UC6 à venir |
+| E3 | Bouton « ← Mes cours », « Durée par défaut », « Durée maximale », image d'une réponse, « Déplacer » / « Retirer » / « Supprimer la question » | Fonctions ajoutées après la maquette (QUIZZARD-142, UC5, UC13, QUIZZARD-147, 143) ; la barre du quiz passe sur deux lignes à 1280 px |
+| E3 | Mode et test par motif, au lieu d'un seul test | UC4 |
+| E3 | Pages numérotées par position dans le cours ; « Réappliquer » absent | QUIZZARD-155 ; UC6 à venir |
+| E4 | Séances closes au lieu du nombre de participants par quiz | Donnée absente de l'API (QUIZZARD-168) |
+| E4 | « Supprimer le classement », classement total ; « Intégrer au cours » absent | QUIZZARD-164 et 165 ; l'insertion se fait depuis E3 (UC11) |
+| E5 | Logo, « Réponses reçues », « Clore le quiz » | Charte §1.4 ; utiles pour animer |
+| E5 | Les commandes restent affichées, grisées quand elles ne s'appliquent pas | Aucun bouton ne prend la place d'un autre : pas d'action involontaire sur un double clic |
+| E5 | Lien complet au lieu d'un code court | Le code d'accès du back fait 22 caractères |
+| E5 | Question close : lien d'accès gardé sans QR code | On peut rejoindre à tout moment ; la place manque pour le QR code |
+| E5, E8 | Lettre D en bleu nuit sur l'orange ; réponses fausses moins estompées sur E5 | Contraste (§1.2) |
+| E6 | Évolution aussi sur le podium | Élément 3 du tableau §5.2.6 |
+| E7 | « Entrer dans le quiz » au lieu de « Rejoindre » ; compteur de caractères | Libellé du tableau §5.2.7 (E7-3) |
+| E7 | Formulaire du compte IUT absent | UC15 |
+| E8 | Logo ; « Question 1 » sans le total ; rond ou carré de choix | Charte §1.4 ; donnée absente du message ; distingue choix unique et multiple |
+| E9 | « Bonne réponse », temps de réponse et voisins de classement absents | Données non envoyées ; l'étudiant ne voit que son propre rang |
+| E7 à E9 | Plein écran sur ordinateur | Choix de l'équipe (QUIZZARD-166) |
+| E10 | Légende chiffrée sous chaque barre, bouton « ← Mes cours », bandeau « non utilisable » | Jamais la couleur seule (§3) ; UC17 |
+| E10 | « Exporter en CSV » grisé | UC18 à venir |
+| E11 | « Tester un motif » au lieu de « + Ajouter un motif » ; score avant et après | Le back teste sans ajouter (UC16) ; il renvoie des scores, pas des rangs |
+| E11 | « Refusée » au lieu de « Aucun motif » | Statut renvoyé par le back |
+| E12 | Jauge d'occupation et journal absents | UC19 à venir |
 
 ### E1 – Connexion (enseignant, ordinateur) · UC1
 
@@ -154,7 +191,7 @@ Onze écrans : six pour l'enseignant, deux projetés en salle, trois pour l'étu
   sur l'écran.
 - Tant que le LDAP n'est pas intégré, les identifiants sont ceux des comptes locaux provisoires du back.
 - **En place** (UC1, `compte/presentation/EcranConnexion.tsx`), d'après la maquette (cahier Figure 28) : panneau
-  violet à gauche (logo, « Des cours qui répondent. », accroche, touches A à D décoratives), carte « Connexion
+  violet à gauche (logo, « Quizzard », accroche, touches A à D décoratives), carte « Connexion
   enseignant » à droite ; sous 900 px, le panneau devient un bandeau au-dessus de la carte, sans les touches.
   Message d'erreur (E1-4) dans un encadré rouge clair avec une croix, annoncé par une zone `role="alert"`, retiré
   dès qu'un champ change ; mot de passe gardé après un échec (maquette). Note « Compte de l'annuaire de l'IUT. Le mot
@@ -177,7 +214,7 @@ Onze écrans : six pour l'enseignant, deux projetés en salle, trois pour l'étu
   « A. Nom » en pastille violette, « Se déconnecter ») ; sous le titre, nombre de cours et de quiz ; zone d'import
   toujours visible (bordure violette en pointillés, bouton rouge « Choisir un fichier ») qui déplie le titre et
   « Importer » une fois le fichier choisi ; un cours par carte : pastille colorée avec le sigle (« CM1 »), titre,
-  « v3 · 6 pages · 2 quiz », état « Prêt » (vert) ou « Sans quiz » (ambre), « Modifié hier » / « Importé le 8 oct. »
+  « v3 · 6 pages, 2 quiz », état « Prêt » (vert) ou « Sans quiz » (ambre), « Modifié hier » / « Importé le 8 oct. »
   (date complète en infobulle), boutons « Nouvelle version », « Résultats », « Ouvrir ». Les cartes restent un
   tableau HTML pour les lecteurs d'écran ; elles passent sur plusieurs lignes sous 860 px.
 
@@ -288,21 +325,26 @@ foi. Un écran activé passe après les écrans actifs, 3 s après le dernier. �
   confirmation (`<dialog>` modal, focus sur « Annuler ») qui prévient que les pages de ce classement insérées dans les
   cours seront retirées. Sous le formulaire, le classement total (QUIZZARD-164, `ClassementTotal`) : rang, pseudonyme,
   score total, séances ; ex aequo au même rang, tels que le back les donne ; sans séance close, un message à la place
-  du tableau. Pseudonymes seulement. Textes du détail, de la modification et de la suppression provisoires (hors du
+  du tableau. Pseudonymes seulement. Le nom, champ du formulaire, sert de titre (maquette) ; le bandeau donne le nombre de
+  participants tant que les quiz cochés sont ceux du classement enregistré. Textes du détail, de la modification et de la suppression provisoires (hors du
   dossier UC10). Écarts avec la maquette : nombre de participants absent de la liste des quiz à cocher, « Intégrer au
   cours » (6) relève de l'UC11.
 
 ### E5 – Quiz en cours (écran projeté) · UC7, UC9, UC14
 
-En place pour l'UC7 sur `/seances/:idSession` : `EcranQuizEnCours` branché par le hook `useSeanceEnDirect`. Aucune
-maquette E5 dans le dépôt : mise en page d'après ce paragraphe et le §2.1. Avant la première question, QR code et
-lien en grand avec « Démarrer » ; pendant une question, décompte (`Decompte` de l'UC9), énoncé, histogramme et accès en
-colonne ; en bas « Clore », « Suivant » (« Terminer » après la dernière question) et « Clore le quiz » (avec
-confirmation). Libellés absents de la spec : `seance/presentation/libellesAnimation.ts` **(à valider)**. Écrans
-intermédiaires (UC14, `…/ecran`) : après la clôture, titre de l'écran au-dessus de la correction ; le classement
-(`nbLignes` premières lignes de `…/classement` : rang, pseudonyme, score, évolution ▲ / ▼ / =) remplace la question
+En place pour l'UC7 sur `/seances/:idSession` : `EcranQuizEnCours` branché par le hook `useSeanceEnDirect`. Maquettes :
+`docs/maquettes/E5-question.png` et `E5-correction.png` (figures 33 et 34). Avant la première question (aucune maquette),
+QR code et lien en grand avec « Démarrer ». Pendant une question : pastilles « Quiz 1 · Question 1 sur 3 » et
+« 32 connectés », anneau du temps restant (`DecompteProjete`), énoncé et image dans une carte, propositions en deux
+colonnes avec la barre des réponses reçues sur leur bord bas, QR code et lien en bas à droite. Question close : « 21
+étudiants sur 32 ont trouvé » (une seule bonne proposition ; sinon « Bonne réponse »), bonne réponse en vert avec une
+coche, nombre d'étudiants par réponse. Commandes en bas, plus petites que le texte projeté car lues de près : « Clore
+maintenant », « Afficher le classement », « Question suivante » (« Terminer » après la dernière question) et « Clore le
+quiz » (avec confirmation). La question défile si elle dépasse la hauteur de l'écran. Libellés absents de la spec : `seance/presentation/libellesAnimation.ts` **(à valider)**. Écrans
+intermédiaires (UC14, `…/ecran`) : après la clôture, titre de l'écran lu par les lecteurs d'écran seulement (absent de la maquette) ; le classement
+(`nbLignes` premières lignes de `…/classement` : rang, pseudonyme, score, évolution) remplace la question
 projetée ; `prochainPassage` de `…/etat` affiche « Question suivante dans N s ».
-Images (QUIZZARD-148) : image de la question sous l'énoncé, image d'une proposition
+Images (QUIZZARD-148) : image de la question à droite de l'énoncé, image d'une proposition
 dans sa ligne de l'histogramme, image d'un élément à relier dans sa colonne et dans la correction (retrouvé par les
 `id` de la correction) ; place réservée aux proportions reçues, image masquée si le serveur ne la sert pas.
 
@@ -311,7 +353,7 @@ dans sa ligne de l'histogramme, image d'un élément à relier dans sa colonne e
 - Temps restant synchronisé sur l'horloge du serveur ; clôture à 0.
 - Compteur de connectés, mis à jour à chaque entrée.
 - Histogramme des réponses reçues, mis à jour en moins de 1 s.
-- Boutons « Clore » (arrête les réponses) et « Suivant » (question ou page suivante).
+- Boutons « Clore maintenant » (arrête les réponses) et « Question suivante ».
 - Après la clôture : bonne réponse révélée, nombre d'étudiants par réponse, puis écrans intermédiaires selon la
   configuration ; passage automatique si l'option est active.
 
@@ -323,7 +365,7 @@ En place pour l'UC11 sur `/seances/:idSession/classement` : `EcranClassement` (p
 pastille d'initiale, pseudonyme et score), panneau clair à droite (suite du 4ᵉ rang au dernier, défilante au clavier et à
 la molette, sans défilement automatique), logo de l'IUT et « Page suivante du cours ». Texte d'au moins 24 px, plein
 écran, couleurs par variables. Montée et descente en **700 ms** (`transform`, technique FLIP) ; avec
-`prefers-reduced-motion`, aucun glissement, fondu de 150 ms. Évolution : ▲ n, ▼ n ou =, vert et rouge en plus ; texte
+`prefers-reduced-motion`, aucun glissement, fondu de 150 ms. Évolution : chevron et nombre de places, ou signe égal, vert et rouge en plus (icônes `hausse`, `baisse`, `egalite`) ; texte
 « n places gagnées » pour les lecteurs d'écran ; zone `aria-live` polie : trio de tête et nombre de participants. Avant la
 première clôture : « Le classement s'affichera après la première question. » (provisoire). Libellés absents de la spec :
 `classement/presentation/libellesClassement.ts` **(à valider)**. Démo : `/demo/classement` (développement).

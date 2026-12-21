@@ -141,7 +141,7 @@ describe('PageQuestion', () => {
       expect(screen.queryByRole('button', { name: 'Valider ma réponse' })).not.toBeInTheDocument()
 
       for (let i = 0; i < 25; i++) await avancer(1000)
-      expect(screen.getByText(/\+\s?820 pts/)).toBeInTheDocument()
+      expect(screen.getByText(/\+\s?820/)).toBeInTheDocument()
       expect(envois(faux)).toHaveLength(2)
     })
 
@@ -181,11 +181,11 @@ describe('PageQuestion', () => {
       await avancer(500)
       await choisirEtValider()
       await avancer(2500)
-      expect(screen.getByText(/\+\s?820 pts/)).toBeInTheDocument()
+      expect(screen.getByText(/\+\s?820/)).toBeInTheDocument()
 
       await avancer(2000)
       expect(lectures(faux)).toBe(2)
-      expect(screen.getByText(/\+\s?820 pts/)).toBeInTheDocument()
+      expect(screen.getByText(/\+\s?820/)).toBeInTheDocument()
     })
   })
 

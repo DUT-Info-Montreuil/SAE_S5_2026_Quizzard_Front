@@ -78,7 +78,7 @@ describe('en-tête et états', () => {
   it('« Résultats · titre du cours », retour aux cours ; chargement annoncé', async () => {
     afficher()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Résultats · CM 1 Programmation avancée')
-    expect(screen.getByRole('link', { name: '← Mes cours' })).toHaveAttribute('href', '/cours')
+    expect(screen.getByRole('link', { name: 'Mes cours' })).toHaveAttribute('href', '/cours')
     expect(screen.getByText('Chargement des séances…')).toHaveAttribute('role', 'status')
     await attendreSeance('13 octobre')
   })

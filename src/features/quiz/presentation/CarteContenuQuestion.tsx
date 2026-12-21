@@ -209,8 +209,9 @@ export function CarteContenuQuestion({
         </ul>
       )}
 
+      {c.type === 'REPONSE_LIBRE' && <p className="note-reglage" aria-hidden="true">{L.motifsAcceptes}</p>}
       {c.type === 'REPONSE_LIBRE' && (
-        <ul className="liste-reponses" aria-label={L.reponses}>
+        <ul className="liste-reponses" aria-label={L.motifsAcceptes}>
           {c.motifs.map((m, i) => (
             <LigneMotif
               key={m.id}

@@ -1,5 +1,6 @@
 import type { KeyboardEvent } from 'react'
 import { ROUTE_MENTION_INFORMATION } from '../../../shared/config/routesPubliques.ts'
+import { Icone } from '../../../shared/ui/Icone.tsx'
 import { LogoIut } from '../../../shared/ui/LogoIut.tsx'
 import type { EcranRejoindre as EtatEcranRejoindre, SessionPublique } from '../domain/ecranRejoindre.ts'
 import { LONGUEUR_MAX_PSEUDONYME, longueurPseudonyme, nettoyerPseudonyme } from '../domain/pseudonyme.ts'
@@ -149,7 +150,7 @@ function Formulaire({ ecran, peutEntrer, onSaisie, onEntrer, onSuggestion }: Pro
 
           {/* E7-3 : seule action principale de l'écran. */}
           <button type="submit" className="bouton-principal bouton-principal-action" disabled={!peutEntrer}>
-            {LIBELLES_E7.entrer}
+            {LIBELLES_E7.entrer} <Icone nom="ouvrir" />
           </button>
         </form>
       </div>

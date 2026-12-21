@@ -2,8 +2,8 @@
 body:has(.mes-classements) { margin: 0; background: var(--couleur-fond); }
 
 .mes-classements {
-  --texte-doux: color-mix(in srgb, var(--couleur-texte) 70%, var(--couleur-carte));
-  --ombre-carte: 0 2px 0 color-mix(in srgb, var(--couleur-texte) 8%, transparent);
+  --texte-doux: var(--couleur-texte-doux);
+  --bouton-taille: 0.8125rem;
 
   box-sizing: border-box;
   min-height: 100dvh;
@@ -30,41 +30,48 @@ body:has(.mes-classements) { margin: 0; background: var(--couleur-fond); }
     align-items: center;
     justify-content: space-between;
     gap: var(--espace);
-    padding: 10px var(--espace);
+    padding: 10px 21px;
     border-bottom: var(--bordure);
     background: var(--couleur-carte);
   }
   & .mes-classements-marque { display: flex; align-items: center; gap: var(--espace); }
-  & .mes-classements-ecran { font-size: 1.125rem; font-weight: 600; }
+  & .mes-classements-ecran { font-size: 1rem; font-weight: 700; }
+  & .nom-utilisateur {
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--couleur-structure-claire);
+    color: var(--couleur-structure-foncee);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
 
   /* Deux colonnes : liste (éléments 1 et 2) et détail ou formulaire (3 à 5) */
   & .mes-classements-corps {
     display: grid;
-    grid-template-columns: minmax(240px, 360px) 1fr;
-    min-height: calc(100dvh - 64px);
+    grid-template-columns: minmax(240px, 372px) minmax(0, 1fr);
+    min-height: calc(100dvh - 61px);
   }
   & .mes-classements-liste {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: var(--espace);
+    gap: 10px;
+    padding: 20px;
     border-right: var(--bordure);
   }
-  & .mes-classements-liste ul { display: flex; flex-direction: column; gap: 12px; }
+  & .mes-classements-liste ul { display: flex; flex-direction: column; gap: 10px; }
   & .mes-classements-detail {
     display: flex;
     flex-direction: column;
     gap: var(--espace);
-    max-width: 960px;
-    padding: var(--espace) calc(var(--espace) * 2);
+    padding: 24px 36px;
   }
+  & .mes-classements-detail > [role='status']:empty { position: absolute; }
   & .mes-classements-detail h1 { font-size: 2rem; font-weight: 800; }
 
   & .carte {
     border: var(--bordure);
-    border-radius: var(--rayon);
+    border-radius: var(--rayon-carte);
     background: var(--couleur-carte);
-    box-shadow: var(--ombre-carte);
   }
 
   & .classements-element {
@@ -72,7 +79,7 @@ body:has(.mes-classements) { margin: 0; background: var(--couleur-fond); }
     align-items: center;
     gap: 12px;
     width: 100%;
-    padding: 12px var(--espace);
+    padding: 10px 14px;
     color: inherit;
     font: inherit;
     text-align: left;
@@ -80,58 +87,100 @@ body:has(.mes-classements) { margin: 0; background: var(--couleur-fond); }
   }
   & .classements-element[aria-current] {
     border: 2px solid var(--couleur-structure);
-    background: color-mix(in srgb, var(--couleur-structure) 8%, var(--couleur-carte));
+    background: var(--couleur-structure-claire);
   }
-  & .classements-element strong { display: block; }
+  & .classements-element strong { display: block; margin-bottom: 2px; font-size: 0.875rem; font-weight: 600; }
   & .classements-icone {
     display: grid;
     flex: none;
     place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--couleur-alerte) 20%, var(--couleur-carte));
+    width: 40px;
+    height: 40px;
+    border-radius: var(--rayon);
+    background: var(--couleur-alerte-claire);
+    color: var(--couleur-alerte-foncee);
   }
-  & .classements-resume, & .classements-aide, & .classements-etiquette { color: var(--texte-doux); font-size: 0.875rem; }
+  & .classements-resume, & .classements-aide, & .classements-etiquette { color: var(--texte-doux); font-size: 0.75rem; }
 
   /* Formulaire « Nouveau classement » */
   & .classements-formulaire { display: flex; flex-direction: column; gap: 12px; }
   & .classements-nom {
     box-sizing: border-box;
     width: 100%;
-    padding: 8px 12px;
-    border: 1px solid color-mix(in srgb, var(--couleur-texte) 55%, var(--couleur-carte));
-    border-radius: 10px;
-    background: var(--couleur-carte);
+    /* Le nom se modifie sur place, comme le titre de la maquette : le cadre n'apparaît qu'au survol et à la saisie. */
+    margin: -8px 0 4px -12px;
+    padding: 2px 10px;
+    border: 2px solid transparent;
+    border-radius: var(--rayon);
+    background: transparent;
     color: inherit;
     font: inherit;
-    font-size: 1.5rem;
+    font-size: 1.75rem;
     font-weight: 700;
   }
+  & .classements-nom:placeholder-shown, & .classements-nom:hover { border-color: var(--couleur-ligne-forte); }
+  & .classements-nom:focus { background: var(--couleur-carte); }
   & .classements-nom[aria-invalid="true"] { border-color: var(--couleur-action); }
-  & .champ-erreur { color: color-mix(in srgb, var(--couleur-action) 85%, var(--couleur-texte)); font-weight: 600; }
+  & .champ-erreur { color: var(--couleur-action-foncee); font-weight: 600; }
 
-  & .classements-cours { margin: 0; padding: 12px var(--espace); }
-  & .classements-cours-titre { padding: 0 4px; font-weight: 700; }
+  & .classements-cours { min-width: 0; margin: 0 0 4px; padding: 12px 16px; }
+  /* `float` : la légende reste dans la carte au lieu de couper sa bordure. */
+  & .classements-cours-titre {
+    float: left;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0 0 6px;
+    border-bottom: var(--bordure);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
   & .classements-quiz {
     display: flex;
     align-items: center;
-    gap: 12px;
-    min-height: var(--hauteur-touche-min);
+    clear: both;
+    gap: 10px;
+    min-height: 40px;
+    padding: 0 4px;
     border-top: var(--bordure);
-    font-weight: 600;
+    font-size: 0.875rem;
+    font-weight: 500;
     cursor: pointer;
   }
   & .classements-quiz:first-of-type { border-top: 0; }
-  & .classements-quiz input { width: 22px; height: 22px; accent-color: var(--couleur-structure); }
+  /* Case de la maquette : violette et cochée, ou blanche à bord lavande. Reste une vraie case à cocher. */
+  & .classements-quiz input {
+    display: grid;
+    flex: none;
+    place-content: center;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    border: 2px solid var(--couleur-ligne-forte);
+    border-radius: 7px;
+    background: var(--couleur-carte);
+    appearance: none;
+    cursor: inherit;
+  }
+  & .classements-quiz input:checked { border-color: var(--couleur-structure); background: var(--couleur-structure); }
+  & .classements-quiz input:checked::after {
+    width: 5px;
+    height: 10px;
+    margin-top: -2px;
+    border: solid var(--couleur-action-texte);
+    border-width: 0 2px 2px 0;
+    content: '';
+    transform: rotate(45deg);
+  }
 
   & .classements-bandeau {
     display: flex;
     align-items: center;
-    gap: var(--espace-petit);
-    padding: 12px var(--espace);
-    border-radius: var(--rayon);
-    background: color-mix(in srgb, var(--couleur-alerte) 22%, var(--couleur-carte));
+    gap: 12px;
+    padding: 10px 16px;
+    border-radius: var(--rayon-carte);
+    background: var(--couleur-alerte-claire);
+    color: var(--couleur-alerte-foncee);
+    font-size: 0.875rem;
     font-weight: 600;
   }
 
@@ -173,28 +222,28 @@ body:has(.mes-classements) { margin: 0; background: var(--couleur-fond); }
     margin-bottom: 3px;
     padding: 6px 16px;
     border: 0;
-    border-radius: 10px;
+    border-radius: var(--rayon);
     background: var(--couleur-structure);
     color: var(--couleur-action-texte);
     font: inherit;
-    font-size: 0.875rem;
+    font-size: var(--bouton-taille);
     font-weight: 600;
     text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
-    box-shadow: 0 3px 0 color-mix(in srgb, var(--couleur-texte) 35%, transparent);
+    box-shadow: 0 3px 0 var(--couleur-structure-arete);
     transition: transform var(--duree-animation), box-shadow var(--duree-animation);
   }
-  & .bouton-large { width: 100%; min-height: var(--hauteur-touche-min); font-size: 1rem; }
+  & .bouton-large { width: 100%; min-height: 41px; font-size: 0.875rem; }
   & .bouton-action {
     background: var(--couleur-action);
-    box-shadow: 0 3px 0 color-mix(in srgb, var(--couleur-action) 60%, var(--couleur-texte));
+    box-shadow: 0 3px 0 var(--couleur-action-arete);
   }
   & .bouton-secondaire {
-    border: 1px solid color-mix(in srgb, var(--couleur-texte) 18%, var(--couleur-carte));
+    border: var(--bordure);
     background: var(--couleur-carte);
     color: var(--couleur-texte);
-    box-shadow: 0 3px 0 color-mix(in srgb, var(--couleur-structure) 18%, var(--couleur-carte));
+    box-shadow: 0 3px 0 var(--couleur-ligne);
   }
   & .bouton:active:not(:disabled) { transform: translateY(3px); box-shadow: none; }
   & .bouton:disabled, & .classements-element:disabled { opacity: 0.6; cursor: not-allowed; }
@@ -205,14 +254,14 @@ body:has(.mes-classements) { margin: 0; background: var(--couleur-fond); }
     padding: 12px var(--espace);
     border-left: var(--arete) solid var(--couleur-action);
     border-radius: var(--rayon);
-    background: color-mix(in srgb, var(--couleur-action) 10%, var(--couleur-carte));
+    background: var(--couleur-action-claire);
     font-weight: 600;
   }
   & .alerte p { margin-bottom: var(--espace-petit); }
   & .alerte .reference { font-weight: 400; }
   & .succes {
     border-color: var(--couleur-succes);
-    background: color-mix(in srgb, var(--couleur-succes) 12%, var(--couleur-carte));
+    background: var(--couleur-succes-claire);
   }
 
   /* Écran étroit : une seule colonne */

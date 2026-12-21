@@ -60,7 +60,7 @@ describe('retour vers « Mes cours » (QUIZZARD-142)', () => {
         </Routes>
       </MemoryRouter>,
     )
-    await userEvent.click(await screen.findByRole('link', { name: '← Mes cours' }))
+    await userEvent.click(await screen.findByRole('link', { name: 'Mes cours' }))
     expect(screen.getByText('écran : Mes cours')).toBeInTheDocument()
   })
 
@@ -73,7 +73,7 @@ describe('retour vers « Mes cours » (QUIZZARD-142)', () => {
         </Routes>
       </MemoryRouter>,
     )
-    expect(screen.getByRole('link', { name: '← Mes cours' })).toHaveAttribute('href', '/cours')
+    expect(screen.getByRole('link', { name: 'Mes cours' })).toHaveAttribute('href', '/cours')
   })
 })
 

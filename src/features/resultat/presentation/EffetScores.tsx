@@ -1,3 +1,4 @@
+import { Icone } from '../../../shared/ui/Icone.tsx'
 import { sensVariation, totalPointsGagnes } from '../domain/correction.ts'
 import type { EffetCorrection } from '../domain/correction.ts'
 import { formaterScore } from '../domain/formats.ts'
@@ -13,7 +14,7 @@ interface Props {
   onEnregistrer(): void
 }
 
-const SYMBOLES = { HAUSSE: '▲', BAISSE: '▼', STABLE: '=' } as const
+const SYMBOLES = { HAUSSE: 'hausse', BAISSE: 'baisse', STABLE: 'egalite' } as const
 
 /** « +5 800 » : le signe est écrit, jamais la couleur seule. */
 function ecrire(valeur: number): { signe: string, texte: string } {
@@ -58,8 +59,8 @@ export function EffetScores({ effet, nbAEnregistrer, peutEnregistrer, envoi, onE
             return (
               <li key={p.idParticipant}>
                 <span className="correction-pseudo">{p.pseudonyme}</span>
-                <span className="correction-variation">
-                  <span aria-hidden="true">{SYMBOLES[sens]}</span>
+                <span className="correction-variation" data-sens={SYMBOLES[sens]}>
+                  <Icone nom={SYMBOLES[sens]} taille={14} />
                   <span className="visuellement-cache">{sens === 'HAUSSE' ? L.hausse : sens === 'BAISSE' ? L.baisse : L.stable} : </span>
                   {formaterScore(p.ancienScore)} → {formaterScore(p.nouveauScore)} ({variation.signe}{variation.texte})
                 </span>

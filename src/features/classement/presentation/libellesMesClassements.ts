@@ -20,6 +20,8 @@ export const LIBELLES_MES_CLASSEMENTS = {
   simple: 'Classement simple : le score du quiz coché.', // provisoire
   cumule: (nbQuiz: number, nbCours: number) =>
     `Les scores des ${nbQuiz} quiz cochés sont additionnés (${nbCours} cours).`, // d'après la maquette
+  cumuleParticipants: (nbQuiz: number, n: number) =>
+    `Les scores des ${nbQuiz} quiz cochés sont additionnés pour ${n} participant${n > 1 ? 's' : ''}.`, // maquette
   choisir: 'Choisissez un classement ou créez-en un.', // provisoire
   // Détail d'un classement (QUIZZARD-164) : hors du dossier UC10, textes provisoires.
   participants: (n: number) => `${n} participant${n > 1 ? 's' : ''}`, // provisoire

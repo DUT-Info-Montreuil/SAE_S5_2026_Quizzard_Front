@@ -3,16 +3,19 @@
 /* E7-1 nom du cours et du quiz */
 .ecran-rejoindre-quiz {
   margin: 0;
-  color: color-mix(in srgb, var(--couleur-texte) 75%, var(--couleur-fond));
-  font-weight: 600;
+  margin-bottom: -12px;
+  color: var(--couleur-texte-doux);
+  font-size: 0.9375rem;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 
 .ecran-rejoindre-titre {
   margin: 0;
   font-size: var(--taille-enonce);
-  font-weight: 800;
-  line-height: 1.2;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
 }
 
 .ecran-rejoindre-formulaire {
@@ -24,15 +27,15 @@
 /* E7-2 pseudonyme : carte blanche à fine bordure. Taille de texte ≥ 16 px : pas de zoom automatique sur iOS. */
 .ecran-rejoindre-champ {
   width: 100%;
-  min-height: var(--hauteur-touche-reponse);
-  padding: 0 var(--espace);
+  min-height: 58px;
+  padding: 0 20px;
   border: var(--bordure);
-  border-radius: var(--rayon);
+  border-radius: 18px;
   background: var(--couleur-carte);
   color: var(--couleur-texte);
   font: inherit;
   font-size: var(--taille-reponse);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .ecran-rejoindre-champ:focus-visible {
@@ -46,7 +49,8 @@
 
 .ecran-rejoindre-compteur {
   margin: 0;
-  color: color-mix(in srgb, var(--couleur-texte) 75%, var(--couleur-fond));
+  color: var(--couleur-texte-doux);
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -75,7 +79,7 @@
 .bouton-principal-action {
   margin-top: var(--espace-petit);
   background: var(--couleur-action);
-  box-shadow: 0 var(--arete) 0 color-mix(in srgb, var(--couleur-action) 60%, var(--couleur-texte));
+  box-shadow: 0 var(--arete) 0 var(--couleur-action-arete);
 }
 
 .bouton-principal-action:disabled {
@@ -85,8 +89,9 @@
 /* E7-5 mention d'information, en bas de l'écran */
 .ecran-rejoindre-mention {
   margin: auto 0 0;
-  color: color-mix(in srgb, var(--couleur-texte) 75%, var(--couleur-fond));
-  line-height: 1.5;
+  color: var(--couleur-texte-doux);
+  font-size: 0.75rem;
+  line-height: 1.4;
 }
 
 .ecran-rejoindre-mention a {
@@ -108,6 +113,8 @@
     flex-direction: column;
     gap: var(--espace-petit);
   }
+
+  .ecran-rejoindre-quiz { margin-bottom: 0; }
 
   .ecran-rejoindre-formulaire,
   .ecran-rejoindre-mention {

@@ -30,6 +30,7 @@ export const LIBELLES_QUIZ = {
   remplacer: 'Remplacer',
   retirer: 'Retirer',
   bonneReponse: 'Bonne réponse',
+  saisieEtudiant: 'Saisie de l\'étudiant (texte libre)', // maquette, figure 31
   envoiImage: 'Envoi de l\'image…', // provisoire
   // Question incomplète (UC4) : les phrases détaillées viennent du back (`manques`).
   incomplete: 'Question incomplète', // provisoire
@@ -68,7 +69,8 @@ export const LIBELLES_QUIZ = {
   motif: (n: number) => `Motif ${n}`, // provisoire
   modeMotif: (n: number) => `Mode du motif ${n}`, // provisoire
   modes: { SIMPLE: 'Texte', REGEX: 'Expression régulière' } satisfies Record<ModeMotif, string>, // provisoire
-  ajouterMotif: '+ Motif', // provisoire
+  motifsAcceptes: 'Motifs acceptés', // maquette, figure 31
+  ajouterMotif: '+ Ajouter un motif', // maquette, figure 31
   retirerMotif: (n: number) => `Retirer le motif ${n}`, // provisoire
   tester: 'Tester', // provisoire
   testerMotif: (n: number) => `Tester le motif ${n}`, // provisoire

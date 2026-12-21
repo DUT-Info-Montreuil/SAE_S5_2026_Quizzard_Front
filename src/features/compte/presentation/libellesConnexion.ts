@@ -8,7 +8,7 @@ export const LIBELLES_E1 = {
   motDePasse: 'Mot de passe',
   seConnecter: 'Se connecter',
   note: 'Compte de l\'annuaire de l\'IUT. Le mot de passe n\'est pas conservé.',
-  slogan: 'Des cours qui répondent.',
+  slogan: 'Quizzard',
   accroche: 'Importez votre cours, glissez-y des quiz, animez-les en séance.',
   // TODO(UC1): mention d'information de E1 (cahier §4.4), texte absent de la maquette (plan UC1, U1). Valeur
   // provisoire : celle de E7-5, au vouvoiement ; à valider par le délégué à la protection des données.

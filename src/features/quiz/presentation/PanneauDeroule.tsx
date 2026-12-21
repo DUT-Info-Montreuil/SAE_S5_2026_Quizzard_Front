@@ -57,7 +57,7 @@ export function PanneauDeroule({ deroule, lectureSeule = false, erreurPassage, e
     <section className="carte-reglages" aria-label={L.apresQuestion}>
       <div className="ligne-reglage">
         <span className="carte-reglages-titre" aria-hidden="true">
-          <Icone nom="lecture" taille={14} />
+          <Icone nom="ouvrir" taille={14} />
           {L.apresQuestion}
         </span>
         <Segments

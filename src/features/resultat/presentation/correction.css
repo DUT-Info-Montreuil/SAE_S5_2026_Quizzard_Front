@@ -4,9 +4,9 @@
 body:has(.ecran-correction) { margin: 0; background: var(--couleur-fond); }
 
 .ecran-correction {
-  --texte-doux: color-mix(in srgb, var(--couleur-texte) 70%, var(--couleur-carte));
-  --lavande: color-mix(in srgb, var(--couleur-structure) 30%, var(--couleur-carte));
-  --pastille: color-mix(in srgb, var(--couleur-structure) 12%, var(--couleur-carte));
+  --texte-doux: var(--couleur-texte-doux);
+  --lavande: var(--couleur-ligne-forte);
+  --pastille: var(--couleur-structure-claire);
 
   box-sizing: border-box;
   min-height: 100dvh;
@@ -39,8 +39,8 @@ body:has(.ecran-correction) { margin: 0; background: var(--couleur-fond); }
 .correction-entete {
   display: flex;
   align-items: center;
-  gap: var(--espace);
-  padding: var(--espace-petit) calc(var(--espace) * 1.5);
+  gap: 12px;
+  padding: 10px 21px;
   border-bottom: var(--bordure);
   background: var(--couleur-carte);
 }
@@ -51,11 +51,18 @@ body:has(.ecran-correction) { margin: 0; background: var(--couleur-fond); }
 }
 
 .correction-retour {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-petit);
+  min-height: 36px;
+  margin-bottom: 3px;
   margin-left: auto;
-  padding: var(--espace-petit) var(--espace);
+  padding: 0 var(--espace);
   border: var(--bordure);
   border-radius: var(--rayon);
+  box-shadow: 0 3px 0 var(--couleur-ligne);
   color: var(--couleur-texte);
+  font-size: 0.8125rem;
   font-weight: 600;
   text-decoration: none;
 }
@@ -64,7 +71,7 @@ body:has(.ecran-correction) { margin: 0; background: var(--couleur-fond); }
 
 .correction-corps {
   display: block;
-  padding: calc(var(--espace) * 1.5);
+  padding: 26px 28px 48px;
 }
 
 /* ---------- Question, motifs et test d'un motif (éléments 1 et 4) ---------- */
@@ -77,7 +84,7 @@ body:has(.ecran-correction) { margin: 0; background: var(--couleur-fond); }
 
 .correction-enonce {
   font-size: 1.75rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
@@ -119,13 +126,14 @@ body:has(.ecran-correction) { margin: 0; background: var(--couleur-fond); }
 
 .correction-champ {
   width: min(100%, 20rem);
-  min-height: 36px;
+  min-height: 34px;
   padding: 4px 10px;
   border: var(--bordure);
-  border-radius: 10px;
+  border-radius: var(--rayon);
   background: var(--couleur-carte);
   color: var(--couleur-texte);
   font: inherit;
+  font-size: 0.875rem;
 }
 
 .correction-mode {
@@ -144,13 +152,16 @@ body:has(.ecran-correction) { margin: 0; background: var(--couleur-fond); }
   cursor: pointer;
 }
 
+.correction-mode input { accent-color: var(--couleur-structure); }
+
 .correction-lien-bouton {
   min-height: 36px;
   padding: 0 var(--espace-petit);
   border: 0;
   background: transparent;
-  color: var(--couleur-structure);
+  color: var(--couleur-structure-foncee);
   font: inherit;
+  font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -162,23 +173,23 @@ body:has(.ecran-correction) { margin: 0; background: var(--couleur-fond); }
 
 .correction-test-resultat {
   flex-basis: 100%;
-  min-height: 1.25em;
   color: var(--texte-doux);
   font-size: 0.875rem;
   font-weight: 600;
 }
 
 .correction-reste {
-  margin-bottom: var(--espace-petit);
+  margin-bottom: 12px;
   color: var(--texte-doux);
-  font-weight: 600;
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
 /* ---------- Colonnes : groupes et effet ---------- */
 .correction-colonnes {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
-  gap: var(--espace);
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22.25rem);
+  gap: 21px;
   align-items: start;
 }
 
@@ -196,6 +207,8 @@ body:has(.ecran-correction) { margin: 0; background: var(--couleur-fond); }
 
 /* ---------- Groupes de réponses (éléments 2 et 3) ---------- */
 .correction-groupes-zone {
+  /* Compense l'espacement au-dessus de la première ligne et sous la dernière. */
+  margin-block: -9px;
   overflow-x: auto;
 }
 
@@ -203,12 +216,12 @@ body:has(.ecran-correction) { margin: 0; background: var(--couleur-fond); }
   width: 100%;
   min-width: 34rem;
   border-collapse: separate;
-  border-spacing: 0 8px;
+  border-spacing: 0 9px;
 }
 
 .correction-groupes th,
 .correction-groupes td {
-  padding: 12px var(--espace-petit);
+  padding: 14px var(--espace-petit);
   border-block: var(--bordure);
   background: var(--couleur-carte);
   text-align: left;
@@ -216,21 +229,23 @@ body:has(.ecran-correction) { margin: 0; background: var(--couleur-fond); }
 }
 
 .correction-groupes tr > :first-child {
-  padding-left: var(--espace);
+  padding-left: 18px;
   border-left: var(--bordure);
-  border-radius: var(--rayon) 0 0 var(--rayon);
+  border-radius: var(--rayon-carte) 0 0 var(--rayon-carte);
 }
 
 .correction-groupes tr > :last-child {
-  padding-right: var(--espace);
+  width: 1%;
+  padding-right: 12px;
   border-right: var(--bordure);
-  border-radius: 0 var(--rayon) var(--rayon) 0;
+  border-radius: 0 var(--rayon-carte) var(--rayon-carte) 0;
 }
 
 .correction-reponse {
   min-width: 8rem;
-  max-width: 18rem;
-  font-weight: 700;
+  width: 46%;
+  font-size: 1.0625rem;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
@@ -240,29 +255,29 @@ body:has(.ecran-correction) { margin: 0; background: var(--couleur-fond); }
 
 .correction-effectif strong {
   display: block;
-  font-size: 1.25rem;
-  font-weight: 800;
-  line-height: 1.1;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .correction-effectif span {
   color: var(--texte-doux);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 
 .correction-statut {
   display: inline-block;
-  padding: 2px 10px;
+  padding: 3px 10px;
   border-radius: 999px;
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 
-.correction-statut-acceptee_par_motif { background: color-mix(in srgb, var(--couleur-succes) 15%, var(--couleur-carte)); color: color-mix(in srgb, var(--couleur-succes) 80%, var(--couleur-texte)); }
-.correction-statut-a_examiner { background: color-mix(in srgb, var(--couleur-alerte) 25%, var(--couleur-carte)); color: color-mix(in srgb, var(--couleur-alerte) 40%, var(--couleur-texte)); }
+.correction-statut-acceptee_par_motif { background: var(--couleur-succes-claire); color: var(--couleur-succes-foncee); }
+.correction-statut-a_examiner { background: var(--couleur-alerte-claire); color: var(--couleur-alerte-foncee); }
 .correction-statut-validee { background: var(--couleur-succes); color: var(--couleur-action-texte); }
-.correction-statut-refusee { background: var(--pastille); color: var(--couleur-structure); }
+.correction-statut-refusee { background: var(--pastille); color: var(--couleur-structure-foncee); }
 
 .correction-decision {
   white-space: nowrap;
@@ -271,20 +286,22 @@ body:has(.ecran-correction) { margin: 0; background: var(--couleur-fond); }
 .correction-bouton {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   min-height: 34px;
-  margin-right: 6px;
-  padding: 0 12px;
+  margin: 0 6px 3px 0;
+  padding: 0 14px 0 12px;
   border: var(--bordure);
-  border-radius: 10px;
+  border-radius: var(--rayon);
   background: var(--couleur-carte);
   color: var(--couleur-texte);
   font: inherit;
+  box-shadow: 0 3px 0 var(--couleur-ligne);
   font-size: 0.8125rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 
+.correction-bouton:active:not(:disabled) { transform: translateY(3px); box-shadow: none; }
 .correction-bouton:disabled { cursor: not-allowed; opacity: 0.6; }
 
 /* Choix actuel : fond plein (vert d'eau pour « Valider », bleu nuit pour « Refuser »), jamais la couleur seule : le
@@ -292,12 +309,14 @@ body:has(.ecran-correction) { margin: 0; background: var(--couleur-fond); }
 .correction-valider[aria-pressed="true"] {
   border-color: var(--couleur-succes);
   background: var(--couleur-succes);
+  box-shadow: 0 3px 0 var(--couleur-succes-arete);
   color: var(--couleur-action-texte);
 }
 
 .correction-refuser[aria-pressed="true"] {
   border-color: var(--couleur-texte);
   background: var(--couleur-texte);
+  box-shadow: 0 3px 0 var(--couleur-texte);
   color: var(--couleur-carte);
 }
 
@@ -313,9 +332,9 @@ body:has(.ecran-correction) { margin: 0; background: var(--couleur-fond); }
   top: var(--espace);
   display: flex;
   flex-direction: column;
-  gap: var(--espace-petit);
-  padding: var(--espace);
-  border-radius: calc(var(--rayon) * 1.5);
+  gap: 12px;
+  padding: 23px;
+  border-radius: var(--rayon-grand);
   background: var(--couleur-structure);
   color: var(--couleur-action-texte);
 }
@@ -326,8 +345,9 @@ body:has(.ecran-correction) { margin: 0; background: var(--couleur-fond); }
 }
 
 .correction-effet-total {
-  font-size: 2.5rem;
+  font-size: 3rem;
   font-weight: 800;
+  letter-spacing: -0.02em;
   line-height: 1.1;
 }
 
@@ -340,7 +360,7 @@ body:has(.ecran-correction) { margin: 0; background: var(--couleur-fond); }
 .correction-effet-resume { opacity: 0.9; }
 
 .correction-participants {
-  max-height: 14rem;
+  max-height: 16rem;
   margin: 0;
   padding: 0;
   overflow: auto;
@@ -352,27 +372,29 @@ body:has(.ecran-correction) { margin: 0; background: var(--couleur-fond); }
   display: flex;
   justify-content: space-between;
   gap: var(--espace-petit);
-  padding: 6px 0;
+  padding: 8px 0;
   border-bottom: 1px solid color-mix(in srgb, var(--couleur-action-texte) 25%, transparent);
   font-size: 0.8125rem;
 }
 
 .correction-pseudo { font-weight: 700; overflow-wrap: anywhere; }
-.correction-variation { white-space: nowrap; }
+.correction-variation { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 .correction-effet :focus-visible {
   outline-color: var(--couleur-action-texte);
 }
 
 .correction-recalculer {
-  min-height: var(--hauteur-touche-min);
+  min-height: 41px;
+  margin-bottom: var(--arete);
   border: 0;
   border-radius: var(--rayon);
   background: var(--couleur-action);
-  box-shadow: 0 var(--arete) 0 color-mix(in srgb, var(--couleur-action) 60%, var(--couleur-texte));
+  box-shadow: 0 var(--arete) 0 var(--couleur-action-arete);
   color: var(--couleur-action-texte);
   font: inherit;
-  font-weight: 800;
+  font-size: 0.875rem;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -381,9 +403,12 @@ body:has(.ecran-correction) { margin: 0; background: var(--couleur-fond); }
   transform: translateY(var(--arete));
 }
 
+/* Fond clair plutôt qu'une opacité : le rouge transparent n'était plus lisible sur le violet. */
 .correction-recalculer:disabled {
+  background: color-mix(in srgb, var(--couleur-structure) 30%, var(--couleur-carte));
+  box-shadow: none;
+  color: var(--couleur-texte-doux);
   cursor: not-allowed;
-  opacity: 0.55;
 }
 
 /* ---------- Erreurs ---------- */
@@ -396,7 +421,7 @@ body:has(.ecran-correction) { margin: 0; background: var(--couleur-fond); }
   padding: var(--espace-petit) var(--espace);
   border: 1px solid var(--couleur-action);
   border-radius: var(--rayon);
-  background: color-mix(in srgb, var(--couleur-action) 8%, var(--couleur-carte));
+  background: var(--couleur-action-claire);
   font-weight: 600;
 }
 
@@ -410,7 +435,7 @@ body:has(.ecran-correction) { margin: 0; background: var(--couleur-fond); }
   min-height: 34px;
   padding: 4px var(--espace);
   border: var(--bordure);
-  border-radius: 10px;
+  border-radius: var(--rayon);
   background: var(--couleur-carte);
   color: var(--couleur-texte);
   font: inherit;

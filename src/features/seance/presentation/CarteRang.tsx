@@ -1,4 +1,5 @@
 import { decrireEvolution } from '../../../shared/lib/evolutionRang.ts'
+import { Icone } from '../../../shared/ui/Icone.tsx'
 import type { ResultatQuestion } from '../domain/question.ts'
 
 interface CarteRangProps {
@@ -30,10 +31,11 @@ export function CarteRang({ resultat }: CarteRangProps) {
 
 /** Évolution du rang : symbole visible, texte pour les lecteurs d'écran. */
 function Evolution({ evolution }: { evolution: number }) {
-  const { sens, symbole, nombre, texte } = decrireEvolution(evolution)
+  const { sens, nombre, texte } = decrireEvolution(evolution)
   return (
     <p className="carte-rang-evolution" data-sens={sens}>
-      <span aria-hidden="true">{symbole}{nombre !== null && ` ${nombre}`}</span>
+      <Icone nom={sens} taille={22} />
+      {nombre !== null && <span aria-hidden="true">{nombre}</span>}
       <span className="visuellement-cache">{texte}</span>
     </p>
   )

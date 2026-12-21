@@ -3,8 +3,8 @@
 body:has(.ecran-administration) { margin: 0; background: var(--couleur-fond); }
 
 .ecran-administration {
-  --texte-doux: color-mix(in srgb, var(--couleur-texte) 70%, var(--couleur-carte));
-  --ombre-carte: 0 2px 0 color-mix(in srgb, var(--couleur-texte) 8%, transparent);
+  --texte-doux: var(--couleur-texte-doux);
+  --ombre-carte: 0 2px 0 var(--couleur-ligne);
 
   box-sizing: border-box;
   min-height: 100dvh;
@@ -31,49 +31,50 @@ body:has(.ecran-administration) { margin: 0; background: var(--couleur-fond); }
     align-items: center;
     justify-content: space-between;
     gap: var(--espace);
-    padding: 10px calc(var(--espace) * 1.5);
+    padding: 10px 21px;
     border-bottom: var(--bordure);
     background: var(--couleur-carte);
   }
   & .administration-marque { display: flex; align-items: center; gap: var(--espace); }
-  & .administration-marque h1 { font-size: 1.5rem; font-weight: 800; }
-  & .nom-utilisateur { color: var(--texte-doux); }
+  & .administration-marque h1 { font-size: 1.25rem; font-weight: 700; }
+  & .nom-utilisateur { color: var(--texte-doux); font-size: 0.875rem; }
 
   /* Corps : contenus (3) à gauche, fichiers orphelins (4) à droite, comme la maquette */
   & .administration-corps {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+    grid-template-columns: minmax(0, 15fr) minmax(280px, 8fr);
     align-items: start;
-    gap: calc(var(--espace) * 1.5);
-    padding: calc(var(--espace) * 1.5);
+    gap: 18px;
+    padding: 18px 21px 32px;
   }
   & .administration-annonces, & .administration-corps > .alerte { grid-column: 1 / -1; }
   & .administration-annonces:empty { display: none; }
 
   & .carte {
     border: var(--bordure);
-    border-radius: var(--rayon);
+    border-radius: var(--rayon-carte);
     background: var(--couleur-carte);
     box-shadow: var(--ombre-carte);
   }
   & .administration-section {
     display: flex;
     flex-direction: column;
-    gap: var(--espace);
-    padding: calc(var(--espace) * 1.5);
+    gap: 10px;
+    padding: 16px 17px;
   }
-  & .administration-section h2 { font-size: 1.375rem; font-weight: 700; }
-  & .administration-aide, & .administration-type { color: var(--texte-doux); font-size: 0.875rem; }
+  & .administration-section h2 { font-size: 1.0625rem; font-weight: 700; }
+  & .administration-aide, & .administration-type { color: var(--texte-doux); font-size: 0.75rem; }
 
   /* Tableau des contenus */
   & .administration-tableau { width: 100%; border-collapse: collapse; }
   & .administration-tableau :is(th, td) {
-    padding: 12px var(--espace-petit);
+    padding: 8px 5px;
     border-bottom: var(--bordure);
     text-align: left;
     vertical-align: middle;
   }
-  & .administration-tableau thead th { color: var(--couleur-structure); font-size: 0.875rem; font-weight: 600; }
+  & .administration-tableau thead th { color: var(--texte-doux); font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  & .administration-tableau td { font-size: 0.875rem; }
   & .administration-tableau .nombre { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   & .administration-tableau .action { text-align: right; }
   & .administration-contenu { font-weight: 400; }
@@ -81,23 +82,26 @@ body:has(.ecran-administration) { margin: 0; background: var(--couleur-fond); }
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--espace-petit);
-    font-weight: 700;
+    gap: 2px var(--espace-petit);
+    font-size: 0.875rem;
+    font-weight: 600;
   }
   & .administration-contenu .administration-type { display: block; }
   & .administration-pastille {
     padding: 2px 10px;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--couleur-alerte) 25%, var(--couleur-carte));
-    font-size: 0.75rem;
+    background: var(--couleur-alerte-claire);
+    color: var(--couleur-alerte-foncee);
+    font-size: 0.6875rem;
     font-weight: 600;
   }
 
   & .administration-rappel {
-    padding: 12px var(--espace);
-    border-radius: var(--rayon);
-    background: color-mix(in srgb, var(--couleur-succes) 12%, var(--couleur-carte));
-    color: color-mix(in srgb, var(--couleur-succes) 55%, var(--couleur-texte));
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: var(--couleur-succes-claire);
+    color: var(--couleur-succes-foncee);
+    font-size: 0.75rem;
     font-weight: 600;
   }
 
@@ -106,12 +110,12 @@ body:has(.ecran-administration) { margin: 0; background: var(--couleur-fond); }
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 12px 0;
+    padding: 8px 0;
     border-bottom: var(--bordure);
   }
   & .administration-orphelin-nom { display: flex; flex: 1; flex-direction: column; min-width: 0; }
-  & .administration-orphelin-nom strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  & .administration-taille { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+  & .administration-orphelin-nom strong { overflow: hidden; font-size: 0.875rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  & .administration-taille { font-size: 0.875rem; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
 
   /* Boutons à arête basse (charte), comme E4 */
   & .boutons { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
@@ -125,29 +129,34 @@ body:has(.ecran-administration) { margin: 0; background: var(--couleur-fond); }
     margin-bottom: 3px;
     padding: 6px 16px;
     border: 0;
-    border-radius: 10px;
+    border-radius: var(--rayon);
     background: var(--couleur-structure);
     color: var(--couleur-action-texte);
     font: inherit;
+    font-size: 0.8125rem;
     font-weight: 600;
     cursor: pointer;
   }
   & .bouton-action {
     background: var(--couleur-action);
-    box-shadow: 0 3px 0 color-mix(in srgb, var(--couleur-action) 60%, var(--couleur-texte));
+    box-shadow: 0 3px 0 var(--couleur-action-arete);
   }
   & .bouton-secondaire {
-    border: 1px solid color-mix(in srgb, var(--couleur-texte) 18%, var(--couleur-carte));
+    border: var(--bordure);
     background: var(--couleur-carte);
     color: var(--couleur-texte);
-    box-shadow: 0 3px 0 color-mix(in srgb, var(--couleur-structure) 18%, var(--couleur-carte));
+    box-shadow: 0 3px 0 var(--couleur-ligne);
   }
   /* « Supprimer » de la maquette : contour rouge, texte rouge */
   & .bouton-supprimer {
+    min-height: 26px;
+    margin-bottom: 0;
+    padding: 0 11px;
     border: 2px solid color-mix(in srgb, var(--couleur-action) 55%, var(--couleur-carte));
-    background: var(--couleur-carte);
-    color: var(--couleur-action);
-    font-weight: 700;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--couleur-action) 5%, var(--couleur-carte));
+    color: color-mix(in srgb, var(--couleur-action) 90%, var(--couleur-texte));
+    font-size: 0.75rem;
   }
   & .bouton:active:not(:disabled) { transform: translateY(3px); box-shadow: none; }
   & .bouton:disabled { opacity: 0.6; cursor: not-allowed; }
@@ -158,14 +167,14 @@ body:has(.ecran-administration) { margin: 0; background: var(--couleur-fond); }
     padding: 12px var(--espace);
     border-left: var(--arete) solid var(--couleur-action);
     border-radius: var(--rayon);
-    background: color-mix(in srgb, var(--couleur-action) 10%, var(--couleur-carte));
+    background: var(--couleur-action-claire);
     font-weight: 600;
   }
   & .alerte p + * { margin-top: var(--espace-petit); }
   & .alerte .reference { font-weight: 400; }
   & .succes {
     border-color: var(--couleur-succes);
-    background: color-mix(in srgb, var(--couleur-succes) 12%, var(--couleur-carte));
+    background: var(--couleur-succes-claire);
   }
 
   /* Fenêtre de confirmation */

@@ -4,11 +4,11 @@ import { decrireEvolution } from './evolutionRang.ts'
 
 describe('decrireEvolution', () => {
   it('positif : hausse, ▲ et nombre de places gagnées', () => {
-    expect(decrireEvolution(3)).toEqual({ sens: 'hausse', symbole: '▲', nombre: 3, texte: '3 places gagnées' })
+    expect(decrireEvolution(3)).toEqual({ sens: 'hausse', nombre: 3, texte: '3 places gagnées' })
   })
 
   it('négatif : baisse, ▼ et nombre de places perdues', () => {
-    expect(decrireEvolution(-2)).toEqual({ sens: 'baisse', symbole: '▼', nombre: 2, texte: '2 places perdues' })
+    expect(decrireEvolution(-2)).toEqual({ sens: 'baisse', nombre: 2, texte: '2 places perdues' })
   })
 
   it('une seule place : singulier', () => {
@@ -17,6 +17,6 @@ describe('decrireEvolution', () => {
   })
 
   it('zéro : égalité, = sans nombre, « Rang inchangé »', () => {
-    expect(decrireEvolution(0)).toEqual({ sens: 'egalite', symbole: '=', nombre: null, texte: 'Rang inchangé' })
+    expect(decrireEvolution(0)).toEqual({ sens: 'egalite', nombre: null, texte: 'Rang inchangé' })
   })
 })

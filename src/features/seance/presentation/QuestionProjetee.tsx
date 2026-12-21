@@ -1,3 +1,4 @@
+import { Icone } from '../../../shared/ui/Icone.tsx'
 import type { CibleImageSeance } from '../api/imagesSeance.ts'
 import type { ElementARelier } from '../domain/question.ts'
 import { barres } from '../domain/seanceAnimee.ts'
@@ -7,8 +8,9 @@ import { LIBELLES_ANIMATION as L } from './libellesAnimation.ts'
 import { LIBELLES_IMAGES } from './libellesImagesSeance.ts'
 
 /**
- * E5 : énoncé, propositions avec leur lettre et histogramme des réponses reçues, mis à jour en direct ; une fois la
- * question close, la bonne réponse et le nombre d'étudiants par réponse. Aucune identité : seulement des nombres.
+ * E5 (maquette, figures 33 et 34) : énoncé et image dans une carte, propositions avec leur lettre et, sur leur bord bas,
+ * l'histogramme des réponses reçues, mis à jour en direct ; une fois la question close, la bonne réponse (carte verte et
+ * coche) et le nombre d'étudiants par réponse. Aucune identité : seulement des nombres.
  * Images de la question et des réponses (QUIZZARD-148) : lues sur la route publique de la séance, place réservée,
  * masquées si le serveur ne les sert pas. Écrans intermédiaires (UC14) : hors périmètre de l'UC7.
  */
@@ -19,6 +21,11 @@ export function QuestionProjetee({ seance, adresseImage }: {
 }) {
   const { question, repartition, correction } = seance
   if (question === null) return null
+  const close = correction !== null
+  // Nombre d'étudiants qui ont trouvé : seulement avec une seule bonne proposition. Avec plusieurs, les nombres par
+  // proposition ne disent pas qui les a toutes cochées.
+  const seuleBonne = question.type === 'QCM' && correction?.bonnesPropositions.length === 1 ? correction.bonnesPropositions[0] : null
+  const ontTrouve = correction?.repartition.find((n) => n.idProposition === seuleBonne)?.nombre ?? 0
   const adresse = adresseImage && ((cible: CibleImageSeance) => adresseImage(seance.codeAcces, question.idQuestion, cible))
   /** Élément à relier projeté : son image, puis son libellé (vide pour une image seule). */
   const element = (e: ElementARelier | undefined, cote: 'gauche' | 'droite', rang: number, libelle: string) => (
@@ -37,18 +44,27 @@ export function QuestionProjetee({ seance, adresseImage }: {
 
   return (
     <section className="question-projetee" aria-label={L.questionEnCours}>
-      <h2 className="question-projetee-enonce">{question.enonce}</h2>
-      {question.image && adresse && (
-        <ImageSeance
-          className="image-projetee-question"
-          adresse={adresse({ genre: 'QUESTION' })}
-          dimensions={question.image}
-          alt={LIBELLES_IMAGES.question}
-        />
+      <div className="question-projetee-carte">
+        <h2 className="question-projetee-enonce">{question.enonce}</h2>
+        {question.image && adresse && (
+          <ImageSeance
+            className="image-projetee-question"
+            adresse={adresse({ genre: 'QUESTION' })}
+            dimensions={question.image}
+            alt={LIBELLES_IMAGES.question}
+          />
+        )}
+      </div>
+
+      {correction !== null && question.type === 'QCM' && (
+        <p className="question-projetee-bilan">
+          <Icone nom="coche" taille={24} />
+          {seuleBonne === null ? L.bonneReponse : L.ontTrouve(ontTrouve, correction.total)}
+        </p>
       )}
 
       {question.type === 'QCM' && (
-        <ol className="histogramme">
+        <ol className="histogramme" data-close={close}>
           {barres(question.propositions, repartition, correction).map((b, i) => (
             <li key={b.idProposition} className={b.bonne ? 'histogramme-ligne histogramme-bonne' : 'histogramme-ligne'}>
               <span className={`histogramme-lettre couleur-reponse-${i % 4}`} aria-hidden="true">{b.lettre}</span>
@@ -65,14 +81,28 @@ export function QuestionProjetee({ seance, adresseImage }: {
                   )}
                   {b.libelle}
                 </span>
-                {b.bonne && <span className="histogramme-marque">✓ {L.bonneReponse}</span>}
-                <span className="histogramme-piste" aria-hidden="true">
-                  <span className={`histogramme-barre couleur-reponse-${i % 4}`} style={{ width: `${b.part * 100}%` }} />
-                </span>
               </span>
-              <span className="histogramme-nombre" role="img" aria-label={L.reponsesPour(b.lettre, b.nombre)}>
+              {b.bonne && (
+                <span className="histogramme-marque">
+                  <Icone nom="coche" taille={28} />
+                  <span className="visuellement-cache">{L.bonneReponse}</span>
+                </span>
+              )}
+              {/* Pendant la question, la maquette ne montre que la barre ; le nombre reste lu par les lecteurs d'écran. */}
+              <span
+                className={close ? 'histogramme-nombre' : 'histogramme-nombre visuellement-cache'}
+                role="img"
+                aria-label={L.reponsesPour(b.lettre, b.nombre)}
+              >
                 {b.nombre}
               </span>
+              {!close && (
+                <span
+                  className={`histogramme-barre couleur-reponse-${i % 4}`}
+                  style={{ width: `${b.part * 100}%` }}
+                  aria-hidden="true"
+                />
+              )}
             </li>
           ))}
         </ol>
@@ -105,11 +135,6 @@ export function QuestionProjetee({ seance, adresseImage }: {
           </ul>
         </div>
       )}
-
-      <p className="question-projetee-recues">
-        {L.reponsesRecues} : <strong>{repartition?.total ?? 0}</strong> / {seance.connectes}
-        {correction !== null && <span className="question-projetee-close"> · {L.questionClose}</span>}
-      </p>
     </section>
   )
 }

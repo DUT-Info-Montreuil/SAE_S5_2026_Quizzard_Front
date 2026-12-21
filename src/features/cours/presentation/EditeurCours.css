@@ -77,11 +77,12 @@ body:has(.editeur-cours) {
 /* Boutons : arête basse qui s'enfonce à l'appui (charte §2) */
 .editeur-cours .bouton-action,
 .editeur-cours .bouton-secondaire {
-  min-height: var(--hauteur-touche-min);
+  min-height: 36px;
   padding: 0 var(--espace);
   border-radius: var(--rayon);
   font: inherit;
-  font-weight: 700;
+  font-size: 0.8125rem;
+  font-weight: 600;
   cursor: pointer;
   transition: transform var(--duree-animation), box-shadow var(--duree-animation);
 }
@@ -90,14 +91,14 @@ body:has(.editeur-cours) {
   border: 0;
   background: var(--couleur-action);
   color: var(--couleur-action-texte);
-  box-shadow: 0 var(--arete) 0 color-mix(in srgb, var(--couleur-action) 60%, var(--couleur-texte));
+  box-shadow: 0 var(--arete) 0 var(--couleur-action-arete);
 }
 
 .editeur-cours .bouton-secondaire {
   border: var(--bordure);
   background: var(--couleur-carte);
   color: var(--couleur-texte);
-  box-shadow: 0 var(--arete) 0 color-mix(in srgb, var(--couleur-structure) 15%, var(--couleur-carte));
+  box-shadow: 0 var(--arete) 0 var(--couleur-ligne);
 }
 
 .editeur-cours .bouton-secondaire {
@@ -125,15 +126,15 @@ body:has(.editeur-cours) {
 /* « Insérer » du dialogue reste inactif tant qu'aucun classement n'est choisi (UC11) : visiblement grisé. */
 .editeur-cours .bouton-action:disabled {
   background: color-mix(in srgb, var(--couleur-structure) 20%, var(--couleur-fond));
-  color: color-mix(in srgb, var(--couleur-texte) 75%, var(--couleur-fond));
+  color: var(--couleur-texte-doux);
   box-shadow: none;
   cursor: not-allowed;
 }
 
 .editeur-cours .bouton-petit {
-  min-height: 32px;
+  min-height: 30px;
   padding: 0 12px;
-  font-size: 0.875rem;
+  font-size: 0.75rem;
 }
 
 /* Élément 9 : nombre de quiz à réappliquer */
@@ -141,8 +142,8 @@ body:has(.editeur-cours) {
   min-width: 22px;
   padding: 0 6px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--couleur-iut) 14%, var(--couleur-carte));
-  color: color-mix(in srgb, var(--couleur-action) 75%, var(--couleur-texte));
+  background: var(--couleur-action-claire);
+  color: var(--couleur-action-foncee);
   font-size: 0.8125rem;
   text-align: center;
 }
@@ -154,7 +155,7 @@ body:has(.editeur-cours) {
   padding: var(--espace);
   border: 2px dashed color-mix(in srgb, var(--couleur-texte) 25%, var(--couleur-fond));
   border-radius: var(--rayon);
-  color: color-mix(in srgb, var(--couleur-texte) 75%, var(--couleur-fond));
+  color: var(--couleur-texte-doux);
   text-align: center;
 }
 
@@ -163,29 +164,31 @@ body:has(.editeur-cours) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px var(--espace);
-  padding: 12px calc(var(--espace) * 1.5);
+  gap: 10px 12px;
+  padding: 10px 21px;
+  background: var(--couleur-carte);
 }
 
 /* Retour vers « Mes cours » (QUIZZARD-142), comme l'ancien en-tête EnteteCours */
 .editeur-cours .lien-retour {
-  color: var(--couleur-structure);
-  font-weight: 600;
+  margin-bottom: var(--arete);
+  text-decoration: none;
   white-space: nowrap;
 }
 
 .entete-editeur-titre {
   margin: 0;
-  font-size: var(--taille-reponse);
-  font-weight: 800;
+  font-size: 1rem;
+  font-weight: 700;
   overflow-wrap: anywhere;
 }
 
 .entete-editeur-version {
   padding: 4px 12px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--couleur-structure) 10%, var(--couleur-carte));
-  color: var(--couleur-structure);
+  background: var(--couleur-structure-claire);
+  color: var(--couleur-structure-foncee);
+  font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -194,7 +197,7 @@ body:has(.editeur-cours) {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: var(--espace-petit);
+  gap: 12px;
   margin-left: auto;
 }
 
@@ -218,7 +221,7 @@ body:has(.editeur-cours) {
 
 .bandeau-erreur {
   border-left: var(--arete) solid var(--couleur-action);
-  background: color-mix(in srgb, var(--couleur-action) 10%, var(--couleur-carte));
+  background: var(--couleur-action-claire);
 }
 
 .bandeau-erreur-message {
@@ -232,14 +235,14 @@ body:has(.editeur-cours) {
 
 .bandeau-lecture-seule {
   border-left: var(--arete) solid var(--couleur-alerte);
-  background: color-mix(in srgb, var(--couleur-alerte) 22%, var(--couleur-carte));
+  background: var(--couleur-alerte-claire);
 }
 
 /* Corps : aperçu (élément 4) et emplacement des éléments 5 à 18 */
 .editeur-cours-corps {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) calc(var(--espace) * 20);
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 30.5vw, 420px);
   min-height: 0;
   border-top: var(--bordure);
 }
@@ -257,9 +260,8 @@ body:has(.editeur-cours) {
 .editeur-cours-panneau {
   min-height: 0;
   overflow-y: auto;
-  padding: 12px;
+  padding: 14px 16px;
   border-left: var(--bordure);
-  background: color-mix(in srgb, var(--couleur-structure) 5%, var(--couleur-fond));
 }
 
 .editeur-cours-question {
@@ -320,7 +322,7 @@ body:has(.editeur-cours) {
   max-width: calc(var(--espace) * 60);
   padding: var(--espace);
   border: var(--bordure);
-  border-radius: calc(var(--rayon) * 2);
+  border-radius: var(--rayon-grand);
   background: var(--couleur-carte);
 }
 
@@ -339,12 +341,12 @@ body:has(.editeur-cours) {
 
 .apercu-encadre-quiz {
   border-color: var(--couleur-iut);
-  background: color-mix(in srgb, var(--couleur-iut) 12%, var(--couleur-carte));
+  background: var(--couleur-action-claire);
 }
 
 .apercu-encadre-classement {
   border-color: color-mix(in srgb, var(--couleur-alerte) 60%, var(--couleur-texte));
-  background: color-mix(in srgb, var(--couleur-alerte) 22%, var(--couleur-carte));
+  background: var(--couleur-alerte-claire);
 }
 
 .apercu-type {
@@ -355,7 +357,7 @@ body:has(.editeur-cours) {
 }
 
 .apercu-encadre-quiz .apercu-type {
-  color: color-mix(in srgb, var(--couleur-action) 70%, var(--couleur-texte));
+  color: var(--couleur-action-foncee);
 }
 
 .apercu-question {
@@ -393,19 +395,21 @@ body:has(.editeur-cours) {
 
 /* Éléments 2 et 3 : bande des pages et boutons « Insérer un quiz ici » */
 .liste-pages {
+  /* Repère des textes cachés des miniatures : sans lui, ils élargissaient la page entière. */
+  position: relative;
   display: flex;
   align-items: center;
-  gap: var(--espace-petit);
-  padding: 12px calc(var(--espace) * 1.5);
+  gap: 7px;
+  padding: 14px 21px;
   border-top: var(--bordure);
-  background: color-mix(in srgb, var(--couleur-structure) 8%, var(--couleur-fond));
+  background: var(--couleur-carte);
   overflow-x: auto;
 }
 
 .liste-pages-elements {
   display: flex;
   align-items: center;
-  gap: var(--espace-petit);
+  gap: 7px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -414,7 +418,7 @@ body:has(.editeur-cours) {
 .liste-pages-element {
   display: flex;
   align-items: center;
-  gap: var(--espace-petit);
+  gap: 7px;
 }
 
 .miniature {
@@ -422,11 +426,10 @@ body:has(.editeur-cours) {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: var(--espace-petit);
-  width: calc(var(--espace) * 7);
-  min-height: calc(var(--espace) * 4.5);
-  font-size: 0.8125rem;
-  padding: var(--espace-petit);
+  gap: 4px;
+  width: 104px;
+  min-height: 88px;
+  padding: 9px;
   border: var(--bordure);
   border-radius: var(--rayon);
   background: var(--couleur-carte);
@@ -438,43 +441,48 @@ body:has(.editeur-cours) {
 
 .miniature[aria-current="true"] {
   outline: var(--arete) solid var(--couleur-structure);
-  outline-offset: 0;
+  outline-offset: 1px;
 }
 
 .miniature:hover {
-  box-shadow: 0 var(--arete) 0 color-mix(in srgb, var(--couleur-structure) 15%, var(--couleur-carte));
+  box-shadow: 0 var(--arete) 0 var(--couleur-ligne);
 }
 
 .miniature-quiz {
   border: 2px solid var(--couleur-iut);
-  background: color-mix(in srgb, var(--couleur-iut) 12%, var(--couleur-carte));
-  color: color-mix(in srgb, var(--couleur-action) 70%, var(--couleur-texte));
+  background: var(--couleur-action-claire);
+  color: var(--couleur-action-foncee);
 }
 
 .miniature-classement {
-  border: 2px solid color-mix(in srgb, var(--couleur-alerte) 60%, var(--couleur-texte));
-  background: color-mix(in srgb, var(--couleur-alerte) 22%, var(--couleur-carte));
+  border: 2px solid var(--couleur-alerte);
+  background: var(--couleur-alerte-claire);
+  color: var(--couleur-alerte-foncee);
 }
 
 .miniature-type {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
 .miniature-titre {
   overflow: hidden;
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .miniature-position {
-  font-size: 0.75rem;
+  color: var(--couleur-texte-doux);
+  font-size: 0.6875rem;
   font-weight: 600;
 }
+
+:is(.miniature-quiz, .miniature-classement) .miniature-position { color: inherit; }
 
 .icone-page {
   flex: none;
@@ -485,10 +493,10 @@ body:has(.editeur-cours) {
   flex: none;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   padding: 0;
-  border: 2px dashed var(--couleur-structure);
+  border: 2px dashed var(--couleur-ligne-forte);
   border-radius: 50%;
   background: var(--couleur-carte);
   color: var(--couleur-structure);
@@ -500,7 +508,7 @@ body:has(.editeur-cours) {
 }
 
 .bouton-inserer:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--couleur-structure) 10%, var(--couleur-carte));
+  background: var(--couleur-structure-claire);
 }
 
 .bouton-inserer:disabled {
@@ -552,7 +560,7 @@ body:has(.editeur-cours) {
 
 .dialogue-quiz-option:has(input:checked) {
   border-color: var(--couleur-structure);
-  background: color-mix(in srgb, var(--couleur-structure) 10%, var(--couleur-carte));
+  background: var(--couleur-structure-claire);
 }
 
 /* UC11 : choix du type de page (deux options côte à côte) et états de la liste des classements */

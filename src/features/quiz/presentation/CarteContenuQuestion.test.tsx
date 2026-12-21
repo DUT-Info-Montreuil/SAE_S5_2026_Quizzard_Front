@@ -154,7 +154,7 @@ describe('réponse libre : motifs (élément 13)', () => {
     await userEvent.type(screen.getByRole('textbox', { name: 'Motif 1' }), 't[[cr]p')
     await userEvent.click(screen.getByRole('radio', { name: 'Expression régulière' }))
     expect((onContenu.mock.lastCall?.[0] as ContenuEdite).motifs[0]).toMatchObject({ motif: 't[cr]p', mode: 'REGEX' })
-    await userEvent.click(screen.getByRole('button', { name: '+ Motif' }))
+    await userEvent.click(screen.getByRole('button', { name: '+ Ajouter un motif' }))
     expect(screen.getAllByRole('textbox', { name: /^Motif / })).toHaveLength(2)
   })
 

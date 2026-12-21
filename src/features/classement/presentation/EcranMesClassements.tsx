@@ -95,7 +95,7 @@ export function EcranMesClassements({ chargerQuiz, onNonConnecte, api, compte }:
           <span className="mes-classements-ecran">{L.ecran}</span>
         </div>
         <div className="boutons">
-          <Link className="bouton bouton-secondaire" to="/cours">← {L.mesCours}</Link>
+          <Link className="bouton bouton-secondaire" to="/cours"><Icone nom="retour" /> {L.mesCours}</Link>
           {compte}
         </div>
       </header>
@@ -136,8 +136,9 @@ export function EcranMesClassements({ chargerQuiz, onNonConnecte, api, compte }:
 
           {choisi !== null && (
             <section className="classements-detail" aria-labelledby={`${idNom}-titre`}>
-              <h1 id={`${idNom}-titre`}>{detail?.nom ?? choisi.nom}</h1>
-              <p>
+              {/* Détail affiché : le nom, modifiable, sert de titre (maquette, élément 3). */}
+              <h1 id={`${idNom}-titre`} className={detail === null ? undefined : 'visuellement-cache'}>{detail?.nom ?? choisi.nom}</h1>
+              <p className="classements-resume">
                 {detail === null
                   ? L.resume(choisi.nbQuiz, choisi.nbCours)
                   : `${L.resume(detail.nbQuiz, detail.nbCours)} · ${L.participants(detail.nombreParticipants)}`}
@@ -171,7 +172,7 @@ export function EcranMesClassements({ chargerQuiz, onNonConnecte, api, compte }:
               />
               {erreurNom !== undefined && <p id={idErreurNom} className="champ-erreur">{erreurNom}</p>}
 
-              <h2 className={detail === null ? 'visuellement-cache' : undefined}>{L.quizRelies}</h2>
+              <h2 className="visuellement-cache">{L.quizRelies}</h2>
               {e.quiz?.phase === 'CHARGEMENT' && <p role="status">{L.chargement}</p>}
               {e.quiz?.phase === 'ECHEC' && <Echec etat={e.quiz} onReessayer={e.rechargerQuiz} />}
               {e.quiz?.phase === 'PRETE' && (
@@ -184,7 +185,11 @@ export function EcranMesClassements({ chargerQuiz, onNonConnecte, api, compte }:
                   <Icone nom="personnes" />
                   {typeSelonNombre(f.coches.length) === 'SIMPLE'
                     ? L.simple
-                    : L.cumule(f.coches.length, nombreDeCours(cours, f.coches))}
+                    // Le back ne donne le nombre de participants que pour le classement enregistré : dès que la sélection
+                    // change, il n'est plus connu.
+                    : detail !== null && !aDesModifications(detail, detail.nom, f.coches)
+                      ? L.cumuleParticipants(f.coches.length, detail.nombreParticipants)
+                      : L.cumule(f.coches.length, nombreDeCours(cours, f.coches))}
                 </p>
               )}
 

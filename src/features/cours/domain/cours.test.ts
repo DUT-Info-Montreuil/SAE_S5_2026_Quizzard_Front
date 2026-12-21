@@ -19,12 +19,12 @@ describe('sigleCours', () => {
 describe('résumé et état', () => {
   it('prêt avec des quiz', () => {
     expect(etatCours(cours())).toBe('PRET')
-    expect(resumeVersion(cours())).toBe('v3 · 6 pages · 2 quiz')
+    expect(resumeVersion(cours())).toBe('v3 · 6 pages, 2 quiz')
   })
 
   it('sans quiz', () => {
     expect(etatCours(cours({ nbQuiz: 0 }))).toBe('SANS_QUIZ')
-    expect(resumeVersion(cours({ nbQuiz: 0, nbPages: 1 }))).toBe('v3 · 1 page · aucun quiz')
+    expect(resumeVersion(cours({ nbQuiz: 0, nbPages: 1 }))).toBe('v3 · 1 page, aucun quiz')
   })
 })
 

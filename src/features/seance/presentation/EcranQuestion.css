@@ -3,18 +3,22 @@
 /* Bandeau d'arrivée en cours de route */
 .bandeau-arrivee {
   margin: 0;
-  padding: 12px var(--espace);
+  padding: 10px 12px;
   border-radius: var(--rayon);
-  background: color-mix(in srgb, var(--couleur-alerte) 22%, var(--couleur-carte));
+  background: var(--couleur-alerte-claire);
+  color: var(--couleur-alerte-foncee);
+  font-size: 0.8125rem;
   font-weight: 600;
+  line-height: 1.4;
 }
 
 /* E8-2 énoncé */
 .ecran-question-enonce {
   margin: 0;
-  font-size: var(--taille-enonce);
-  font-weight: 800;
-  line-height: 1.2;
+  font-size: 1.4375rem;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 
@@ -23,7 +27,7 @@
   margin: 0;
   padding: var(--espace-petit);
   border-radius: var(--rayon);
-  background: color-mix(in srgb, var(--couleur-structure) 10%, var(--couleur-carte));
+  background: var(--couleur-structure-claire);
 }
 
 /* Image de la question (QUIZZARD-148) : place réservée aux proportions reçues (aspect-ratio en ligne), 40 % de la
@@ -75,17 +79,17 @@
   gap: 12px;
   width: 100%;
   min-height: var(--hauteur-touche-reponse);
-  padding: var(--espace-petit) 12px;
+  padding: var(--espace-petit) 14px;
   border: var(--bordure);
-  border-radius: var(--rayon);
+  border-radius: var(--rayon-carte);
   background: var(--couleur-carte);
   color: var(--couleur-texte);
   font: inherit;
-  font-size: var(--taille-reponse);
-  font-weight: 600;
+  font-size: 1.125rem;
+  font-weight: 500;
   text-align: left;
   cursor: pointer;
-  box-shadow: 0 var(--arete) 0 color-mix(in srgb, var(--couleur-structure) 15%, var(--couleur-carte));
+  box-shadow: 0 var(--arete) 0 var(--couleur-ligne);
   transition: transform var(--duree-animation), box-shadow var(--duree-animation);
 }
 
@@ -96,7 +100,7 @@
 
 .carte-reponse[data-coche="true"] {
   border: 2px solid var(--couleur-structure);
-  background: color-mix(in srgb, var(--couleur-structure) 8%, var(--couleur-carte));
+  background: var(--couleur-structure-claire);
   box-shadow: 0 var(--arete) 0 var(--couleur-structure);
 }
 
@@ -121,11 +125,11 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
   color: var(--couleur-carte);
-  font-size: var(--taille-reponse);
+  font-size: 1.125rem;
   font-weight: 800;
 }
 
@@ -143,7 +147,7 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  border: 2px solid color-mix(in srgb, var(--couleur-texte) 40%, var(--couleur-carte));
+  border: 2px solid var(--couleur-ligne-forte);
   border-radius: 50%;
   color: var(--couleur-carte);
   font-size: 1rem;
@@ -192,7 +196,7 @@
 }
 
 .carte-relier:disabled:not([data-coche="true"]) {
-  color: color-mix(in srgb, var(--couleur-texte) 75%, var(--couleur-carte));
+  color: var(--couleur-texte-doux);
 }
 
 /* Réponse libre */
@@ -225,7 +229,7 @@
 .zone-libre-compteur {
   margin: 0;
   align-self: flex-end;
-  color: color-mix(in srgb, var(--couleur-texte) 75%, var(--couleur-fond));
+  color: var(--couleur-texte-doux);
   font-variant-numeric: tabular-nums;
 }
 
@@ -243,6 +247,7 @@
 
   .ecran-question-enonce {
     max-width: var(--longueur-ligne-max);
+    font-size: var(--taille-enonce);
   }
 
   .zone-qcm {
