@@ -245,7 +245,7 @@ body:has(.ecran-classement) {
 /* Rang inchangé : la maquette ne montre rien sur le podium ; le texte reste lu par les lecteurs d'écran. */
 .podium-participant .classement-evolution[data-sens='egalite'] svg { display: none; }
 
-/* ---------- Pied : logo et « Page suivante du cours » ---------- */
+/* ---------- Pied : logo et « Retour au quiz » ---------- */
 .classement-pied {
   display: flex;
   align-items: center;

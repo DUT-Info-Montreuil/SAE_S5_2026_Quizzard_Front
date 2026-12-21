@@ -102,7 +102,7 @@ export function EcranQuizEnCours({ onQuitter, onAfficherClassement, ...options }
         </p>
         {seance.question !== null && prochainPassage === null && (
           <p className="ecran-projete-recues">
-            {L.reponsesRecues} : <strong>{seance.repartition?.total ?? 0}</strong> / {seance.connectes}
+            {L.reponsesRecues} : {seance.repartition?.total ?? 0} / {seance.connectes}
           </p>
         )}
         {close && <p className="visuellement-cache" role="status">{L.questionClose}</p>}

@@ -2,6 +2,7 @@ import { LogoIut } from '../../../shared/ui/LogoIut.tsx'
 import type { CibleImageSeance } from '../api/imagesSeance.ts'
 import { reponseComplete } from '../domain/question.ts'
 import type { Question, ReponseSaisie } from '../domain/question.ts'
+import { BoutonAgrandir } from './BoutonAgrandir.tsx'
 import { Decompte } from './Decompte.tsx'
 import { ImageSeance } from './ImageSeance.tsx'
 import { LIBELLES_IMAGES } from './libellesImagesSeance.ts'
@@ -71,6 +72,12 @@ export function EcranQuestion({
                 adresse={adresseImage({ genre: 'QUESTION' })}
                 dimensions={question.image}
                 alt={LIBELLES_IMAGES.question}
+              />
+              <BoutonAgrandir
+                key={question.idQuestion}
+                adresse={adresseImage({ genre: 'QUESTION' })}
+                alt={LIBELLES_IMAGES.question}
+                surImage
               />
             </figure>
           )}

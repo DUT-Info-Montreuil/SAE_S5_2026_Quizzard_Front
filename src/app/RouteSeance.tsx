@@ -28,7 +28,7 @@ export function RouteSeance() {
       idSession={Number(idSession)}
       onNonConnecte={() => navigate(`/connexion?retour=${encodeURIComponent(pathname)}`)}
       onQuitter={() => navigate(retour)}
-      // UC11 : E6 « Classement », avec le même retour vers l'éditeur ; « Page suivante du cours » revient ici.
+      // UC11 : E6 « Classement », avec le même retour vers l'éditeur ; « Retour au quiz » revient ici.
       onAfficherClassement={() => navigate(`/seances/${idSession}/classement`, { state })}
     />
   )

@@ -5,7 +5,7 @@
 export type NomIcone =
   | 'liste' | 'lien' | 'texte' | 'eclair' | 'cadenas' | 'image' | 'horloge' | 'document' | 'lecture'
   | 'poignee' | 'coche' | 'trophee' | 'plus' | 'croix' | 'personnes' | 'ouvrir' | 'crayon' | 'telecharger' | 'drapeau'
-  | 'hausse' | 'baisse' | 'egalite' | 'retour'
+  | 'hausse' | 'baisse' | 'egalite' | 'retour' | 'agrandir'
 
 const TRACES: Record<NomIcone, string[]> = {
   liste: ['M9 6h11', 'M9 12h11', 'M9 18h11', 'M4.5 6h.01', 'M4.5 12h.01', 'M4.5 18h.01'],
@@ -39,6 +39,8 @@ const TRACES: Record<NomIcone, string[]> = {
   egalite: ['M4 9h16', 'M4 15h16'],
   // Flèche des boutons « ← Mes cours » (E4) et « ← Résultats » (E11).
   retour: ['M20 12H4', 'M10 6l-6 6 6 6'],
+  // Image de la question ou d'une réponse en plein écran (E8, QUIZZARD-189).
+  agrandir: ['M14 4h6v6', 'M20 4l-7 7', 'M10 20H4v-6', 'M4 20l7-7'],
 }
 
 export function Icone({ nom, taille = 16, className }: { nom: NomIcone, taille?: number, className?: string }) {

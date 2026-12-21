@@ -47,12 +47,12 @@ describe('RouteClassement', () => {
     expect(faux.mock.calls.map(([url]) => new URL(String(url)).pathname)).toContain('/api/sessions/7/classement')
   })
 
-  it('« Page suivante du cours » : retour à E5, avec le même état (retour vers l\'éditeur conservé)', async () => {
+  it('« Retour au quiz » : retour à E5, avec le même état (retour vers l\'éditeur conservé)', async () => {
     monter(
       { pathname: '/seances/7/classement', state: { retour: '/cours/3/editeur' } },
       (chemin) => reponse(chemin === '/api/sessions/7/classement' ? CORPS : { codeAcces: 'AB12' }),
     )
-    await userEvent.click(await screen.findByRole('button', { name: 'Page suivante du cours' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Retour au quiz' }))
     expect(await screen.findByText('ailleurs : /seances/7 {"retour":"/cours/3/editeur"}')).toBeInTheDocument()
   })
 

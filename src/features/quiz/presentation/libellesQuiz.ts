@@ -124,7 +124,7 @@ export const LIBELLES_QUIZ = {
   delaiPassage: 'Passage après (s)', // provisoire
   delaiEcran: (ecran: string) => `Délai après la clôture de l'écran « ${ecran} », en secondes`,
   bornesDelai: (min: number, max: number) => `De ${min} à ${max} s`,
-  dureeQuiz: 'Durée par défaut', // provisoire (UC5 : absent de la maquette)
+  dureeQuiz: 'Temps par question', // QUIZZARD-190 (absent de la maquette)
 
   // En-tête (élément 10)
   enregistrer: 'Enregistrer',

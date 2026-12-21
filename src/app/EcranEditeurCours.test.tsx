@@ -261,7 +261,7 @@ describe('EcranEditeurCours, durée par défaut du quiz (UC5)', () => {
     }
     monter(apiDuree)
     await userEvent.click(await screen.findByRole('button', { name: /Page de quiz/ }))
-    const champ = await screen.findByLabelText('Durée par défaut')
+    const champ = await screen.findByLabelText('Temps par question')
     expect(champ).toHaveValue('20')
     await userEvent.clear(champ)
     await userEvent.type(champ, '5')
@@ -278,6 +278,6 @@ describe('EcranEditeurCours, durée par défaut du quiz (UC5)', () => {
   it('séance en cours (modifiable faux) : champ en lecture seule', async () => {
     monter({ lireDuree: async () => ({ idQuiz: 40, dureeParDefautSec: 30, modifiable: false, questions: [] }), definirDuree: vi.fn() })
     await userEvent.click(await screen.findByRole('button', { name: /Page de quiz/ }))
-    expect(await screen.findByLabelText('Durée par défaut')).toHaveAttribute('readonly')
+    expect(await screen.findByLabelText('Temps par question')).toHaveAttribute('readonly')
   })
 })

@@ -11,14 +11,14 @@ interface Props {
   classement: ClassementAffiche
   /** Bandeau discret : le classement affiché peut ne plus être à jour (la relecture continue). */
   connexionPerdue?: boolean
-  /** « Page suivante du cours » (E6-5) : reprend la présentation. */
+  /** « Retour au quiz » (E6-5) : reprend la présentation. */
   onPageSuivante(): void
 }
 
 /**
  * E6 « Classement », projeté en salle (UC11) : composant de présentation, le classement vient du hook
  * `useClassementEnDirect`. Titre « simple » ou « cumulé » avec le quiz classé (E6-1), podium animé (E6-2), évolution
- * (E6-3), suite défilante (E6-4), « Page suivante du cours » (E6-5). Pseudonymes et scores seulement : aucune identité
+ * (E6-3), suite défilante (E6-4), « Retour au quiz » (E6-5). Pseudonymes et scores seulement : aucune identité
  * d'étudiant (CLAUDE.md, règle 6).
  */
 export function EcranClassement({ classement, connexionPerdue = false, onPageSuivante }: Props) {
@@ -46,7 +46,7 @@ export function EcranClassement({ classement, connexionPerdue = false, onPageSui
           <LogoIut />
           <button type="button" className="classement-bouton" onClick={onPageSuivante}>
             <Icone nom="ouvrir" />
-            {L.pageSuivante}
+            {L.retourQuiz}
           </button>
         </footer>
       </div>

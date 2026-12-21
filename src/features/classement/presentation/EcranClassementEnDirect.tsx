@@ -5,7 +5,7 @@ import { EcranClassement } from './EcranClassement.tsx'
 import { LIBELLES_CLASSEMENT as L } from './libellesClassement.ts'
 
 interface Props extends OptionsClassementEnDirect {
-  /** « Page suivante du cours » : reprend la présentation (E5, tant que le cours n'est pas projeté en séance). */
+  /** « Retour au quiz » : reprend la présentation (E5, tant que le cours n'est pas projeté en séance). */
   onPageSuivante: () => void
   /** Séance inaccessible : retour d'où l'on vient. */
   onQuitter: () => void

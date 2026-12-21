@@ -189,9 +189,9 @@ body:has(.ecran-projete) {
 
 .ecran-projete-connectes strong { font-weight: inherit; font-variant-numeric: tabular-nums; }
 
-/* Réponses reçues : absent de la maquette, gardé pour savoir quand clore */
-.ecran-projete-recues { color: var(--couleur-texte-doux); white-space: nowrap; }
-.ecran-projete-recues strong { font-variant-numeric: tabular-nums; }
+/* Réponses reçues : absent de la maquette, gardé pour savoir quand clore. Même graisse et mêmes chiffres dans toute la
+   phrase (QUIZZARD-186). */
+.ecran-projete-recues { color: var(--couleur-texte-doux); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* E5-5 : anneau du temps restant, en haut à droite */
 .anneau {

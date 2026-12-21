@@ -161,7 +161,8 @@ Chaque écran a été comparé à sa maquette (figures 28 à 40, à la taille de
 | E1 | « Quizzard » au lieu de « Des cours qui répondent. » | Choix de l'équipe (21/12/2026) |
 | E1 | Lien vers la mention d'information | RGPD (QUIZZARD-79) |
 | E2 | « Mes classements » au lieu de « Mes leaderboards » ; « Nouvelle version » grisé | Libellé du tableau §5.2.2 ; UC6 à venir |
-| E3 | Bouton « ← Mes cours », « Durée par défaut », « Durée maximale », image d'une réponse, « Déplacer » / « Retirer » / « Supprimer la question » | Fonctions ajoutées après la maquette (QUIZZARD-142, UC5, UC13, QUIZZARD-147, 143) ; la barre du quiz passe sur deux lignes à 1280 px |
+| E3 | Bouton « ← Mes cours », « Temps par question » (QUIZZARD-190), « Durée maximale », image d'une réponse, « Déplacer » / « Retirer » / « Supprimer la question » | Fonctions ajoutées après la maquette (QUIZZARD-142, UC5, UC13, QUIZZARD-147, 143) ; la barre du quiz passe sur deux lignes à 1280 px |
+| E3 | Titre d'une miniature sur trois lignes au plus, puis « … » | Un titre long débordait (QUIZZARD-175) |
 | E3 | Mode et test par motif, au lieu d'un seul test | UC4 |
 | E3 | Pages numérotées par position dans le cours ; « Réappliquer » absent | QUIZZARD-155 ; UC6 à venir |
 | E4 | Séances closes au lieu du nombre de participants par quiz | Donnée absente de l'API (QUIZZARD-168) |
@@ -171,6 +172,7 @@ Chaque écran a été comparé à sa maquette (figures 28 à 40, à la taille de
 | E5 | Lien complet au lieu d'un code court | Le code d'accès du back fait 22 caractères |
 | E5 | Question close : lien d'accès gardé sans QR code | On peut rejoindre à tout moment ; la place manque pour le QR code |
 | E5, E8 | Lettre D en bleu nuit sur l'orange ; réponses fausses moins estompées sur E5 | Contraste (§1.2) |
+| E6 | « Retour au quiz » au lieu de « Page suivante du cours » | QUIZZARD-187 |
 | E6 | Évolution aussi sur le podium | Élément 3 du tableau §5.2.6 |
 | E7 | « Entrer dans le quiz » au lieu de « Rejoindre » ; compteur de caractères | Libellé du tableau §5.2.7 (E7-3) |
 | E7 | Formulaire du compte IUT absent | UC15 |
@@ -247,7 +249,7 @@ Les éléments 5 à 10 et 12 à 18 sont des composants de la feature `quiz` (`Pa
 `BarreQuiz`, `BoutonEnregistrer`) et `BoutonReappliquer` (`cours`), assemblés dans `app` ; sur la route
 réelle, `app/EcranEditeurCours` (avec le hook `app/useQuestionsEditeur`) branche l'élément 11 (UC7), pour l'UC4 les éléments 4, 5, 6, 7, 10, 13 et 18
 (`ApercuContenu`, `PanneauContenu`, `CarteContenuQuestion`, `BoutonEnregistrer`), pour l'UC13 le barème et la durée de la question
-(éléments 8 et 12, `CarteBareme`) pour l'UC14 le déroulé (éléments 14 à 17, hook `useDeroule`) et pour l'UC5 la durée par défaut du quiz (champ
+(éléments 8 et 12, `CarteBareme`) pour l'UC14 le déroulé (éléments 14 à 17, hook `useDeroule`) et pour l'UC5 la durée par défaut du quiz (champ « Temps par question »,
 `ChampDureeQuiz` dans `BarreQuiz`, hook `useDureeQuiz`, `/api/quiz/{idQuiz}/duree`, 10 s à 10 min) : quand une page de
 quiz est sélectionnée, `BarreQuiz` (mode, cours en séance) et `PanneauDeroule` (passage manuel ou automatique avec son
 délai, écrans de la question de la page avec leur délai, sous le barème) lisent `/api/quiz/{idQuiz}/deroule` ; le même
@@ -363,7 +365,7 @@ En place pour l'UC11 sur `/seances/:idSession/classement` : `EcranClassement` (p
 `useClassementEnDirect` (`EcranClassementEnDirect`). Maquette : `docs/maquettes/E6.png` (figure 35) : panneau violet
 (titre « Classement simple » ou « Classement cumulé », sous-titre « quiz · n participants », podium 2ᵉ, 1ᵉʳ, 3ᵉ avec
 pastille d'initiale, pseudonyme et score), panneau clair à droite (suite du 4ᵉ rang au dernier, défilante au clavier et à
-la molette, sans défilement automatique), logo de l'IUT et « Page suivante du cours ». Texte d'au moins 24 px, plein
+la molette, sans défilement automatique), logo de l'IUT et « Retour au quiz ». Texte d'au moins 24 px, plein
 écran, couleurs par variables. Montée et descente en **700 ms** (`transform`, technique FLIP) ; avec
 `prefers-reduced-motion`, aucun glissement, fondu de 150 ms. Évolution : chevron et nombre de places, ou signe égal, vert et rouge en plus (icônes `hausse`, `baisse`, `egalite`) ; texte
 « n places gagnées » pour les lecteurs d'écran ; zone `aria-live` polie : trio de tête et nombre de participants. Avant la
@@ -374,7 +376,7 @@ première clôture : « Le classement s'affichera après la première question. 
 - Podium animé des trois premiers : pseudonyme, score.
 - Évolution : symbole et nombre de places gagnées ou perdues.
 - Suite du classement : rang, pseudonyme, score ; défilement au-delà de 8 participants.
-- « Page suivante du cours » : reprend la présentation.
+- « Retour au quiz » : revient à E5 (« Page suivante du cours » dans le cahier, renommé par QUIZZARD-187).
 
 ### E7 – Rejoindre (étudiant, smartphone ou ordinateur) · UC8, UC15
 
@@ -415,8 +417,9 @@ n'est pas relu par REST. Démo sans back en développement : `/demo/question`.
 - Énoncé en lecture seule.
 - Zone de réponse selon le type : QCM, boutons avec lettre et couleur ; points à relier, deux colonnes ; réponse
   libre, zone de texte (1000 caractères au plus).
-- Images (QUIZZARD-148) : image de la question sous l'énoncé (40 % de la hauteur au plus), image d'une proposition ou
-  d'un élément à relier dans sa carte, avant le libellé ; place réservée aux proportions reçues ; masquée si le
+- Images (QUIZZARD-148) : image de la question sous l'énoncé (la moitié de la hauteur au plus, 65 % sur ordinateur),
+  image d'une proposition ou d'un élément à relier sur toute la largeur de sa carte, sous le libellé (30 % de la hauteur au
+  plus) ; bouton « Agrandir » (`BoutonAgrandir`, QUIZZARD-189) qui ouvre l'image en plein écran sans choisir la réponse ; place réservée aux proportions reçues ; masquée si le
   serveur ne la sert pas (`404` hors de la question courante). Une réponse à libellé vide n'a que son image : son nom
   lu est le texte de l'image (« Image de l'élément 2 à droite », **provisoire**, `libellesImagesSeance.ts`).
 - « Valider » : une seule validation par question, non modifiable ensuite.

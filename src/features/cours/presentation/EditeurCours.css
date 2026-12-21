@@ -468,6 +468,22 @@ body:has(.editeur-cours) {
   font-weight: 700;
 }
 
+/* Titre du quiz ou nom du classement, icône dans le fil du texte : reste dans la miniature, trois lignes au plus puis
+   « … » ; le titre entier est dans l'infobulle (QUIZZARD-175). À cette taille, « démonstration » tient sur une ligne. */
+.miniature-nom {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.6875rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.miniature-nom .icone-page { margin-right: 3px; vertical-align: -3px; }
+
 .miniature-titre {
   overflow: hidden;
   font-size: 0.6875rem;

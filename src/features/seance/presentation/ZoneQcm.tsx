@@ -2,6 +2,7 @@ import { useId } from 'react'
 import type { CibleImageSeance } from '../api/imagesSeance.ts'
 import { basculerProposition } from '../domain/question.ts'
 import type { Proposition } from '../domain/question.ts'
+import { BoutonAgrandir } from './BoutonAgrandir.tsx'
 import { ImageSeance } from './ImageSeance.tsx'
 import { LIBELLES_IMAGES } from './libellesImagesSeance.ts'
 
@@ -20,7 +21,7 @@ export function ZoneQcm({ propositions, choixMultiple, choix, onChanger, desacti
   const nom = useId()
 
   return (
-    <fieldset className="zone-qcm" disabled={desactive}>
+    <fieldset className="zone-qcm">
       {/* TODO(UC9): libellé lu par le lecteur d'écran, absent de la spec : à valider. */}
       <legend className="visuellement-cache">
         {choixMultiple ? 'Choisis une ou plusieurs réponses' : 'Choisis une réponse'}
@@ -28,31 +29,36 @@ export function ZoneQcm({ propositions, choixMultiple, choix, onChanger, desacti
       {propositions.map((p, i) => {
         const coche = choix.includes(p.idProposition)
         const lettre = String.fromCharCode(65 + i)
+        const adresse = adresseImage?.({ genre: 'PROPOSITION', idProposition: p.idProposition })
         return (
-          <label key={p.idProposition} className="carte-reponse" data-coche={coche}>
-            <input
-              className="visuellement-cache"
-              type={choixMultiple ? 'checkbox' : 'radio'}
-              name={nom}
-              checked={coche}
-              onChange={() => onChanger(basculerProposition(choix, p.idProposition, choixMultiple))}
-            />
-            <span className={`carte-reponse-lettre lettre-${i % 4}`} aria-hidden="true">{lettre}</span>
-            <span className="visuellement-cache">Réponse {lettre} : </span>
-            {/* Image de la proposition (QUIZZARD-148), lue dans le nom de la case ; libellé vide = image seule. */}
-            {p.image && adresseImage && (
-              <ImageSeance
-                className={p.libelle === '' ? 'carte-reponse-image carte-reponse-image-seule' : 'carte-reponse-image'}
-                adresse={adresseImage({ genre: 'PROPOSITION', idProposition: p.idProposition })}
-                dimensions={p.image}
-                alt={LIBELLES_IMAGES.proposition(lettre)}
+          <div key={p.idProposition} className="emplacement-reponse">
+            <label className="carte-reponse" data-coche={coche}>
+              <input
+                className="visuellement-cache"
+                type={choixMultiple ? 'checkbox' : 'radio'}
+                name={nom}
+                checked={coche}
+                disabled={desactive}
+                onChange={() => onChanger(basculerProposition(choix, p.idProposition, choixMultiple))}
               />
-            )}
-            <span className="carte-reponse-libelle">{p.libelle}</span>
-            <span className={choixMultiple ? 'indicateur indicateur-case' : 'indicateur'} aria-hidden="true">
-              {coche ? '✓' : ''}
-            </span>
-          </label>
+              <span className={`carte-reponse-lettre lettre-${i % 4}`} aria-hidden="true">{lettre}</span>
+              <span className="visuellement-cache">Réponse {lettre} : </span>
+              {/* Image de la proposition (QUIZZARD-148), lue dans le nom de la case ; libellé vide = image seule. */}
+              {p.image && adresse && (
+                <ImageSeance
+                  className="carte-reponse-image"
+                  adresse={adresse}
+                  dimensions={p.image}
+                  alt={LIBELLES_IMAGES.proposition(lettre)}
+                />
+              )}
+              <span className="carte-reponse-libelle">{p.libelle}</span>
+              <span className={choixMultiple ? 'indicateur indicateur-case' : 'indicateur'} aria-hidden="true">
+                {coche ? '✓' : ''}
+              </span>
+            </label>
+            {p.image && adresse && <BoutonAgrandir adresse={adresse} alt={LIBELLES_IMAGES.proposition(lettre)} />}
+          </div>
         )
       })}
     </fieldset>

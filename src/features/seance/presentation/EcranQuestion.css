@@ -24,18 +24,19 @@
 
 /* E8-5 image, réduite à la largeur de l'écran */
 .ecran-question-image {
+  position: relative;
   margin: 0;
   padding: var(--espace-petit);
   border-radius: var(--rayon);
   background: var(--couleur-structure-claire);
 }
 
-/* Image de la question (QUIZZARD-148) : place réservée aux proportions reçues (aspect-ratio en ligne), 40 % de la
-   hauteur de l'écran au plus. */
+/* Image de la question (QUIZZARD-148) : place réservée aux proportions reçues (aspect-ratio en ligne), toute la
+   largeur, la moitié de la hauteur de l'écran au plus : les réponses restent visibles (QUIZZARD-189). */
 .ecran-question-image .image-seance {
   display: block;
   max-width: 100%;
-  max-height: 40dvh;
+  max-height: 50dvh;
   margin: 0 auto;
 }
 
@@ -47,19 +48,107 @@
   object-fit: contain;
 }
 
-/* Image d'une réponse dans sa carte (QUIZZARD-148) : vignette carrée au plus, avant le libellé. */
+/* Image d'une réponse (QUIZZARD-189) : sous la lettre et le libellé, sur toute la largeur de la carte. */
 .carte-reponse-image {
   display: block;
-  flex: none;
-  width: 56px;
-  max-height: 56px;
+  flex: 0 0 100%;
+  order: 1;
+  max-height: 30dvh;
   overflow: hidden;
 }
 
-/* Réponse sans texte, image seule (QUIZZARD-157) : vignette plus grande, lisible sur un téléphone. */
-.carte-reponse-image-seule {
-  width: 112px;
-  max-height: 112px;
+.carte-reponse:has(.image-seance) {
+  flex-wrap: wrap;
+  align-content: space-between;
+}
+
+/* Place d'une réponse dans la grille : la carte, et sur son image le bouton « Agrandir ». */
+.emplacement-reponse {
+  position: relative;
+  min-width: 0;
+}
+
+.emplacement-reponse > .carte-reponse { height: 100%; }
+
+/* « Agrandir » (QUIZZARD-189) : zone de toucher de 44 px, icône dans une pastille. */
+.bouton-agrandir {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  width: var(--hauteur-touche-min);
+  height: var(--hauteur-touche-min);
+  padding: 4px;
+  border: 0;
+  border-radius: var(--rayon);
+  background: transparent;
+  color: var(--couleur-texte);
+  cursor: zoom-in;
+}
+
+.bouton-agrandir-sur-image {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+}
+
+.bouton-agrandir-icone {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: var(--bordure);
+  border-radius: 10px;
+  background: var(--couleur-carte);
+}
+
+.bouton-agrandir:focus-visible,
+.image-agrandie-fermer:focus-visible {
+  outline: 3px solid var(--couleur-structure);
+  outline-offset: -3px;
+}
+
+/* Image masquée (le serveur ne la sert pas) : rien à agrandir. */
+.ecran-question-image:not(:has(.image-seance)),
+.emplacement-reponse:not(:has(.image-seance)) > .bouton-agrandir {
+  display: none;
+}
+
+.image-agrandie {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: var(--espace-petit);
+  border: 0;
+  background: var(--couleur-texte);
+  cursor: zoom-out;
+}
+
+.image-agrandie img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.image-agrandie-fermer {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: var(--hauteur-touche-min);
+  height: var(--hauteur-touche-min);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--couleur-carte);
+  color: var(--couleur-texte);
+  cursor: pointer;
 }
 
 /* E8-3 cartes de réponse : blanches, fine bordure, arête basse qui s'enfonce à l'appui */
@@ -234,7 +323,8 @@
 }
 
 /* Responsive (QUIZZARD-144) : sur tablette et ordinateur, les propositions du QCM en grille de deux colonnes (comme
-   les quatre couleurs de l'écran projeté), image et vignettes plus grandes. */
+   les quatre couleurs de l'écran projeté), comme
+   ses images. */
 @media (min-width: 768px) {
   /* Plein écran (QUIZZARD-166) : énoncé de longueur de ligne limitée, propositions sur toute la largeur. */
   .ecran-question-corps,
@@ -253,20 +343,6 @@
   .zone-qcm {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .ecran-question-image .image-seance {
-    max-height: 50dvh;
-  }
-
-  .carte-reponse-image {
-    width: 80px;
-    max-height: 80px;
-  }
-
-  .carte-reponse-image-seule {
-    width: 144px;
-    max-height: 144px;
   }
 
   .zone-relier-colonnes {
@@ -288,7 +364,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* Réponses en images : deux par ligne, pour les voir toutes à côté de la question (QUIZZARD-189). */
+  .ecran-question-corps-image .zone-qcm:has(.image-seance) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .ecran-question-corps-image .ecran-question-image .image-seance {
-    max-height: 60dvh;
+    max-height: 65dvh;
   }
 }

@@ -155,10 +155,10 @@ describe('élément 4 : suite du classement', () => {
   })
 })
 
-describe('élément 5 : « Page suivante du cours »', () => {
+describe('élément 5 : « Retour au quiz »', () => {
   it('un bouton qui reprend la présentation', async () => {
     const { onPageSuivante } = afficher()
-    await userEvent.click(screen.getByRole('button', { name: 'Page suivante du cours' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Retour au quiz' }))
     expect(onPageSuivante).toHaveBeenCalledOnce()
   })
 
@@ -176,7 +176,7 @@ describe('états', () => {
     expect(screen.queryByRole('region', { name: 'Podium' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'Suite du classement' })).toBeNull()
     expect(screen.getByText('Quiz 1 + Quiz 2 · 12 participants')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Page suivante du cours' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retour au quiz' })).toBeInTheDocument()
   })
 
   it('sans participant : « Aucun participant pour l\'instant » (fiche UC11, point 8)', () => {
