@@ -44,6 +44,7 @@
 
 ## 4. Logo
 - Logo officiel de l'IUT en en-tête de **toutes les pages publiques** (E7, E8, E9…).
+- Toujours sur fond blanc (cartouche du composant `LogoIut`) : le logo est noir et bordeaux sur fond transparent.
 
 ## 5. Smartphone (écrans étudiant E7, E8, E9)
 - Touches de réponse d'**au moins 44 px** de haut (environ 62 px dans les maquettes).

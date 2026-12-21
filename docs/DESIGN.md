@@ -79,7 +79,8 @@ foncée ; le choix final se vérifie avec un outil de contraste avant la validat
 ### 1.4 Logo
 
 - Logo officiel de l'IUT en en-tête de **toutes les pages publiques** de l'application.
-- Fichier officiel à obtenir (format vectoriel de préférence) et à ajouter au dépôt ; il n'y est pas encore.
+- Fichier officiel (PNG transparent, QUIZZARD-90) : `src/shared/ui/logo-iut-montreuil.png`, affiché par `shared/ui/LogoIut`
+  et embarqué dans le build. Il est posé sur un cartouche blanc : son texte noir reste lisible sur les fonds colorés.
 - Texte alternatif : « IUT de Montreuil ».
 
 ### 1.5 Formes
@@ -157,7 +158,6 @@ Chaque écran a été comparé à sa maquette (figures 28 à 40, à la taille de
 
 | Écran | Écart | Raison |
 |---|---|---|
-| Tous | Logo reproduit en CSS | Fichier officiel à fournir (QUIZZARD-90) |
 | E1 | « Quizzard » au lieu de « Des cours qui répondent. » | Choix de l'équipe (21/12/2026) |
 | E1 | Lien vers la mention d'information | RGPD (QUIZZARD-79) |
 | E2 | « Mes classements » au lieu de « Mes leaderboards » ; « Nouvelle version » grisé | Libellé du tableau §5.2.2 ; UC6 à venir |

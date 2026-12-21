@@ -123,7 +123,8 @@ describe('E8 : affichage', () => {
 
   it('aucune image si le champ est absent', () => {
     afficher(questionQcm())
-    expect(document.querySelector('img')).toBeNull()
+    // Seule image de l'écran : le logo de l'IUT.
+    expect(screen.getAllByRole('img').map((image) => image.getAttribute('alt'))).toEqual(['IUT de Montreuil'])
   })
 
   it('QCM sans choixMultiple : boutons radio (un seul choix)', () => {
