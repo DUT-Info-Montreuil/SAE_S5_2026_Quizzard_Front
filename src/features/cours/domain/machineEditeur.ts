@@ -12,7 +12,7 @@
 //
 //   PRET, insertion :
 //   AUCUNE            ──SELECTIONNER────────────────────────────▶ AUCUNE (sélection changée)
-//   AUCUNE            ──OUVRIR_CHOIX (insertion non bloquée)────▶ CHOIX_CONTENU (quiz proposé : `quizParDefaut` ;
+//   AUCUNE            ──OUVRIR_CHOIX (insertion non bloquée)────▶ CHOIX_CONTENU (« Nouveau quiz » proposé, QUIZZARD-184 ;
 //                                                                  classement proposé : celui de la dernière insertion)
 //   CHOIX_CONTENU     ──ANNULER_CHOIX (« Annuler » ou Échap)────▶ AUCUNE
 //   CHOIX_CONTENU     ──CONFIRMER (idQuiz, ou null : nouveau)───▶ ENVOI (contenu = quiz ; message effacé, boutons
@@ -40,9 +40,11 @@
 //                                                                  qui précédait ; relecture échouée → page ôtée
 //                                                                  de la liste + message de chargement + « Recharger »
 //   AUCUNE            ──DEMANDER_DEPLACEMENT (page insérée sélectionnée, non bloqué)──▶ CHOIX_DEPLACEMENT
-//                                                                  (les boutons « Insérer un quiz ici » choisissent
+//                                                                  (les boutons « Insérer une page » choisissent
 //                                                                  le nouvel emplacement)
 //   CHOIX_DEPLACEMENT ──DEPLACER (emplacement)──────────────────▶ DEPLACEMENT (message effacé, boutons désactivés)
+//   AUCUNE            ──GLISSER (page, emplacement ; glisser-déposer, QUIZZARD-185, non bloqué)──▶ DEPLACEMENT, page
+//                                                                  sélectionnée
 //   DEPLACEMENT       ──DEPLACEMENT_REUSSI (200)────────────────▶ AUCUNE : pages = réponse, page toujours
 //                                                                  sélectionnée
 //
@@ -90,8 +92,6 @@ export interface DonneesEditeur {
   pages: PageInseree[]
   quiz: QuizResume[]
   selection: Selection
-  /** Quiz de la dernière insertion faite dans l'éditeur (présélection D11). */
-  idDernierQuiz: number | null
   /** Classement de la dernière insertion faite dans l'éditeur (présélection, plan UC11 D7). */
   idDernierClassement: number | null
 }
@@ -103,7 +103,7 @@ export interface DonneesEditeur {
 export type Insertion =
   | { nom: 'AUCUNE' }
   /** `idClassementPropose` : dernier classement inséré, appliqué par le dialogue s'il figure dans la liste lue. */
-  | { nom: 'CHOIX_CONTENU', emplacement: Emplacement, idQuizPropose: number | null, idClassementPropose: number | null }
+  | { nom: 'CHOIX_CONTENU', emplacement: Emplacement, idClassementPropose: number | null }
   | { nom: 'ENVOI', emplacement: Emplacement, contenu: ContenuPage }
   | { nom: 'CONFIRMATION_RETRAIT', page: PageInseree }
   | { nom: 'RETRAIT', page: PageInseree }
@@ -152,6 +152,8 @@ export type ActionEditeur =
   | { type: 'DEMANDER_DEPLACEMENT' }
   /** `emplacement` : celui à envoyer au back (`emplacementDeplacement` du domaine). */
   | { type: 'DEPLACER', emplacement: Emplacement }
+  /** Page glissée vers un nouvel emplacement (QUIZZARD-185) : même envoi que DEPLACER, sans passer par le choix. */
+  | { type: 'GLISSER', page: PageInseree, emplacement: Emplacement }
   | { type: 'DEPLACEMENT_REUSSI', pages: PageInseree[] }
   | { type: 'DEMANDER_SUPPRESSION' }
   | { type: 'CONFIRMER_SUPPRESSION' }
@@ -164,21 +166,12 @@ export type ActionEditeur =
 
 export const ETAT_INITIAL: EtatEditeur = { nom: 'CHARGEMENT' }
 
-/**
- * Quiz présélectionné dans le dialogue (D11, à valider U1) : quiz de la dernière insertion faite dans l'éditeur,
- * sinon premier quiz du cours, sinon `null` (« Nouveau quiz »).
- */
-export function quizParDefaut(quiz: readonly QuizResume[], idDernierQuiz: number | null): number | null {
-  if (idDernierQuiz !== null && quiz.some((q) => q.idQuiz === idDernierQuiz)) return idDernierQuiz
-  return quiz[0]?.idQuiz ?? null
-}
-
-/** Vrai si un bouton « Insérer un quiz ici », « Retirer » ou « Déplacer » peut démarrer une opération. */
+/** Vrai si un bouton « Insérer une page », « Retirer » ou « Déplacer » peut démarrer une opération. */
 export function insertionPossible(etat: EtatEditeur): boolean {
   return etat.nom === 'PRET' && etat.insertion.nom === 'AUCUNE' && !etat.bloquee
 }
 
-/** Vrai si les boutons « Insérer un quiz ici » sont actifs : opération possible, ou choix du nouvel emplacement. */
+/** Vrai si les boutons « Insérer une page » sont actifs : opération possible, ou choix du nouvel emplacement. */
 export function emplacementsActifs(etat: EtatEditeur): boolean {
   return insertionPossible(etat) || (etat.nom === 'PRET' && etat.insertion.nom === 'CHOIX_DEPLACEMENT')
 }
@@ -214,7 +207,6 @@ export function reduireEditeur(etat: EtatEditeur, action: ActionEditeur): EtatEd
         pages: action.pages,
         quiz: action.quiz,
         selection: { genre: 'PAGE_PDF', numeroPage: 1 },
-        idDernierQuiz: null,
         idDernierClassement: null,
       }
       if (action.cours.archive) return { nom: 'LECTURE_SEULE', ...donnees }
@@ -240,7 +232,6 @@ export function reduireEditeur(etat: EtatEditeur, action: ActionEditeur): EtatEd
         insertion: {
           nom: 'CHOIX_CONTENU',
           emplacement: action.emplacement,
-          idQuizPropose: quizParDefaut(etat.quiz, etat.idDernierQuiz),
           idClassementPropose: etat.idDernierClassement,
         },
       }
@@ -286,7 +277,6 @@ export function reduireEditeur(etat: EtatEditeur, action: ActionEditeur): EtatEd
           ? [...etat.quiz, { idQuiz: reponse.idQuiz, titre: reponse.titreQuiz }]
           : etat.quiz,
         selection: { genre: 'PAGE_INSEREE', idPage: reponse.idPage, titreQuiz: reponse.titreQuiz },
-        idDernierQuiz: reponse.idQuiz,
       }
     }
     case 'INSERTION_CLASSEMENT_REUSSIE': {
@@ -359,6 +349,16 @@ export function reduireEditeur(etat: EtatEditeur, action: ActionEditeur): EtatEd
         insertion: { nom: 'DEPLACEMENT', page: etat.insertion.page, emplacement: action.emplacement },
         erreur: null,
       }
+    case 'GLISSER': {
+      if (etat.nom !== 'PRET' || !insertionPossible(etat)) return etat
+      const { page, emplacement } = action
+      return {
+        ...etat,
+        insertion: { nom: 'DEPLACEMENT', page, emplacement },
+        selection: { genre: 'PAGE_INSEREE', idPage: page.idPage, titreQuiz: page.titreQuiz },
+        erreur: null,
+      }
+    }
     case 'DEPLACEMENT_REUSSI':
       if (etat.nom !== 'PRET' || etat.insertion.nom !== 'DEPLACEMENT') return etat
       // Liste de la réponse (D9) ; la page déplacée reste sélectionnée.

@@ -1,12 +1,15 @@
 import { LogoIut } from '../../../shared/ui/LogoIut.tsx'
+import type { Inscription } from '../application/memoireParticipant.ts'
 import type { CibleImageSeance } from '../api/imagesSeance.ts'
 import { elementsBonneReponse } from '../domain/bonneReponse.ts'
 import type { ElementBonneReponse } from '../domain/bonneReponse.ts'
 import type { Ecran } from '../domain/machineReponse.ts'
 import type { RangConnu } from '../domain/question.ts'
+import { CarteAttente } from './CarteAttente.tsx'
 import { CarteRang } from './CarteRang.tsx'
 import { CarteScore } from './CarteScore.tsx'
 import { CarteScoreTotal } from './CarteScoreTotal.tsx'
+import { IndicateurActivite } from './IndicateurActivite.tsx'
 import './ecranEtudiant.css'
 import './EcranResultat.css'
 
@@ -21,6 +24,7 @@ export type EcranE9 = Extract<
 const LIBELLES_E9 = {
   reponseEnregistree: 'Réponse enregistrée',
   tempsEcoule: 'Temps écoulé : tu n\'as pas répondu.',
+  // Maquette E9 (cahier des charges, figure 37), élément E9-4.
   attente: 'Prochaine question bientôt…',
   // Dossier UC12, cas d'erreur « Séance close » : E9 garde le dernier rang reçu.
   seanceClose: 'Le quiz est terminé.',
@@ -43,6 +47,10 @@ interface EcranResultatProps {
   bonneReponse?: readonly ElementBonneReponse[]
   /** Adresse d'une image de la question close (miniatures de la bonne réponse). */
   adresseImage?: (cible: CibleImageSeance) => string
+  /** Pseudonyme et quiz, rappelés sur l'écran d'attente (QUIZZARD-179) ; `null` si l'appareil ne les connaît pas. */
+  inscription?: Inscription | null
+  /** Une question a déjà été posée : on attend la suivante, et non le lancement du quiz. */
+  commence?: boolean
   /** Retour vers E7 « Rejoindre » (session expirée). */
   onRejoindre: () => void
   /** Rechargement de la page (requête invalide). */
@@ -51,7 +59,7 @@ interface EcranResultatProps {
 
 /** Écran E9 « Résultat et classement » : présentation seule, toutes les données et actions arrivent par props. */
 export function EcranResultat({
-  ecran, rang = null, bonneReponse, adresseImage, onRejoindre, onRecharger,
+  ecran, rang = null, bonneReponse, adresseImage, inscription = null, commence = false, onRejoindre, onRecharger,
 }: EcranResultatProps) {
   const erreur = ecran.nom === 'REFUSEE' || ecran.nom === 'SESSION_EXPIREE' ? ecran.erreur : null
   // Message d'attente (E9-4) tant que la séance peut encore envoyer une question.
@@ -63,6 +71,7 @@ export function EcranResultat({
         <LogoIut />
       </header>
 
+      {ecran.nom === 'ATTENTE' && <CarteAttente attente={commence ? 'question' : 'lancement'} inscription={inscription} />}
       {ecran.nom === 'CONFIRMEE' && (
         <p className="message-e9 message-e9-succes" role="status">
           <span aria-hidden="true">✓ </span>{LIBELLES_E9.reponseEnregistree}
@@ -100,7 +109,9 @@ export function EcranResultat({
           : attendQuestion && <p className="ecran-resultat-rang-a-venir">{LIBELLES_E9.rangAVenir}</p>
       )}
 
-      {attendQuestion && <p className="ecran-resultat-attente" role="status">{LIBELLES_E9.attente}</p>}
+      {attendQuestion && ecran.nom !== 'ATTENTE' && (
+        <p className="ecran-resultat-attente" role="status">{LIBELLES_E9.attente} <IndicateurActivite /></p>
+      )}
 
       {erreur?.action && (
         <div className="ecran-etudiant-pied">

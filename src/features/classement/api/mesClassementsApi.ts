@@ -1,7 +1,8 @@
 // Classements de l'enseignant (UC10, E4) : GET /api/classements (liste), POST /api/classements (création, CSRF),
-// GET /api/classements/{idClassement} (détail, QUIZZARD-164), PUT et DELETE du même chemin (CSRF, QUIZZARD-165).
+// GET /api/classements/quiz (quiz à relier, QUIZZARD-168), GET /api/classements/{idClassement} (détail, QUIZZARD-164), PUT et DELETE du même chemin (CSRF, QUIZZARD-165).
 // Contrat du back (docs/API.md du back, §3.6) :
 //   GET  → [{idClassement, nom, nombreQuiz, nombreCours}], triés par nom (pas de type dans la liste).
+//   GET  …/quiz → [{idCours, titre, archive, quiz: [{idQuiz, titre, archive, nombreParticipants}]}], triés par titre.
 //   POST {nom, idQuiz: [1..200]} → 201 {idClassement, nom, cumule, nombreQuiz, nombreCours, nombreParticipants, quiz, lignes}.
 //   PUT  même corps → 200 détail recalculé ; DELETE → 204 (pages de classement des cours retirées par le back).
 // Le type se déduit de `cumule` (vrai dès que plusieurs quiz sont reliés). Seuls les champs utiles à E4 sont lus.
@@ -9,7 +10,7 @@
 
 import { requete } from '../../../shared/http/clientHttp.ts'
 import type { DetailClassement, LigneCumulee, QuizRelie } from '../domain/detailClassement.ts'
-import type { ClassementCree, ClassementListe, TypeClassement } from '../domain/nouveauClassement.ts'
+import type { ClassementCree, ClassementListe, CoursAvecQuiz, QuizChoisissable, TypeClassement } from '../domain/nouveauClassement.ts'
 
 const estObjet = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const estEntier = (v: unknown): v is number => Number.isInteger(v)
@@ -59,6 +60,29 @@ function lireListe<T>(v: unknown, lire: (e: unknown) => T | null): T[] | null {
   if (!Array.isArray(v)) return null
   const liste = v.map(lire)
   return liste.every((e) => e !== null) ? (liste as T[]) : null
+}
+
+function lireQuizReliable(v: unknown): QuizChoisissable | null {
+  if (!estObjet(v) || !estEntier(v.idQuiz) || typeof v.titre !== 'string' || typeof v.archive !== 'boolean') return null
+  const { idQuiz, titre, archive, nombreParticipants } = v
+  return { idQuiz, titre, archive, ...(estEntier(nombreParticipants) ? { nombreParticipants } : {}) }
+}
+
+function lireCoursReliable(v: unknown): CoursAvecQuiz | null {
+  if (!estObjet(v) || !estEntier(v.idCours) || typeof v.titre !== 'string' || typeof v.archive !== 'boolean') return null
+  const quiz = lireListe(v.quiz, lireQuizReliable)
+  return quiz && { idCours: v.idCours, titre: v.titre, archive: v.archive, quiz }
+}
+
+/**
+ * `GET /api/classements/quiz` : tous les quiz de l'enseignant groupés par cours, archivés compris (cours sans quiz
+ * exclus : rien à cocher).
+ */
+export async function listerQuizReliables(signal?: AbortSignal): Promise<CoursAvecQuiz[]> {
+  const { donnees } = await requete<unknown>('/api/classements/quiz', { signal })
+  const cours = lireListe(donnees, lireCoursReliable)
+  if (cours === null) throw new Error('Liste des quiz à relier illisible.')
+  return cours.filter((c) => c.quiz.length > 0)
 }
 
 function lireQuizRelie(v: unknown): QuizRelie | null {

@@ -1,9 +1,10 @@
 import { LogoIut } from '../../../shared/ui/LogoIut.tsx'
 import type { CibleImageSeance } from '../api/imagesSeance.ts'
 import { reponseComplete } from '../domain/question.ts'
-import type { Question, ReponseSaisie } from '../domain/question.ts'
+import type { Question, RangConnu, ReponseSaisie } from '../domain/question.ts'
 import { BoutonAgrandir } from './BoutonAgrandir.tsx'
 import { Decompte } from './Decompte.tsx'
+import { formaterNombre } from './formaterNombre.ts'
 import { ImageSeance } from './ImageSeance.tsx'
 import { LIBELLES_IMAGES } from './libellesImagesSeance.ts'
 import { ZoneQcm } from './ZoneQcm.tsx'
@@ -24,11 +25,21 @@ interface EcranQuestionProps {
   /** L'étudiant arrive alors que la question est déjà ouverte. */
   arriveeEnCours: boolean
   onValider: () => void
+  /**
+   * Réponse enregistrée (QUIZZARD-188) : la question, la réponse et le décompte restent affichés, plus rien n'est
+   * modifiable, un bandeau confirme l'envoi.
+   */
+  confirmee?: boolean
+  /** Dernier rang connu : son score total est rappelé avec la confirmation (QUIZZARD-84). */
+  rang?: RangConnu | null
   /** Adresse d'une image de la question (QUIZZARD-148) ; absente : les images ne sont pas affichées. */
   adresseImage?: (cible: CibleImageSeance) => string
 }
 
-/** Écran E8 « Question » : présentation seule, toutes les données et actions arrivent par props. */
+/**
+ * Écran E8 « Question » : présentation seule, toutes les données et actions arrivent par props. Une fois la réponse
+ * enregistrée, le même écran reste en lecture seule jusqu'à la clôture (QUIZZARD-188).
+ */
 export function EcranQuestion({
   question,
   saisie,
@@ -38,9 +49,11 @@ export function EcranQuestion({
   erreur,
   arriveeEnCours,
   onValider,
+  confirmee = false,
+  rang = null,
   adresseImage,
 }: EcranQuestionProps) {
-  const verrouille = envoiEnCours || tempsRestantMs <= 0
+  const verrouille = confirmee || envoiEnCours || tempsRestantMs <= 0
   const validerDesactive = verrouille || !reponseComplete(question, saisie)
   const imageAffichee = question.image !== undefined && adresseImage !== undefined
 
@@ -52,7 +65,16 @@ export function EcranQuestion({
 
       <Decompte position={question.position} tempsRestantMs={tempsRestantMs} dureeSec={question.dureeSec} />
 
-      {arriveeEnCours && (
+      {confirmee && (
+        <div className="bandeau-confirmation" role="status">
+          <span aria-hidden="true">✓</span>
+          <p>Réponse enregistrée</p>
+          {/* Points des questions closes seulement : ceux de la question ouverte diraient si la réponse est juste. */}
+          {rang?.rang != null && <p className="bandeau-confirmation-score">Score total : {formaterNombre(rang.scoreTotal)} pts</p>}
+        </div>
+      )}
+
+      {arriveeEnCours && !confirmee && (
         // TODO(UC9): texte et durée d'affichage du bandeau absents de la spec (charte §9, E8-?). Texte repris de la
         // maquette E8 : à valider.
         <p className="bandeau-arrivee" role="status">

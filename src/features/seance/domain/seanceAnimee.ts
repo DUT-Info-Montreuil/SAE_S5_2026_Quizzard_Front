@@ -63,6 +63,8 @@ export interface SeanceLancee {
 /** État complet lu par REST (`GET /api/sessions/{idSession}` et réponses des commandes). */
 export interface EtatSeance {
   idSession: number
+  /** Quiz de la séance, pour lire ses écrans prévus (UC14) ; absent d'une réponse qui ne le donne pas. */
+  idQuiz?: number
   titre: string
   statut: StatutSeance
   modeNote: boolean
@@ -114,6 +116,8 @@ export interface EcranProjete {
   rang: number
   /** `parametres.nbLignes` : lignes du classement affichées. */
   nbLignes: number
+  /** `parametres.afficherPourcentages` : pourcentages à côté des nombres de la répartition (QUIZZARD-173). */
+  afficherPourcentages: boolean
 }
 
 /** Classement de la séance à la dernière question close (`…/classement`, UC12), corps de `GET …/classement`. */
@@ -127,8 +131,13 @@ export interface ClassementSeance {
 export interface SeanceEnDirect {
   seance: EtatSeance
   fin: FinDeQuestion | null
-  /** Écran intermédiaire affiché (UC14) ; absent ou `null` hors des écrans intermédiaires. */
-  ecran?: EcranProjete | null
+  /** Écrans intermédiaires reçus pour la question courante (UC14), par rang croissant ; absent ou vide sinon. */
+  ecrans?: readonly EcranProjete[]
+  /**
+   * Question trouvée close en relisant l'état (rechargement, coupure) : ses messages `…/ecran` ont pu être manqués, le
+   * dernier écran prévu est affiché (`affichageApresCloture`).
+   */
+  reprise?: boolean
   /** Dernier classement reçu (`…/classement` ou `GET …/classement`) ; absent ou `null` s'il n'est pas encore connu. */
   classement?: ClassementSeance | null
   /** Passage automatique à la question suivante (UC14, `prochainPassage` de `…/etat`) ; absent ou `null` sinon. */
@@ -138,8 +147,11 @@ export interface SeanceEnDirect {
 }
 
 export type ActionSeance =
-  /** État relu par REST. `ecartMs` : écart relevé sur l'en-tête Date de cette réponse. */
-  | { type: 'ETAT_RELU', seance: EtatSeance, ecartMs: number | null, recuA: number }
+  /**
+   * État relu par REST. `ecartMs` : écart relevé sur l'en-tête Date de cette réponse. `commande` : réponse d'une
+   * commande de l'enseignant (« Clore maintenant »…), dont les messages STOMP suivent ; absent pour une relecture.
+   */
+  | { type: 'ETAT_RELU', seance: EtatSeance, ecartMs: number | null, recuA: number, commande?: boolean }
   | { type: 'QUESTION_DEMARREE', question: QuestionProjetee, recuA: number }
   | { type: 'QUESTION_CLOSE', correction: Correction }
   | { type: 'REPARTITION_RECUE', repartition: Repartition }
@@ -183,15 +195,31 @@ export function reduireSeance(etat: SeanceEnDirect | null, action: ActionSeance)
   if (action.type === 'ETAT_RELU') {
     const ecartMs = action.ecartMs ?? etat?.ecartMs ?? null
     const fin = finDeLEtat(action.seance, ecartMs, action.recuA)
-    if (etat === null) return { seance: action.seance, fin, ecartMs }
+    const close = action.seance.question !== null && !action.seance.questionOuverte
+    const reprise = close && action.commande !== true
+    if (etat === null) return { seance: action.seance, fin, ecartMs, reprise }
     const ancien = avancement(etat.seance)
     const nouveau = avancement(action.seance)
     if (nouveau < ancien) return { ...etat, ecartMs }
-    if (nouveau > ancien) return { seance: action.seance, fin, ecartMs }
+    if (nouveau > ancien) {
+      // Même question, trouvée close : ce qui a déjà été reçu pour elle est gardé, les écrans peuvent précéder l'état.
+      const memeQuestion = etat.seance.question?.idQuestion === action.seance.question?.idQuestion
+      return {
+        seance: action.seance,
+        fin,
+        ecartMs,
+        reprise,
+        classement: etat.classement,
+        ...(memeQuestion && !estTerminee(action.seance)
+          ? { ecrans: etat.ecrans, prochainPassage: etat.prochainPassage }
+          : {}),
+      }
+    }
     return {
       ...etat,
       ecartMs,
       fin,
+      reprise: etat.reprise === true || reprise,
       seance: {
         ...action.seance,
         repartition: repartitionLaPlusRecente(etat.seance.repartition, action.seance.repartition),
@@ -209,7 +237,8 @@ export function reduireSeance(etat: SeanceEnDirect | null, action: ActionSeance)
       return {
         ...etat,
         fin: finDe(question, etat.ecartMs, action.recuA),
-        ecran: null,
+        ecrans: [],
+        reprise: false,
         prochainPassage: null,
         seance: {
           ...seance,
@@ -254,8 +283,9 @@ export function reduireSeance(etat: SeanceEnDirect | null, action: ActionSeance)
       // un écran de rang inférieur arrivé en retard ne remplace pas le suivant.
       const { ecran } = action
       if (seance.question?.idQuestion !== ecran.idQuestion) return etat
-      if (etat.ecran && etat.ecran.idQuestion === ecran.idQuestion && etat.ecran.rang > ecran.rang) return etat
-      return { ...etat, ecran }
+      const recus = etat.ecrans ?? []
+      if (recus.some((e) => e.rang > ecran.rang)) return etat
+      return { ...etat, ecrans: [...recus.filter((e) => e.rang !== ecran.rang), ecran] }
     }
     case 'CLASSEMENT_RECU': {
       // Un classement plus ancien que celui connu (REST et STOMP croisés) ne le remplace pas.
@@ -273,7 +303,7 @@ export function reduireSeance(etat: SeanceEnDirect | null, action: ActionSeance)
       return {
         ...etat,
         fin: null,
-        ecran: null,
+        ecrans: [],
         prochainPassage: null,
         seance: { ...seance, statut: 'CLOTUREE', questionOuverte: false, lienAcces: null, qrCode: null },
       }

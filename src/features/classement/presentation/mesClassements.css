@@ -187,14 +187,7 @@ body:has(.mes-classements) { margin: 0; background: var(--couleur-fond); }
   /* Classement sélectionné (QUIZZARD-164, 165) : formulaire pré-rempli, classement total, suppression */
   & .classements-detail, & .classements-section { display: flex; flex-direction: column; gap: 12px; }
   & :is(.classements-section, .classements-formulaire, .classements-dialogue) h2 { font-size: 1.25rem; font-weight: 700; }
-  & .classements-quiz .classements-aide { margin-left: auto; font-weight: 400; }
-  & .classements-pastille {
-    padding: 2px 10px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--couleur-texte) 10%, var(--couleur-carte));
-    font-size: 0.75rem;
-    font-weight: 600;
-  }
+  & .classements-quiz > .classements-aide { margin-left: auto; font-weight: 400; }
   & .classements-total { width: 100%; border-spacing: 0; overflow: hidden; }
   & .classements-total :is(th, td) { padding: 10px var(--espace); text-align: left; }
   & .classements-total :is(th, td):is(:nth-child(3), :nth-child(4)) { text-align: right; font-variant-numeric: tabular-nums; }

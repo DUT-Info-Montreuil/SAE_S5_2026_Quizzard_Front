@@ -12,6 +12,8 @@
 //   sinon à la reconnexion. Si ce renvoi échoue aussi, ou s'il n'a plus le temps de partir, l'écran passe en
 //   CHARGEMENT et l'état est relu par REST (`useTempsReelSeance`).
 // - Nouvelle question : saisie remise à zéro (le reducer repasse en SAISIE).
+// - Réponse envoyée (QUIZZARD-188) : gardée dans l'onglet à la validation, relue après un rechargement si le back dit
+//   `dejaRepondu`, pour l'afficher en lecture seule.
 // - Rang (UC12) : reçu à chaque clôture, et relu par `GET …/classement/moi` après chaque connexion STOMP.
 //
 // Le client temps réel (`creerClient`) et l'API (`api`) sont injectables : vrais par défaut, faux pour la démo et les
@@ -32,6 +34,7 @@ import type { ActionReponse, EtatReponse } from '../domain/machineReponse.ts'
 import { saisieVide } from '../domain/question.ts'
 import type { Question, ReponseSaisie } from '../domain/question.ts'
 import { supprimerJeton } from './jetonParticipant.ts'
+import { enregistrerReponseEnvoyee, lireReponseEnvoyee, oublierParticipant } from './memoireParticipant.ts'
 import { useTempsReelSeance } from './useTempsReelSeance.ts'
 
 export interface ApiSeance {
@@ -119,11 +122,12 @@ export function useRepondreQuestion({
       const instant = Date.now()
       courant.current.recue = { question, recueA: instant, arriveeEnCours: action.type === 'RESYNCHRONISEE' }
       setRecue(courant.current.recue)
-      setSaisie(saisieVide(question))
+      const dejaRepondu = action.type === 'RESYNCHRONISEE' && action.dejaRepondu
+      setSaisie((dejaRepondu ? lireReponseEnvoyee(codeAcces, question) : null) ?? saisieVide(question))
       setMaintenant(instant)
     }
     dispatchReducer(action)
-  }, [])
+  }, [codeAcces])
 
   /** Envoie `corps` ; `renvoi` : renvoi D14, le seul permis pour ce corps. */
   const envoyer = useCallback(function envoyer(corps: CorpsReponse, renvoi: boolean): void {
@@ -205,12 +209,17 @@ export function useRepondreQuestion({
 
   // Jeton supprimé quand il ne sert plus : session expirée (JETON_INVALIDE) ou séance close.
   useEffect(() => {
-    if (ecran.nom === 'SESSION_EXPIREE' || ecran.nom === 'SEANCE_CLOSE') supprimerJeton(codeAcces)
+    if (ecran.nom !== 'SESSION_EXPIREE' && ecran.nom !== 'SEANCE_CLOSE') return
+    supprimerJeton(codeAcces)
+    oublierParticipant(codeAcces)
   }, [ecran.nom, codeAcces])
 
   const valider = useCallback(() => {
-    if (saisie !== null) dispatch({ type: 'VALIDER', saisie, resteDuTemps: resteDuTemps() })
-  }, [saisie, dispatch, resteDuTemps])
+    const question = courant.current.recue?.question
+    if (saisie === null || question === undefined) return
+    enregistrerReponseEnvoyee(codeAcces, question.idQuestion, saisie)
+    dispatch({ type: 'VALIDER', saisie, resteDuTemps: resteDuTemps() })
+  }, [codeAcces, saisie, dispatch, resteDuTemps])
 
   return {
     etat,

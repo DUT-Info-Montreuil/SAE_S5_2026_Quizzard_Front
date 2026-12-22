@@ -6,6 +6,7 @@ import {
   consulterClassement,
   creerClassement,
   listerMesClassements,
+  listerQuizReliables,
   modifierClassement,
   supprimerClassement,
 } from './mesClassementsApi.ts'
@@ -34,6 +35,22 @@ describe('mesClassementsApi', () => {
   it('GET : liste mal formée → erreur', async () => {
     fauxFetch(() => json([{ idClassement: '4', nom: 'Partiel', nombreQuiz: 1, nombreCours: 1 }]))
     await expect(listerMesClassements()).rejects.toThrow('Liste des classements illisible.')
+  })
+
+  it('GET /api/classements/quiz : quiz par cours, archivés compris ; cours sans quiz exclu (QUIZZARD-168)', async () => {
+    const faux = fauxFetch(() => json([
+      { idCours: 1, titre: 'CM1', archive: true, quiz: [{ idQuiz: 10, titre: 'Quiz 1', archive: true, nombreParticipants: 3 }] },
+      { idCours: 2, titre: 'Vide', archive: false, quiz: [] },
+    ]))
+    expect(await listerQuizReliables()).toEqual([
+      { idCours: 1, titre: 'CM1', archive: true, quiz: [{ idQuiz: 10, titre: 'Quiz 1', archive: true, nombreParticipants: 3 }] },
+    ])
+    expect(new URL(String(faux.mock.calls[0][0])).pathname).toBe('/api/classements/quiz')
+  })
+
+  it('GET /api/classements/quiz mal formé → erreur', async () => {
+    fauxFetch(() => json([{ idCours: 1, titre: 'CM1', quiz: [] }]))
+    await expect(listerQuizReliables()).rejects.toThrow('Liste des quiz à relier illisible.')
   })
 
   it('POST avec CSRF, {nom, idQuiz} sans doublon ; 201 lu', async () => {

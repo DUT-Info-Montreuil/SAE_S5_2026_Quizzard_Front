@@ -52,7 +52,7 @@ function afficher(etat: EtatEditeur, retour?: ReactNode, autres: Partial<Compone
   return { ...props, vue }
 }
 
-const boutonsInsertion = () => screen.queryAllByRole('button', { name: /^Insérer un quiz/ })
+const boutonsInsertion = () => screen.queryAllByRole('button', { name: /^Insérer une page/ })
 const liste = () => screen.getByRole('region', { name: 'Pages du cours' })
 
 let observateurs: ReturnType<typeof installerFauxNavigateur>
@@ -103,10 +103,10 @@ describe('élément 2 : pages du cours', () => {
     }
   })
 
-  it('numérotation du dossier : la page de quiz en (2, 0) est la page 3, la page 3 du PDF devient la 4', () => {
+  it('numérotation du PDF : la page de quiz n\'a pas de numéro, la page 3 du PDF reste la 3 (QUIZZARD-155)', () => {
     afficher(pret())
     const textes = within(liste()).getAllByRole('button', { name: /^(?!Insérer)/ }).map((m) => m.textContent)
-    expect(textes).toEqual(['Page 1', 'Page 2', 'Page de quiz Quiz 1Page 3', 'Page 4'])
+    expect(textes).toEqual(['Page 1', 'Page 2', 'Page de quiz Quiz 1', 'Page 3'])
   })
 
   it('clic sur une miniature : onSelectionner avec la page choisie et le titre de son quiz (liste des pages)', async () => {
@@ -140,18 +140,22 @@ describe('élément 2 : pages du cours', () => {
   })
 })
 
-describe('élément 3 : « Insérer un quiz ici »', () => {
-  it('un bouton par espace : au début, entre chaque paire, à la fin ; infobulle « Insérer un quiz ici »', () => {
+describe('élément 3 : « Insérer une page »', () => {
+  it('un bouton par espace : au début, entre chaque paire, à la fin ; infobulle « Insérer une page »', () => {
     afficher(pret())
     const boutons = boutonsInsertion()
     expect(boutons).toHaveLength(5)
     for (const b of boutons) {
-      expect(b).toHaveAttribute('title', 'Insérer un quiz ici')
+      expect(b).toHaveAttribute('title', 'Insérer une page')
       expect(b).toBeEnabled()
     }
+    expect(boutons.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Insérer une page avant la page 1', 'Insérer une page après la page 1', 'Insérer une page après la page 2',
+      'Insérer une page après « Quiz 1 »', 'Insérer une page après la page 3',
+    ])
   })
 
-  it('clic : onOuvrirChoix avec l\'emplacement de cet espace (après la page 4 = fin du PDF)', async () => {
+  it('clic : onOuvrirChoix avec l\'emplacement de cet espace (après la page 3 = fin du PDF)', async () => {
     const { onOuvrirChoix } = afficher(pret())
     const boutons = boutonsInsertion()
     await userEvent.click(boutons[0])
@@ -191,9 +195,11 @@ describe('élément 3 : « Insérer un quiz ici »', () => {
 describe('dialogue de choix du quiz (D11)', () => {
   const dialogue = () => screen.getByRole('dialog', { hidden: true })
 
-  it('quiz par défaut présélectionné (premier quiz du cours)', () => {
+  it('« Nouveau quiz » présélectionné et proposé en premier, quiz existants disponibles (QUIZZARD-184)', () => {
     afficher(choix())
-    expect(within(dialogue()).getByRole('radio', { name: 'Quiz 1', hidden: true })).toBeChecked()
+    const options = within(dialogue()).getAllByRole('radio', { hidden: true })
+    expect(options.map((o) => o.closest('label')?.textContent)).toEqual(['Nouveau quiz', 'Quiz 1', 'Quiz 2'])
+    expect(options[0]).toBeChecked()
   })
 
   it('aucun quiz dans le cours : « Nouveau quiz » présélectionné', () => {
@@ -201,7 +207,7 @@ describe('dialogue de choix du quiz (D11)', () => {
     expect(within(dialogue()).getByRole('radio', { name: 'Nouveau quiz', hidden: true })).toBeChecked()
   })
 
-  it('quiz de la dernière insertion présélectionné ensuite', () => {
+  it('« Nouveau quiz » aussi après une insertion dans un quiz existant (QUIZZARD-184)', () => {
     const reponse: PageQuizInseree = {
       idPage: 2,
       idQuiz: 41,
@@ -217,14 +223,13 @@ describe('dialogue de choix du quiz (D11)', () => {
       reponse,
     })
     afficher(reduireEditeur(apres, { type: 'OUVRIR_CHOIX', emplacement: EMPLACEMENT }))
-    expect(within(dialogue()).getByRole('radio', { name: 'Quiz 2', hidden: true })).toBeChecked()
+    expect(within(dialogue()).getByRole('radio', { name: 'Nouveau quiz', hidden: true })).toBeChecked()
   })
 
-  it('au clavier : flèche vers « Quiz 2 », Tab jusqu\'à « Insérer », Entrée → onConfirmer(41)', async () => {
+  it('au clavier : flèches vers « Quiz 2 », Tab jusqu\'à « Insérer », Entrée → onConfirmer(41)', async () => {
     const { onConfirmer } = afficher(choix())
-    const quiz1 = within(dialogue()).getByRole('radio', { name: 'Quiz 1', hidden: true })
-    expect(quiz1).toHaveFocus()
-    await userEvent.keyboard('{ArrowDown}')
+    expect(within(dialogue()).getByRole('radio', { name: 'Nouveau quiz', hidden: true })).toHaveFocus()
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}')
     expect(within(dialogue()).getByRole('radio', { name: 'Quiz 2', hidden: true })).toBeChecked()
     const inserer = within(dialogue()).getByRole('button', { name: 'Insérer', hidden: true })
     for (let i = 0; i < 5 && document.activeElement !== inserer; i++) await userEvent.tab()
@@ -233,9 +238,8 @@ describe('dialogue de choix du quiz (D11)', () => {
     expect(onConfirmer).toHaveBeenCalledExactlyOnceWith(41)
   })
 
-  it('au clavier : « Nouveau quiz » choisi → onConfirmer(null)', async () => {
+  it('sans rien changer : « Insérer » crée un nouveau quiz → onConfirmer(null)', async () => {
     const { onConfirmer } = afficher(choix())
-    await userEvent.keyboard('{ArrowDown}{ArrowDown}')
     expect(within(dialogue()).getByRole('radio', { name: 'Nouveau quiz', hidden: true })).toBeChecked()
     await userEvent.click(within(dialogue()).getByRole('button', { name: 'Insérer', hidden: true }))
     expect(onConfirmer).toHaveBeenCalledExactlyOnceWith(null)
@@ -313,8 +317,7 @@ describe('élément 4 : aperçu', () => {
     const apercu = screen.getByRole('region', { name: 'Aperçu de la page' })
     expect(apercu).toHaveTextContent('Question à paramétrer')
     expect(apercu).toHaveTextContent('Quiz 3')
-    expect(apercu).toHaveTextContent('Page 5')
-    const miniature = within(liste()).getAllByRole('button', { name: /Page 5/ })[0]
+    const miniature = within(liste()).getByRole('button', { name: /Quiz 3$/ })
     expect(miniature).toHaveAttribute('aria-current', 'true')
   })
 })
@@ -354,7 +357,7 @@ describe('retrait et déplacement d\'une page de quiz', () => {
     expect(onConfirmerRetrait).toHaveBeenCalledOnce()
   })
 
-  it('déplacement : boutons « Insérer un quiz ici » actifs → onDeplacerVers ; « Annuler » pour sortir', async () => {
+  it('déplacement : boutons « Insérer une page » actifs → onDeplacerVers ; « Annuler » pour sortir', async () => {
     const etat = reduireEditeur(suite(CHARGE, SELECTION_QUIZ), { type: 'DEMANDER_DEPLACEMENT' })
     const { onDeplacerVers, onOuvrirChoix, onAnnulerChoix } = afficher(etat)
     for (const b of boutonsInsertion()) expect(b).toBeEnabled()
@@ -367,6 +370,108 @@ describe('retrait et déplacement d\'une page de quiz', () => {
   })
 })
 
+describe('glisser-déposer d\'une page insérée (QUIZZARD-185)', () => {
+  // Bande de 1000 × 100 px ; espaces 0 à 4 centrés en x = 100, 300, 500, 700, 900 (page de quiz entre les espaces 2 et 3).
+  const rect = (x: number, largeur: number) => ({ left: x, right: x + largeur, top: 0, bottom: 100, width: largeur, height: 100, x, y: 0, toJSON: () => ({}) })
+  const poser = () => {
+    liste().getBoundingClientRect = () => rect(0, 1000)
+    boutonsInsertion().forEach((b, i) => {
+      b.getBoundingClientRect = () => rect(90 + i * 200, 20)
+    })
+  }
+  const vignette = () => within(liste()).getByRole('button', { name: /Page de quiz/ })
+  const poignee = () => liste().querySelector('.miniature-poignee')!
+  const pointeur = (type: string, x: number, y = 50, autres: object = {}) =>
+    ({ pointerId: 1, isPrimary: true, button: 0, pointerType: 'mouse', clientX: x, clientY: y, ...autres, type })
+  const saisir = (cible: Element, x: number, autres: object = {}) => fireEvent.pointerDown(cible, pointeur('pointerdown', x, 50, autres))
+  const bouger = (x: number, y?: number) => fireEvent.pointerMove(window, pointeur('pointermove', x, y))
+  const lacher = (x: number, y?: number) => fireEvent.pointerUp(window, pointeur('pointerup', x, y))
+  const repere = () => boutonsInsertion().findIndex((b) => b.hasAttribute('data-cible'))
+
+  function monter(etat = pret()) {
+    const onGlisserVers = vi.fn()
+    const props = afficher(etat, undefined, { onGlisserVers })
+    poser()
+    return { ...props, onGlisserVers }
+  }
+
+  it('à la souris, toute la vignette se saisit ; repère sur l\'espace visé, puis dépôt', () => {
+    const { onGlisserVers } = monter()
+    saisir(vignette(), 600)
+    bouger(320)
+    expect(repere()).toBe(1)
+    bouger(890)
+    expect(repere()).toBe(4)
+    lacher(890)
+    expect(onGlisserVers).toHaveBeenCalledExactlyOnceWith(1, { numeroPage: 3, ordre: 0 })
+    expect(repere()).toBe(-1)
+  })
+
+  it.each([
+    ['au même endroit (un des deux espaces qui entourent la page)', 510, 50],
+    ['hors de la bande', 100, 400],
+  ])('lâchée %s : rien ne change', (_, x, y) => {
+    const { onGlisserVers } = monter()
+    saisir(vignette(), 600)
+    bouger(x, y)
+    expect(repere()).toBe(-1)
+    lacher(x, y)
+    expect(onGlisserVers).not.toHaveBeenCalled()
+  })
+
+  it('Échap ou geste interrompu : annulé', () => {
+    const { onGlisserVers } = monter()
+    saisir(vignette(), 600)
+    bouger(100)
+    fireEvent.keyDown(window, { key: 'Escape' })
+    lacher(100)
+    saisir(vignette(), 600)
+    bouger(100)
+    fireEvent.pointerCancel(window, pointeur('pointercancel', 100))
+    lacher(100)
+    expect(onGlisserVers).not.toHaveBeenCalled()
+  })
+
+  it('simple clic : sélection, pas de déplacement ; le clic qui suit un glissement ne sélectionne pas', () => {
+    const { onGlisserVers, onSelectionner } = monter()
+    saisir(vignette(), 600)
+    bouger(602)
+    lacher(602)
+    fireEvent.click(vignette())
+    expect(onGlisserVers).not.toHaveBeenCalled()
+    expect(onSelectionner).toHaveBeenCalledOnce()
+    saisir(vignette(), 600)
+    bouger(100)
+    lacher(100)
+    fireEvent.click(vignette())
+    expect(onSelectionner).toHaveBeenCalledOnce()
+  })
+
+  it('au doigt : seulement par la poignée, la bande défile sinon', () => {
+    const { onGlisserVers } = monter()
+    saisir(vignette(), 600, { pointerType: 'touch' })
+    bouger(100)
+    lacher(100)
+    expect(onGlisserVers).not.toHaveBeenCalled()
+    saisir(poignee(), 600, { pointerType: 'touch' })
+    bouger(100)
+    lacher(100)
+    expect(onGlisserVers).toHaveBeenCalledExactlyOnceWith(1, { numeroPage: 0, ordre: 0 })
+  })
+
+  it('pages du PDF, opération en cours et lecture seule : rien ne se saisit', () => {
+    const { onGlisserVers } = monter()
+    saisir(within(liste()).getByRole('button', { name: 'Page 1' }), 200)
+    bouger(890)
+    lacher(890)
+    expect(onGlisserVers).not.toHaveBeenCalled()
+    cleanup()
+    expect(monter(envoi()) && document.querySelector('.miniature-poignee')).toBeNull()
+    cleanup()
+    expect(monter(suite({ ...CHARGE, cours: cours(true) } as ActionEditeur)) && document.querySelector('.miniature-poignee')).toBeNull()
+  })
+})
+
 describe('« Supprimer la question » (QUIZZARD-143)', () => {
   const PAGE_QUESTION = { idPage: 1, numeroPage: 2, ordre: 0, type: 'QUIZ', titreQuiz: 'Quiz 1', idQuiz: 40, idQuestion: 70 } as const
   const SELECTION = { type: 'SELECTIONNER', selection: { genre: 'PAGE_INSEREE', idPage: 1, titreQuiz: 'Quiz 1' } } as const
@@ -374,10 +479,11 @@ describe('« Supprimer la question » (QUIZZARD-143)', () => {
   const gestionnaires = () => ({ onDemanderSuppression: vi.fn(), onConfirmerSuppression: vi.fn() })
   const bouton = () => screen.queryByRole('button', { name: 'Supprimer la question' })
 
-  it('à côté de « Retirer », distinct de lui ; clic : onDemanderSuppression', async () => {
+  it('remplace « Retirer » sur une page de quiz (QUIZZARD-183) ; clic : onDemanderSuppression', async () => {
     const suppression = gestionnaires()
     const props = afficher(avecQuestion(), undefined, suppression)
-    expect(screen.getByRole('button', { name: 'Retirer' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Retirer' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Déplacer' })).toBeInTheDocument()
     await userEvent.click(bouton()!)
     expect(suppression.onDemanderSuppression).toHaveBeenCalledOnce()
     expect(props.onDemanderRetrait).not.toHaveBeenCalled()
@@ -391,11 +497,10 @@ describe('« Supprimer la question » (QUIZZARD-143)', () => {
     expect(bouton()).toBeNull()
   })
 
-  it('quiz en séance (barème non modifiable) : grisé avec le message du 409 en infobulle ; « Retirer » reste actif', () => {
+  it('quiz en séance (barème non modifiable) : grisé avec le message du 409 en infobulle', () => {
     afficher(avecQuestion(), undefined, { ...gestionnaires(), suppressionBloquee: true })
     expect(bouton()).toBeDisabled()
     expect(bouton()).toHaveAttribute('title', 'Ce quiz est en cours de séance : réessayez après sa clôture.')
-    expect(screen.getByRole('button', { name: 'Retirer' })).toBeEnabled()
   })
 
   it('confirmation : texte définitif, « Annuler » et « Supprimer » ; pendant la requête, boutons désactivés', async () => {
@@ -410,7 +515,7 @@ describe('« Supprimer la question » (QUIZZARD-143)', () => {
     cleanup()
     afficher(avecQuestion({ type: 'DEMANDER_SUPPRESSION' }, { type: 'CONFIRMER_SUPPRESSION' }), undefined, gestionnaires())
     expect(bouton()).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Retirer' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Déplacer' })).toBeDisabled()
   })
 
   it('page de classement (UC11) : « Déplacer » et « Retirer », jamais « Supprimer la question »', () => {
@@ -430,7 +535,6 @@ describe('« Supprimer la question » (QUIZZARD-143)', () => {
     afficher(avecQuestion(), undefined, { ...gestionnaires(), apercuQuiz: <p>Aperçu de la question</p> })
     expect(screen.getByText('Aperçu de la question')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Déplacer' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Retirer' })).toBeInTheDocument()
     expect(bouton()).toBeInTheDocument()
   })
 })

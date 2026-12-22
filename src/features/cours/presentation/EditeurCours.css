@@ -393,7 +393,7 @@ body:has(.editeur-cours) {
   margin: 0;
 }
 
-/* Éléments 2 et 3 : bande des pages et boutons « Insérer un quiz ici » */
+/* Éléments 2 et 3 : bande des pages et boutons « Insérer une page » */
 .liste-pages {
   /* Repère des textes cachés des miniatures : sans lui, ils élargissaient la page entière. */
   position: relative;
@@ -498,7 +498,42 @@ body:has(.editeur-cours) {
   font-weight: 600;
 }
 
-:is(.miniature-quiz, .miniature-classement) .miniature-position { color: inherit; }
+/* Glisser-déposer d'une page insérée (QUIZZARD-185) : la poignée se saisit aussi au doigt, sans faire défiler la bande */
+.miniature-cadre { position: relative; display: flex; cursor: grab; user-select: none; }
+.miniature-cadre[data-glissee] { opacity: 0.4; }
+
+.miniature-poignee {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  touch-action: none;
+}
+
+.miniature-cadre:has(.miniature-quiz) .miniature-poignee { color: var(--couleur-action-foncee); }
+.miniature-cadre:has(.miniature-classement) .miniature-poignee { color: var(--couleur-alerte-foncee); }
+
+.liste-pages-glissement,
+.liste-pages-glissement * { cursor: grabbing; }
+
+.miniature-glissee {
+  position: fixed;
+  z-index: 10;
+  max-width: 180px;
+  padding: 6px 10px;
+  overflow: hidden;
+  border-radius: var(--rayon);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--couleur-texte) 25%, transparent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(12px, -120%);
+}
 
 .icone-page {
   flex: none;
@@ -532,6 +567,27 @@ body:has(.editeur-cours) {
   background: color-mix(in srgb, var(--couleur-texte) 10%, var(--couleur-fond));
   color: color-mix(in srgb, var(--couleur-texte) 60%, var(--couleur-fond));
   cursor: not-allowed;
+}
+
+/* Repère d'insertion pendant un glissement (QUIZZARD-185) */
+.bouton-inserer[data-cible] {
+  position: relative;
+  border-style: solid;
+  border-color: var(--couleur-structure);
+  background: var(--couleur-structure);
+  color: var(--couleur-carte);
+  transform: scale(1.25);
+}
+
+.bouton-inserer[data-cible]::before {
+  content: '';
+  position: absolute;
+  inset: -34px auto -34px 50%;
+  z-index: -1;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--couleur-structure);
+  transform: translateX(-50%);
 }
 
 /* Dialogue de choix du quiz */

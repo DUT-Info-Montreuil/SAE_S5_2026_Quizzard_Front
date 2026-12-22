@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { Icone } from '../../../shared/ui/Icone.tsx'
 import { LogoIut } from '../../../shared/ui/LogoIut.tsx'
 import { useMesClassements } from '../application/useMesClassements.ts'
-import type { ApiMesClassements, ChargeurQuizParCours, EtatLecture } from '../application/useMesClassements.ts'
+import type { ApiMesClassements, EtatLecture } from '../application/useMesClassements.ts'
 import type { QuizRelie } from '../domain/detailClassement.ts'
 import { aDesModifications, coursAvecQuizRelies, modificationPossible } from '../domain/modificationClassement.ts'
 import { creationPossible, NOM_MAX, nombreDeCours, typeSelonNombre } from '../domain/nouveauClassement.ts'
@@ -15,7 +15,6 @@ import { LIBELLES_MES_CLASSEMENTS as L } from './libellesMesClassements.ts'
 import './mesClassements.css'
 
 interface EcranMesClassementsProps {
-  chargerQuiz: ChargeurQuizParCours
   onNonConnecte: () => void
   /** Faux back (tests) ; le vrai par défaut. */
   api?: ApiMesClassements
@@ -33,9 +32,14 @@ function Echec({ etat, onReessayer }: { etat: Extract<EtatLecture<unknown>, { ph
   )
 }
 
+function Archive() {
+  return <>{' '}<span className="classements-aide">{L.archive}</span></>
+}
+
 /**
- * Élément 4 : cases à cocher des quiz, regroupées par cours. Pour un classement existant, `relies` ajoute à chaque quiz
- * relié la pastille « Archivé » et son nombre de séances closes (QUIZZARD-164).
+ * Élément 4 : cases à cocher des quiz, regroupées par cours, « (archivé) » à côté d'un quiz ou d'un cours archivé
+ * (QUIZZARD-168), et le nombre de participants à droite (maquette E4). Pour un classement existant, `relies` ajoute à
+ * chaque quiz relié son nombre de séances closes (QUIZZARD-164).
  */
 function ChoixQuiz({ cours, coches, desactive, relies, onBasculer }: {
   cours: CoursAvecQuiz[], coches: number[], desactive: boolean, relies?: ReadonlyMap<number, QuizRelie>,
@@ -46,15 +50,18 @@ function ChoixQuiz({ cours, coches, desactive, relies, onBasculer }: {
     <>
       {cours.map((c) => (
         <fieldset key={c.idCours} className="carte classements-cours" disabled={desactive}>
-          <legend className="classements-cours-titre">{c.titre}</legend>
+          <legend className="classements-cours-titre">{c.titre}{c.archive && <Archive />}</legend>
           {c.quiz.map((q) => {
             const relie = relies?.get(q.idQuiz)
+            const details = [
+              ...(relie === undefined ? [] : [L.seances(relie.nombreSeances)]),
+              ...(q.nombreParticipants === undefined ? [] : [L.participants(q.nombreParticipants)]),
+            ]
             return (
               <label key={q.idQuiz} className="classements-quiz">
                 <input type="checkbox" checked={coches.includes(q.idQuiz)} onChange={() => onBasculer(q.idQuiz)} />
-                {q.titre}
-                {relie?.archive && <span className="classements-pastille">{L.archive}</span>}
-                {relie !== undefined && <span className="classements-aide">{L.seances(relie.nombreSeances)}</span>}
+                <span>{q.titre}{q.archive && <Archive />}</span>
+                {details.length > 0 && <span className="classements-aide">{details.join(' · ')}</span>}
               </label>
             )
           })}
@@ -70,8 +77,8 @@ function ChoixQuiz({ cours, coches, desactive, relies, onBasculer }: {
  * pré-rempli (renommer, relier ou délier des quiz, `PUT`), « Supprimer » avec confirmation (QUIZZARD-165) et le
  * classement total (QUIZZARD-164). « Intégrer au cours » (6) relève de l'UC11.
  */
-export function EcranMesClassements({ chargerQuiz, onNonConnecte, api, compte }: EcranMesClassementsProps) {
-  const e = useMesClassements(chargerQuiz, onNonConnecte, api)
+export function EcranMesClassements({ onNonConnecte, api, compte }: EcranMesClassementsProps) {
+  const e = useMesClassements(onNonConnecte, api)
   const idNom = useId()
   const idErreurNom = useId()
   const { formulaire: f } = e

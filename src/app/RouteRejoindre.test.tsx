@@ -64,7 +64,7 @@ describe('route /rejoindre/:codeAcces', () => {
     const routeur = monter([`/rejoindre/${CODE}`])
 
     expect(routeur.state.location.pathname).toBe(`/rejoindre/${CODE}/question`)
-    await screen.findByText(/prochaine question/i)
+    await screen.findByText('En attente du lancement du quiz…')
     expect(appels(faux, `/sessions/${CODE}`)).toHaveLength(0)
     expect(appels(faux, '/participants')).toHaveLength(0)
   })
@@ -93,7 +93,7 @@ describe('route /rejoindre/:codeAcces', () => {
     await userEvent.dblClick(bouton())
     await userEvent.type(saisie, '{Enter}{Enter}')
 
-    await screen.findByText(/prochaine question/i)
+    await screen.findByText('En attente du lancement du quiz…')
     expect(appels(faux, '/participants')).toHaveLength(1)
     expect(JSON.parse(String(appels(faux, '/participants')[0][1]?.body))).toStrictEqual({ pseudonyme: 'Alice' })
     expect(lireJeton(CODE)).toBe('jeton-secret')
@@ -124,7 +124,7 @@ describe('route /rejoindre/:codeAcces', () => {
       if (etat.location.pathname.endsWith('/question')) jetonsALaNavigation.push(lireJeton(CODE))
     })
     await userEvent.type(await champ(), 'Alice{Enter}')
-    await screen.findByText(/prochaine question/i)
+    await screen.findByText('En attente du lancement du quiz…')
     desabonner()
     expect(jetonsALaNavigation.length).toBeGreaterThan(0)
     expect(jetonsALaNavigation.every((jeton) => jeton === 'jeton-secret')).toBe(true)
@@ -151,7 +151,7 @@ describe('route /rejoindre/:codeAcces', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Alice2' }))
     await userEvent.click(bouton())
 
-    await screen.findByText(/prochaine question/i)
+    await screen.findByText('En attente du lancement du quiz…')
     const corps = appels(faux, '/participants').map(([, options]) => JSON.parse(String(options?.body)))
     expect(corps).toStrictEqual([{ pseudonyme: 'Alice' }, { pseudonyme: 'Alice2' }])
   })
@@ -162,7 +162,7 @@ describe('route /rejoindre/:codeAcces', () => {
     fauxBack()
     monter([`/rejoindre/${CODE}`])
     await userEvent.type(await champ(), 'Alice{Enter}')
-    await screen.findByText(/prochaine question/i)
+    await screen.findByText('En attente du lancement du quiz…')
     for (const espion of espions) {
       for (const appel of espion.mock.calls) expect(JSON.stringify(appel)).not.toMatch(/Alice|jeton-secret/)
     }

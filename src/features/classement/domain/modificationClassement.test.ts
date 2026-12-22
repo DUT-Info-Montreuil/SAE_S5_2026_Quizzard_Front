@@ -43,12 +43,12 @@ describe('modificationClassement', () => {
   })
 
   it('quiz relié absent des cours lus (archivé) : ajouté à son cours, ou dans un nouveau groupe', () => {
-    const cours = [{ idCours: 1, titre: 'CM', quiz: [{ idQuiz: 10, titre: 'Quiz 1' }, { idQuiz: 11, titre: 'Quiz 2' }] }]
+    const cours = [{ idCours: 1, titre: 'CM', archive: false, quiz: [{ idQuiz: 10, titre: 'Quiz 1', archive: false }, { idQuiz: 11, titre: 'Quiz 2', archive: false }] }]
     expect(coursAvecQuizRelies(cours, DETAIL.quiz)).toEqual([
       ...cours,
-      { idCours: 2, titre: 'TD', quiz: [{ idQuiz: 30, titre: 'Quiz archivé' }] },
+      { idCours: 2, titre: 'TD', archive: false, quiz: [{ idQuiz: 30, titre: 'Quiz archivé', archive: true }] },
     ])
-    const avecTd = [...cours, { idCours: 2, titre: 'TD', quiz: [{ idQuiz: 20, titre: 'Quiz 1' }] }]
+    const avecTd = [...cours, { idCours: 2, titre: 'TD', archive: false, quiz: [{ idQuiz: 20, titre: 'Quiz 1', archive: false }] }]
     expect(coursAvecQuizRelies(avecTd, DETAIL.quiz)[1]?.quiz.map((q) => q.idQuiz)).toEqual([20, 30])
     expect(cours[0]?.quiz).toHaveLength(2)
   })

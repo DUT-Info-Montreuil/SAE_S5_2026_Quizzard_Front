@@ -26,7 +26,7 @@ interface Props {
 }
 
 /**
- * Écran intermédiaire projeté après la clôture (E5, UC14). La bonne réponse et la répartition sont déjà affichées par
+ * Écran intermédiaire projeté après la clôture (E5, UC14). La bonne réponse et la répartition sont affichées par
  * `QuestionProjetee` : le titre de l'écran n'est que lu par les lecteurs d'écran (absent de la maquette, il poussait les
  * réponses hors de l'écran). Le classement montre ses `nbLignes` premières lignes
  * (rang, pseudonyme, score, évolution), reçues par `…/classement`.

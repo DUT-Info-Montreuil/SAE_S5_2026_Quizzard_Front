@@ -1,18 +1,14 @@
-// Liste affichée dans E3 et emplacements des boutons « Insérer un quiz ici » (plan UC3, §5 et D9 ; UC3, « Calcul de
-// l'emplacement et de la numérotation »). La numérotation est calculée par le front, jamais stockée.
+// Liste affichée dans E3 et emplacements des boutons « Insérer une page » (plan UC3, §5 et D9).
 //
-// Formules du dossier :
-//   page p du PDF          : position = p + #{insérées avec numeroPage < p}
-//   page insérée (n, o)    : position = n + #{insérées avec numeroPage < n} + o + 1
-//
-// Exemple du dossier : « PDF de 12 pages avec une page de quiz déjà en (2, 0) ; une insertion en (4, 0) donne la
-// position 4 + 1 + 0 + 1 = 6, et la page 5 du PDF passe en position 7. »
+// Numérotation (QUIZZARD-155, maquette E3) : celle des pages du PDF. Une page insérée (quiz ou classement) n'a pas de
+// numéro et ne décale pas les suivantes. Cela remplace les formules de l'UC3 (« Calcul de l'emplacement et de la
+// numérotation »), qui comptaient les pages insérées.
 
 import type { Emplacement, PageInseree } from './cours.ts'
 
 export type ElementListe =
-  | { genre: 'PAGE_PDF', numeroPage: number, position: number }
-  | { genre: 'PAGE_INSEREE', page: PageInseree, position: number }
+  | { genre: 'PAGE_PDF', numeroPage: number }
+  | { genre: 'PAGE_INSEREE', page: PageInseree }
 
 /** Pages insérées groupées par `numeroPage` (0 à nbPages), chaque groupe trié par `ordre`. */
 function grouperParPage(nbPages: number, pages: readonly PageInseree[]): PageInseree[][] {
@@ -25,24 +21,20 @@ function grouperParPage(nbPages: number, pages: readonly PageInseree[]): PageIns
 
 /**
  * Pages du PDF et pages insérées dans l'ordre d'affichage : insérées à 0, page 1, insérées à 1, …, page nbPages,
- * insérées à nbPages. Chaque élément porte sa position (formules du dossier).
+ * insérées à nbPages.
  */
 export function listeAffichee(nbPages: number, pages: readonly PageInseree[]): ElementListe[] {
   const groupes = grouperParPage(nbPages, pages)
   const liste: ElementListe[] = []
-  let avant = 0 // nombre de pages insérées avec numeroPage < n
   for (let n = 0; n <= nbPages; n++) {
-    if (n > 0) liste.push({ genre: 'PAGE_PDF', numeroPage: n, position: n + avant })
-    for (const page of groupes[n]) {
-      liste.push({ genre: 'PAGE_INSEREE', page, position: n + avant + page.ordre + 1 })
-    }
-    avant += groupes[n].length
+    if (n > 0) liste.push({ genre: 'PAGE_PDF', numeroPage: n })
+    for (const page of groupes[n]) liste.push({ genre: 'PAGE_INSEREE', page })
   }
   return liste
 }
 
 /**
- * Emplacement de chaque bouton « Insérer un quiz ici » : l'élément i est l'espace juste avant l'élément i de
+ * Emplacement de chaque bouton « Insérer une page » : l'élément i est l'espace juste avant l'élément i de
  * `listeAffichee`, le dernier est l'espace après la fin (longueur = longueur de la liste + 1).
  * Début : (0, 0) ; après la page p du PDF : (p, 0) ; après la k-ième page insérée à n (k à partir de 1) : (n, k).
  * Chaque emplacement valide (0 ≤ numeroPage ≤ nbPages, 0 ≤ ordre ≤ nombre de pages insérées à numeroPage) y figure

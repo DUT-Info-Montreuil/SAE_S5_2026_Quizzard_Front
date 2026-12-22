@@ -123,13 +123,13 @@ describe('écrans intermédiaires et passage automatique (UC14)', () => {
 
   it('écran reçu gardé ; une relecture REST de la même étape le conserve', () => {
     const s = message(close(), 'ecran', ecranJson())
-    expect(s?.ecran).toEqual({ idQuestion: 12, position: 1, typeEcran: 'REPARTITION', rang: 2, nbLignes: 5 })
+    expect(s?.ecrans).toEqual([{ idQuestion: 12, position: 1, typeEcran: 'REPARTITION', rang: 2, nbLignes: 5, afficherPourcentages: true }])
     const relue = relu(s, etatJson({ statut: 'EN_COURS', position: 1, questionOuverte: false, question: questionJson(), correction: correctionJson() }))
-    expect(relue?.ecran).toEqual(s?.ecran)
+    expect(relue?.ecrans).toEqual(s?.ecrans)
   })
 
   it('classement : nbLignes de parametres (5 par défaut ou illisible)', () => {
-    const lire = (parametres: unknown) => message(close(), 'ecran', ecranJson({ type: 'CLASSEMENT', parametres }))?.ecran?.nbLignes
+    const lire = (parametres: unknown) => message(close(), 'ecran', ecranJson({ type: 'CLASSEMENT', parametres }))?.ecrans?.at(-1)?.nbLignes
     expect(lire({ nbLignes: 3 })).toBe(3)
     expect(lire({})).toBe(5)
     expect(lire({ nbLignes: 0 })).toBe(5)

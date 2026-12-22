@@ -1,14 +1,16 @@
+import { useState } from 'react'
+import { LogoIut } from '../../../shared/ui/LogoIut.tsx'
+import { lireInscription } from '../application/memoireParticipant.ts'
 import { useRepondreQuestion } from '../application/useRepondreQuestion.ts'
 import type { OptionsRepondreQuestion } from '../application/useRepondreQuestion.ts'
 import { elementsBonneReponse } from '../domain/bonneReponse.ts'
-import { connexionInterrompue } from '../domain/machineReponse.ts'
+import { connexionInterrompue, quizCommence } from '../domain/machineReponse.ts'
+import { reponseComplete } from '../domain/question.ts'
 import { BandeauConnexion } from './BandeauConnexion.tsx'
+import { CarteAttente } from './CarteAttente.tsx'
 import { EcranQuestion } from './EcranQuestion.tsx'
 import { EcranResultat } from './EcranResultat.tsx'
 import './ecranEtudiant.css'
-
-// TODO(UC9): libellé absent de la spec (plan UC9, question U3). Valeur provisoire, à valider.
-const LIBELLE_CHARGEMENT = 'Chargement…'
 
 interface PageQuestionProps extends OptionsRepondreQuestion {
   /** Retour vers E7 « Rejoindre » (session expirée). */
@@ -21,16 +23,28 @@ export function PageQuestion({ onRejoindre, ...options }: PageQuestionProps) {
   const { ecran } = etat
   // Question close gardée après la clôture : sa bonne réponse et ses images sur E9 (QUIZZARD-157).
   const questionClose = etat.question ?? null
+  // Lue une fois : elle est effacée du stockage à la fin de la séance.
+  const [inscription] = useState(() => lireInscription(options.codeAcces))
+  // Réponse enregistrée à la question encore affichée : E8 reste, en lecture seule, jusqu'à la clôture (QUIZZARD-188).
+  // Réponse inconnue de l'appareil (envoyée depuis un autre onglet) : E9 confirme, sans montrer une réponse vide.
+  const questionConfirmee = ecran.nom === 'CONFIRMEE' && questionClose?.idQuestion === ecran.idQuestion
+    && saisie !== null && reponseComplete(questionClose, saisie)
+    ? questionClose
+    : null
+  const questionAffichee = ecran.nom === 'SAISIE' || ecran.nom === 'ENVOI' ? ecran.question : questionConfirmee
 
   return (
     <>
       {connexionInterrompue(etat) && <BandeauConnexion />}
       {ecran.nom === 'CHARGEMENT' && (
-        <main className="ecran-etudiant"><p role="status">{LIBELLE_CHARGEMENT}</p></main>
+        <main className="ecran-etudiant">
+          <header className="ecran-etudiant-entete"><LogoIut /></header>
+          <CarteAttente attente="chargement" inscription={inscription} />
+        </main>
       )}
-      {(ecran.nom === 'SAISIE' || ecran.nom === 'ENVOI') && saisie !== null && (
+      {questionAffichee !== null && saisie !== null && (
         <EcranQuestion
-          question={ecran.question}
+          question={questionAffichee}
           saisie={saisie}
           onChangerSaisie={changerSaisie}
           tempsRestantMs={tempsRestantMs}
@@ -38,13 +52,17 @@ export function PageQuestion({ onRejoindre, ...options }: PageQuestionProps) {
           erreur={ecran.nom === 'SAISIE' ? ecran.erreur?.message ?? null : null}
           arriveeEnCours={arriveeEnCours}
           onValider={valider}
-          adresseImage={(cible) => adresseImage(ecran.question.idQuestion, cible)}
+          confirmee={questionConfirmee !== null}
+          rang={etat.rang}
+          adresseImage={(cible) => adresseImage(questionAffichee.idQuestion, cible)}
         />
       )}
-      {ecran.nom !== 'CHARGEMENT' && ecran.nom !== 'SAISIE' && ecran.nom !== 'ENVOI' && (
+      {ecran.nom !== 'CHARGEMENT' && ecran.nom !== 'SAISIE' && ecran.nom !== 'ENVOI' && questionConfirmee === null && (
         <EcranResultat
           ecran={ecran}
           rang={etat.rang}
+          inscription={inscription}
+          commence={quizCommence(etat)}
           bonneReponse={ecran.nom === 'RESULTAT'
             ? elementsBonneReponse(
               ecran.resultat.bonneReponse, ecran.resultat.idQuestion, questionClose, etat.correction ?? null,

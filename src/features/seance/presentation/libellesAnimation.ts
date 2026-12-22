@@ -5,6 +5,8 @@
 // TODO(UC7): libellés provisoires, à valider (plan UC7, question U1). Regroupés ici pour être remplacés en un seul
 // endroit. Les messages d'erreur, eux, viennent de la spec (domain/erreursLancement.ts).
 
+const FORMAT_POURCENTAGE = new Intl.NumberFormat('fr-FR', { style: 'percent', maximumFractionDigits: 0 })
+
 export const LIBELLES_ANIMATION = {
   // E3, élément 11
   lancer: 'Lancer la présentation',
@@ -34,6 +36,10 @@ export const LIBELLES_ANIMATION = {
     `${trouve} ${trouve > 1 ? 'étudiants' : 'étudiant'} sur ${total} ${trouve > 1 ? 'ont' : 'a'} trouvé`,
   reponsesRecues: 'Réponses reçues',
   reponsesPour: (lettre: string, nombre: number) => `Réponses ${lettre} : ${nombre}`,
+  reponsesPourAvecPart: (lettre: string, nombre: number, part: number) =>
+    `Réponses ${lettre} : ${nombre}, ${FORMAT_POURCENTAGE.format(part)}`,
+  // QUIZZARD-173 : « Oui 3, 75 % ».
+  pourcentage: (part: number) => FORMAT_POURCENTAGE.format(part),
   questionClose: 'Réponses closes.',
   demarrer: 'Démarrer',
   suivant: 'Question suivante',

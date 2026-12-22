@@ -32,7 +32,7 @@ import {
 import type { ResultatModification } from '../api/coursApi.ts'
 import { extraireRepere } from '../api/extraireRepere.ts'
 import type { Emplacement } from '../domain/cours.ts'
-import { ETAT_INITIAL, reduireEditeur } from '../domain/machineEditeur.ts'
+import { ETAT_INITIAL, insertionPossible, reduireEditeur } from '../domain/machineEditeur.ts'
 import type { ActionEditeur, EtatEditeur, Selection } from '../domain/machineEditeur.ts'
 import { emplacementDeplacement } from '../domain/numerotation.ts'
 
@@ -94,8 +94,10 @@ export interface EditeurCoursConnecte {
   onDemanderRetrait(): void
   onConfirmerRetrait(): void
   onDemanderDeplacement(): void
-  /** `emplacement` : bouton « Insérer un quiz ici » choisi pendant le déplacement. */
+  /** `emplacement` : bouton « Insérer une page » choisi pendant le déplacement. */
   onDeplacerVers(emplacement: Emplacement): void
+  /** Page glissée vers un espace de la bande des pages (QUIZZARD-185) : même route que « Déplacer ». */
+  onGlisserVers(idPage: number, emplacement: Emplacement): void
   /** « Supprimer la question » de la page de quiz sélectionnée (QUIZZARD-143) : ouvre la confirmation. */
   onDemanderSuppression(): void
   onConfirmerSuppression(): void
@@ -285,6 +287,14 @@ export function useEditeurCours(idCours: number, options: OptionsEditeurCours = 
     void modifier({ type: 'DEPLACER', emplacement }, (signal) => api.deplacerPage(page.idPage, emplacement, signal))
   }
 
+  function glisserVers(idPage: number, emplacementChoisi: Emplacement) {
+    if (etat.nom !== 'PRET' || !insertionPossible(etat)) return
+    const page = etat.pages.find((p) => p.idPage === idPage)
+    const emplacement = page === undefined ? null : emplacementDeplacement(page, emplacementChoisi, etat.pages)
+    if (page === undefined || emplacement === null) return
+    void modifier({ type: 'GLISSER', page, emplacement }, (signal) => api.deplacerPage(idPage, emplacement, signal))
+  }
+
   return {
     etat,
     rendrePage,
@@ -300,6 +310,7 @@ export function useEditeurCours(idCours: number, options: OptionsEditeurCours = 
     onConfirmerRetrait: confirmerRetrait,
     onDemanderDeplacement: () => envoyer({ type: 'DEMANDER_DEPLACEMENT' }),
     onDeplacerVers: deplacerVers,
+    onGlisserVers: glisserVers,
     onDemanderSuppression: () => envoyer({ type: 'DEMANDER_SUPPRESSION' }),
     onConfirmerSuppression: confirmerSuppression,
   }

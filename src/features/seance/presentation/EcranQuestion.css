@@ -12,6 +12,23 @@
   line-height: 1.4;
 }
 
+/* Réponse enregistrée (QUIZZARD-188) : bandeau court, la question reste affichée en lecture seule */
+.bandeau-confirmation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 10px 14px;
+  border: 2px solid var(--couleur-succes);
+  border-radius: var(--rayon);
+  background: var(--couleur-succes-claire);
+  color: var(--couleur-succes-foncee);
+  font-weight: 700;
+}
+
+.bandeau-confirmation p { margin: 0; }
+.bandeau-confirmation .bandeau-confirmation-score { margin-left: auto; font-variant-numeric: tabular-nums; }
+
 /* E8-2 énoncé */
 .ecran-question-enonce {
   margin: 0;

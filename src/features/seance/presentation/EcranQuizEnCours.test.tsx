@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ClientTempsReel, EcouteursConnexion } from '../../../shared/tempsReel/ClientTempsReel.ts'
 import {
-  backSimule, correctionJson, erreurJson, etatJson, etatQuestionOuverteJson, questionJson, reponseJson,
+  backSimule, correctionJson, derouleJson, ecranJson, erreurJson, etatJson, etatQuestionOuverteJson, questionJson, reponseJson,
 } from '../../../test/fabriquesAnimation.ts'
 import { EcranQuizEnCours } from './EcranQuizEnCours.tsx'
 
@@ -37,8 +37,8 @@ function clientPilote() {
   }
 }
 
-async function afficher(repondre: Parameters<typeof backSimule>[0], connecte = true) {
-  const requetes = backSimule(repondre)
+async function afficher(repondre: Parameters<typeof backSimule>[0], connecte = true, deroule: object = derouleJson()) {
+  const requetes = backSimule((r, corps) => (r === 'GET /api/quiz/3/deroule' ? reponseJson(deroule) : repondre(r, corps)))
   const stomp = clientPilote()
   const onQuitter = vi.fn()
   const onNonConnecte = vi.fn()
@@ -87,12 +87,14 @@ describe('E5 « Quiz en cours »', () => {
     expect(screen.getByRole('img', { name: 'Réponses B : 0' })).toBeVisible()
 
     await stomp.recevoir('correction', correctionJson())
+    await stomp.recevoir('ecran', ecranJson('BONNE_REPONSE', 1))
+    await stomp.recevoir('ecran', ecranJson('REPARTITION', 2, { afficherPourcentages: true }))
     expect(screen.queryByRole('timer')).toBeNull()
     // Maquette E5 (figure 34) : nombre d'étudiants qui ont trouvé, bonne réponse marquée d'une coche, lien sans QR code.
     expect(screen.getByText('7 étudiants sur 10 ont trouvé')).toBeVisible()
     expect(screen.getByText('LDAP').closest('li')).toHaveTextContent('Bonne réponse')
     expect(screen.getByText('SMTP').closest('li')).not.toHaveTextContent('Bonne réponse')
-    expect(screen.getByRole('img', { name: 'Réponses A : 7' })).toBeVisible()
+    expect(screen.getByRole('img', { name: /^Réponses A : 7, 70\s%$/ })).toBeVisible()
     expect(screen.getByText('http://localhost:5173/rejoindre/code-acces')).toBeVisible()
     expect(screen.queryByRole('img', { name: /QR code/ })).toBeNull()
 
@@ -166,9 +168,12 @@ describe('E5 « Quiz en cours »', () => {
   })
 
   it('clore la question affiche la correction renvoyée', async () => {
-    const { requetes } = await afficher((r) => reponseJson(r.startsWith('POST')
+    const { requetes, stomp } = await afficher((r) => reponseJson(r.startsWith('POST')
       ? etatQuestionOuverteJson({ questionOuverte: false, tempsRestantMs: undefined, correction: correctionJson() })
       : etatQuestionOuverteJson()))
+    // L'écran peut arriver par STOMP avant la réponse de la commande : il est gardé.
+    await stomp.recevoir('ecran', ecranJson('BONNE_REPONSE', 1))
+    expect(screen.queryByText(/ont trouvé/)).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Clore maintenant' }))
     expect(await screen.findByText('7 étudiants sur 10 ont trouvé')).toBeVisible()
     expect(requetes).toContain('POST /api/sessions/7/questions/courante/cloture')
@@ -178,6 +183,7 @@ describe('E5 « Quiz en cours »', () => {
     await afficher(() => reponseJson(etatQuestionOuverteJson({
       questionOuverte: false, tempsRestantMs: undefined, correction: correctionJson({ bonnesPropositions: [41, 42] }),
     })))
+    expect((await screen.findAllByText('Bonne réponse')).length).toBeGreaterThan(1)
     expect(screen.queryByText(/ont trouvé/)).toBeNull()
     expect(screen.getAllByText('Bonne réponse').length).toBeGreaterThan(0)
   })
@@ -247,6 +253,75 @@ describe('E5 « Quiz en cours »', () => {
       : etatQuestionOuverteJson({ tempsRestantMs: 100 })))
     close = true
     expect(await screen.findByText('7 étudiants sur 10 ont trouvé', {}, { timeout: 3000 })).toBeVisible()
+  })
+})
+
+describe('E5 : seulement les écrans choisis « Après la question » (UC14, QUIZZARD-178 et 173)', () => {
+  const clore = async (deroule: object) => {
+    const rendu = await afficher(() => reponseJson(etatQuestionOuverteJson()), true, deroule)
+    await rendu.stomp.recevoir('correction', correctionJson())
+    return rendu
+  }
+  const nombreA = () => screen.queryByRole('img', { name: /^Réponses A/ })
+  const bonneReponse = () => screen.queryByText('7 étudiants sur 10 ont trouvé')
+
+  it('aucun écran choisi : ni bonne réponse ni nombres, « Question suivante » tout de suite', async () => {
+    await clore(derouleJson([]))
+    expect(screen.getByRole('heading', { name: /annuaire/ })).toBeVisible()
+    expect(screen.getByText('LDAP')).toBeVisible()
+    expect(bonneReponse()).toBeNull()
+    expect(screen.queryByText('Bonne réponse')).toBeNull()
+    expect(nombreA()).toBeNull()
+    expect(screen.getByRole('button', { name: 'Question suivante' })).toBeEnabled()
+  })
+
+  it('« Bonne réponse » seule : pas de nombre par proposition', async () => {
+    const { stomp } = await clore(derouleJson([{ typeEcran: 'BONNE_REPONSE', rang: 1, delaiApresClotureSec: 0 }]))
+    await stomp.recevoir('ecran', ecranJson('BONNE_REPONSE', 1))
+    expect(bonneReponse()).toBeVisible()
+    expect(nombreA()).toBeNull()
+  })
+
+  it('« Répartition » seule : nombres et pourcentages, sans la bonne réponse', async () => {
+    const { stomp } = await clore(derouleJson([{ typeEcran: 'REPARTITION', rang: 1, delaiApresClotureSec: 0 }]))
+    await stomp.recevoir('ecran', ecranJson('REPARTITION', 1, { afficherPourcentages: true }))
+    expect(nombreA()).toHaveTextContent(/^770\s%$/)
+    expect(screen.getByRole('img', { name: /^Réponses B/ })).toHaveTextContent(/^330\s%$/)
+    expect(bonneReponse()).toBeNull()
+    expect(screen.queryByText('Bonne réponse')).toBeNull()
+  })
+
+  it('pourcentages désactivés : seulement les nombres', async () => {
+    const { stomp } = await clore(derouleJson())
+    await stomp.recevoir('ecran', ecranJson('REPARTITION', 1, { afficherPourcentages: false }))
+    expect(nombreA()).toHaveTextContent(/^7$/)
+    expect(nombreA()).toHaveAccessibleName('Réponses A : 7')
+  })
+
+  it('ordre choisi : la répartition d\'abord, puis la bonne réponse s\'ajoute', async () => {
+    const { stomp } = await clore(derouleJson([
+      { typeEcran: 'REPARTITION', rang: 1, delaiApresClotureSec: 0 }, { typeEcran: 'BONNE_REPONSE', rang: 2, delaiApresClotureSec: 3 },
+    ]))
+    await stomp.recevoir('ecran', ecranJson('REPARTITION', 1))
+    expect(nombreA()).toBeVisible()
+    expect(bonneReponse()).toBeNull()
+    await stomp.recevoir('ecran', ecranJson('BONNE_REPONSE', 2))
+    expect(nombreA()).toBeVisible()
+    expect(bonneReponse()).toBeVisible()
+  })
+
+  it('page rechargée une fois la question close : le dernier écran prévu, et ceux d\'avant', async () => {
+    const close = etatQuestionOuverteJson({ questionOuverte: false, tempsRestantMs: undefined, correction: correctionJson() })
+    await afficher(() => reponseJson(close))
+    expect(await screen.findByText('7 étudiants sur 10 ont trouvé')).toBeVisible()
+    expect(nombreA()).toBeVisible()
+  })
+
+  it('page rechargée, seul « Répartition » choisi : la bonne réponse reste cachée', async () => {
+    const close = etatQuestionOuverteJson({ questionOuverte: false, tempsRestantMs: undefined, correction: correctionJson() })
+    await afficher(() => reponseJson(close), true, derouleJson([{ typeEcran: 'REPARTITION', rang: 1, delaiApresClotureSec: 0 }]))
+    expect(await screen.findByRole('img', { name: /^Réponses A : 7/ })).toBeVisible()
+    expect(bonneReponse()).toBeNull()
   })
 })
 

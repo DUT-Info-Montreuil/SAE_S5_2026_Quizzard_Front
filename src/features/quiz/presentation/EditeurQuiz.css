@@ -583,6 +583,11 @@
   text-align: right;
 }
 
+.champ-delai:read-only {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 .champ-delai[aria-invalid="true"] {
   border-color: var(--couleur-action);
 }

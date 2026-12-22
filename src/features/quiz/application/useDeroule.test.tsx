@@ -9,7 +9,7 @@ import { DEROULE_PAR_DEFAUT } from '../domain/questionEditee.ts'
 import { MESSAGES_USE_DEROULE, useDeroule } from './useDeroule.ts'
 import type { ApiDeroule } from './useDeroule.ts'
 
-const lu = (deroule: DerouleEdite = DEROULE_EDITE_PAR_DEFAUT, modeModifie = false): DerouleLu => ({ deroule, modeModifie })
+const lu = (deroule: DerouleEdite = DEROULE_EDITE_PAR_DEFAUT, modeModifie = false): DerouleLu => ({ deroule, modeModifie, modifiable: true })
 
 function fausseApi(enregistrer?: ApiDeroule['enregistrerDeroule']): ApiDeroule {
   return {
@@ -44,6 +44,15 @@ describe('useDeroule', () => {
     expect(api.lireDeroule).toHaveBeenLastCalledWith(5, expect.any(AbortSignal))
     expect(result.current.modifie).toBe(false)
     expect(result.current.deroule).toEqual(DEROULE_EDITE_PAR_DEFAUT)
+  })
+
+  it('modifiable faux à la lecture : lecture seule sans attendre le 409, modification ignorée (QUIZZARD-172)', async () => {
+    const api = { ...fausseApi(), lireDeroule: async () => ({ ...lu(), modifiable: false }) }
+    const { result } = await monter(api)
+    expect(result.current.lectureSeule).toBe(true)
+    expect(result.current.message).toBeNull()
+    act(() => result.current.modifier(enAuto(20)))
+    expect(result.current.modifie).toBe(false)
   })
 
   it('modification vérifiée aussitôt ; enregistrement refusé localement sans appel au back', async () => {

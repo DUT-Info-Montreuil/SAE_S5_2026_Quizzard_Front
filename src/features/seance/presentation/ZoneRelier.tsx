@@ -68,7 +68,7 @@ export function ZoneRelier({ elementsGauche, elementsDroite, liens, onChanger, d
   return (
     <div className="zone-relier">
       {/* TODO(UC9): consigne absente de la spec : libellé à valider. */}
-      <p className="zone-relier-consigne">Touche un élément à gauche, puis un élément à droite.</p>
+      {!desactive && <p className="zone-relier-consigne">Touche un élément à gauche, puis un élément à droite.</p>}
       <div className="zone-relier-colonnes">
         <ul className="zone-relier-colonne" aria-label="Éléments de gauche">
           {elementsGauche.map((e, i) => {

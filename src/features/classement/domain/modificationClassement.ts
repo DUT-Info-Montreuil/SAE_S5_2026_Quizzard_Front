@@ -27,17 +27,17 @@ export function modificationPossible(detail: DetailClassement, nom: string, coch
 }
 
 /**
- * Cours et quiz à cocher, complétés par les quiz reliés que la lecture des cours n'a pas rendus (quiz ou cours archivé :
- * toujours relié, son historique compte). Sans eux, ils ne seraient pas cochés à l'écran et `PUT` les délierait.
+ * Cours et quiz à cocher, complétés par les quiz reliés que la liste des quiz reliables n'a pas rendus (lue avant que le
+ * quiz soit relié, par exemple). Sans eux, ils ne seraient pas cochés à l'écran et `PUT` les délierait.
  */
 export function coursAvecQuizRelies(cours: readonly CoursAvecQuiz[], relies: readonly QuizRelie[]): CoursAvecQuiz[] {
   const connus = new Set(cours.flatMap((c) => c.quiz.map((q) => q.idQuiz)))
   const resultat = cours.map((c) => ({ ...c, quiz: [...c.quiz] }))
   for (const groupe of quizParCours(relies.filter((q) => !connus.has(q.idQuiz)))) {
-    const manquants = groupe.quiz.map((q) => ({ idQuiz: q.idQuiz, titre: q.titre }))
+    const manquants = groupe.quiz.map((q) => ({ idQuiz: q.idQuiz, titre: q.titre, archive: q.archive }))
     const existant = resultat.find((c) => c.idCours === groupe.idCours)
     if (existant) existant.quiz.push(...manquants)
-    else resultat.push({ idCours: groupe.idCours, titre: groupe.titreCours, quiz: manquants })
+    else resultat.push({ idCours: groupe.idCours, titre: groupe.titreCours, archive: false, quiz: manquants })
   }
   return resultat
 }

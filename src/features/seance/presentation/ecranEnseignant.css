@@ -427,6 +427,15 @@ body:has(.ecran-projete) {
   text-align: right;
 }
 
+/* Pourcentage de la répartition (QUIZZARD-173), après le nombre */
+.histogramme-part {
+  display: inline-block;
+  min-width: 5ch;
+  margin-left: 12px;
+  font-size: max(1.5rem, 1.9 * var(--u));
+  font-weight: 700;
+}
+
 .relier-projete { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
 .relier-projete ul { display: grid; align-content: start; gap: 12px; margin: 0; padding: 0; list-style: none; }
 

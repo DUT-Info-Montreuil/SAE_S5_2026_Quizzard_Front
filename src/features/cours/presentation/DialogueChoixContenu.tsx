@@ -7,8 +7,6 @@ import { LIBELLES } from './libelles.ts'
 
 interface Props {
   quiz: readonly QuizResume[]
-  /** Quiz présélectionné (`quizParDefaut` du domaine) ; `null` : « Nouveau quiz ». */
-  idQuizPropose: number | null
   /** Dernier classement inséré : présélectionné s'il figure dans la liste lue (plan UC11, D7), sinon aucun. */
   idClassementPropose: number | null
   /**
@@ -32,16 +30,17 @@ const SANS_CLASSEMENT: ChargeurClassements = async () => []
 /**
  * Choix de la page à insérer (plan UC3, D11, et plan UC11, D3 et D7) : `<dialog>` modal natif, ouvert au montage et
  * fermé au démontage. Un seul bouton « + » par espace ouvre ce dialogue : le type de page (quiz ou classement) se choisit
- * ici, le quiz est proposé par défaut. Les classements sont lus à l'ouverture. Le focus va au quiz présélectionné et
+ * ici, le quiz est proposé par défaut, et « Nouveau quiz » en premier : ajouter une question à un quiz existant se choisit
+ * (QUIZZARD-184). Les classements sont lus à l'ouverture. Le focus va au quiz présélectionné et
  * reste piégé dans le dialogue (modal natif) ; l'écran le rend au bouton d'origine. Échap = « Annuler ».
  */
 export function DialogueChoixContenu({
-  quiz, idQuizPropose, idClassementPropose, chargerClassements, onSessionExpiree, onConfirmer, onConfirmerClassement, onAnnuler,
+  quiz, idClassementPropose, chargerClassements, onSessionExpiree, onConfirmer, onConfirmerClassement, onAnnuler,
 }: Props) {
   const dialogue = useRef<HTMLDialogElement>(null)
   const avecClassements = chargerClassements !== undefined
   const [type, setType] = useState<TypeChoisi>('QUIZ')
-  const [choixQuiz, setChoixQuiz] = useState(idQuizPropose)
+  const [choixQuiz, setChoixQuiz] = useState<number | null>(null)
   // `undefined` : l'enseignant n'a pas encore choisi ; le dernier classement inséré s'applique alors s'il existe.
   const [choixClassement, setChoixClassement] = useState<number | null | undefined>(undefined)
   const liste = useListeClassements(chargerClassements ?? SANS_CLASSEMENT, onSessionExpiree)
@@ -100,6 +99,10 @@ export function DialogueChoixContenu({
           ? (
             <fieldset className="dialogue-quiz-choix">
               <legend className="visuellement-cache">{LIBELLES.choixQuizLegende}</legend>
+              <label className="dialogue-quiz-option">
+                <input type="radio" name="quiz" checked={choixQuiz === null} onChange={() => setChoixQuiz(null)} />
+                {LIBELLES.nouveauQuiz}
+              </label>
               {quiz.map((q) => (
                 <label key={q.idQuiz} className="dialogue-quiz-option">
                   <input
@@ -111,10 +114,6 @@ export function DialogueChoixContenu({
                   {q.titre}
                 </label>
               ))}
-              <label className="dialogue-quiz-option">
-                <input type="radio" name="quiz" checked={choixQuiz === null} onChange={() => setChoixQuiz(null)} />
-                {LIBELLES.nouveauQuiz}
-              </label>
             </fieldset>
           )
           : (

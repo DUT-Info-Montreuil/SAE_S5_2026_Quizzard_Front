@@ -1,5 +1,6 @@
 import { Icone } from '../../../shared/ui/Icone.tsx'
 import type { CibleImageSeance } from '../api/imagesSeance.ts'
+import type { AffichageCloture } from '../domain/affichageCloture.ts'
 import type { ElementARelier } from '../domain/question.ts'
 import { barres } from '../domain/seanceAnimee.ts'
 import type { EtatSeance } from '../domain/seanceAnimee.ts'
@@ -9,19 +10,30 @@ import { LIBELLES_IMAGES } from './libellesImagesSeance.ts'
 
 /**
  * E5 (maquette, figures 33 et 34) : énoncé et image dans une carte, propositions avec leur lettre et, sur leur bord bas,
- * l'histogramme des réponses reçues, mis à jour en direct ; une fois la question close, la bonne réponse (carte verte et
- * coche) et le nombre d'étudiants par réponse. Aucune identité : seulement des nombres.
+ * l'histogramme des réponses reçues, mis à jour en direct ; une fois la question close, selon les écrans choisis par
+ * l'enseignant (`affichage`, UC14, QUIZZARD-178), la bonne réponse (carte verte et coche) et le nombre d'étudiants par
+ * réponse, avec leur pourcentage (QUIZZARD-173). Aucune identité : seulement des nombres.
  * Images de la question et des réponses (QUIZZARD-148) : lues sur la route publique de la séance, place réservée,
- * masquées si le serveur ne les sert pas. Écrans intermédiaires (UC14) : hors périmètre de l'UC7.
+ * masquées si le serveur ne les sert pas.
  */
-export function QuestionProjetee({ seance, adresseImage }: {
+export function QuestionProjetee({ seance, affichage, adresseImage }: {
   seance: EtatSeance
+  /** Ce qui est révélé une fois la question close ; sans effet tant qu'elle est ouverte. */
+  affichage: AffichageCloture
   /** Adresse d'une image de la question projetée ; absente : pas d'image. */
   adresseImage?: (codeAcces: string, idQuestion: number, cible: CibleImageSeance) => string
 }) {
-  const { question, repartition, correction } = seance
+  const { question } = seance
   if (question === null) return null
-  const close = correction !== null
+  const close = !seance.questionOuverte
+  // Question close : la correction porte les nombres définitifs.
+  const repartition = close && seance.correction !== null
+    ? { ...seance.correction, propositions: seance.correction.repartition }
+    : seance.repartition
+  // Bonne réponse révélée seulement si l'enseignant l'a choisie, et à son tour.
+  const correction = affichage.bonneReponse ? seance.correction : null
+  // Pendant la question, les nombres restent lus par les lecteurs d'écran ; ensuite, seulement si la répartition est choisie.
+  const nombres = !close || affichage.repartition
   // Nombre d'étudiants qui ont trouvé : seulement avec une seule bonne proposition. Avec plusieurs, les nombres par
   // proposition ne disent pas qui les a toutes cochées.
   const seuleBonne = question.type === 'QCM' && correction?.bonnesPropositions.length === 1 ? correction.bonnesPropositions[0] : null
@@ -64,7 +76,7 @@ export function QuestionProjetee({ seance, adresseImage }: {
       )}
 
       {question.type === 'QCM' && (
-        <ol className="histogramme" data-close={close}>
+        <ol className="histogramme" data-close={correction !== null}>
           {barres(question.propositions, repartition, correction).map((b, i) => (
             <li key={b.idProposition} className={b.bonne ? 'histogramme-ligne histogramme-bonne' : 'histogramme-ligne'}>
               <span className={`histogramme-lettre couleur-reponse-${i % 4}`} aria-hidden="true">{b.lettre}</span>
@@ -89,13 +101,18 @@ export function QuestionProjetee({ seance, adresseImage }: {
                 </span>
               )}
               {/* Pendant la question, la maquette ne montre que la barre ; le nombre reste lu par les lecteurs d'écran. */}
-              <span
-                className={close ? 'histogramme-nombre' : 'histogramme-nombre visuellement-cache'}
-                role="img"
-                aria-label={L.reponsesPour(b.lettre, b.nombre)}
-              >
-                {b.nombre}
-              </span>
+              {nombres && (
+                <span
+                  className={close ? 'histogramme-nombre' : 'histogramme-nombre visuellement-cache'}
+                  role="img"
+                  aria-label={close && affichage.pourcentages
+                    ? L.reponsesPourAvecPart(b.lettre, b.nombre, b.part)
+                    : L.reponsesPour(b.lettre, b.nombre)}
+                >
+                  {b.nombre}
+                  {close && affichage.pourcentages && <span className="histogramme-part">{L.pourcentage(b.part)}</span>}
+                </span>
+              )}
               {!close && (
                 <span
                   className={`histogramme-barre couleur-reponse-${i % 4}`}

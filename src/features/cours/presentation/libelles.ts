@@ -8,13 +8,17 @@ export const LIBELLES = {
   identifiantRequete: 'Identifiant de la requête :',
   version: (numero: number) => `version ${numero}`,
   pagesDuCours: 'Pages du cours',
-  page: (position: number) => `Page ${position}`,
+  // Numéro de la page du PDF (QUIZZARD-155) : une page insérée n'en a pas.
+  page: (numeroPage: number) => `Page ${numeroPage}`,
   pageQuiz: 'Page de quiz',
   pageClassement: 'Page de classement',
-  // Nom de l'élément 3 dans la spec (E3, tableau des éléments) : affiché en infobulle du bouton « + ».
-  insererIci: 'Insérer un quiz ici',
-  insererAvant: (position: number) => `Insérer un quiz avant la page ${position}`,
-  insererApres: (position: number) => `Insérer un quiz après la page ${position}`,
+  // Bouton « + » (élément 3) : quiz ou classement, d'où un libellé générique (QUIZZARD-155), aussi titre du dialogue.
+  insererPage: 'Insérer une page',
+  insererAvant: (numeroPage: number) => `Insérer une page avant la page ${numeroPage}`,
+  insererApres: (numeroPage: number) => `Insérer une page après la page ${numeroPage}`,
+  insererApresInseree: (nom: string) => `Insérer une page après « ${nom} »`,
+  // Poignée d'une page insérée (QUIZZARD-185).
+  glisser: 'Glisser pour déplacer',
   insertionEnCours: 'Insertion en cours…',
   choixQuizTitre: 'Choisir le quiz',
   choixQuizLegende: 'Quiz de la nouvelle page',
@@ -47,7 +51,6 @@ export const LIBELLES = {
   // page de classement. « Aucun classement » est le texte du dossier (étapes fonctionnelles, N4) ; les autres libellés
   // sont absents de la spec.
   // TODO(UC11): libellés provisoires, à valider avec l'auteur de l'UC11 (plan UC11, question U1).
-  insererPage: 'Insérer une page',
   typePageLegende: 'Type de page',
   classementsLegende: 'Classement de la nouvelle page',
   classementsChargement: 'Chargement des classements…',

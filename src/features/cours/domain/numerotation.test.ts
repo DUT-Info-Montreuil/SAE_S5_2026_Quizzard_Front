@@ -12,28 +12,27 @@ const quiz = (idPage: number, numeroPage: number, ordre: number): PageInseree =>
 })
 
 describe('listeAffichee', () => {
-  it('exemple du dossier : PDF de 12 pages, page en (2, 0), insertion en (4, 0) → position 6, page 5 du PDF → 7', () => {
+  it('une page insérée n\'a pas de numéro et ne décale pas les pages du PDF (QUIZZARD-155)', () => {
     const liste = listeAffichee(12, [quiz(1, 2, 0), quiz(2, 4, 0)])
-    const inseree = liste.find((e) => e.genre === 'PAGE_INSEREE' && e.page.idPage === 2)
-    const page5 = liste.find((e) => e.genre === 'PAGE_PDF' && e.numeroPage === 5)
-    expect(inseree?.position).toBe(6)
-    expect(page5?.position).toBe(7)
+    expect(liste).toHaveLength(14)
+    expect(liste.flatMap((e) => (e.genre === 'PAGE_PDF' ? [e.numeroPage] : []))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+    expect(liste[5]).toEqual({ genre: 'PAGE_INSEREE', page: quiz(2, 4, 0) })
+    expect(liste[6]).toEqual({ genre: 'PAGE_PDF', numeroPage: 5 })
   })
 
-  it('ordre d\'affichage : insérées à 0, page 1, insérées à 1… ; positions 1 à N sans trou', () => {
+  it('ordre d\'affichage : insérées à 0, page 1, insérées à 1…', () => {
     // Données dans le désordre : la fonction trie par (numeroPage, ordre).
     const liste = listeAffichee(2, [quiz(13, 2, 0), quiz(11, 0, 1), quiz(10, 0, 0), quiz(12, 1, 0)])
     expect(liste.map((e) => (e.genre === 'PAGE_PDF' ? `p${e.numeroPage}` : `q${e.page.idPage}`))).toEqual([
       'q10', 'q11', 'p1', 'q12', 'p2', 'q13',
     ])
-    expect(liste.map((e) => e.position)).toEqual([1, 2, 3, 4, 5, 6])
   })
 
-  it('sans page insérée : pages du PDF en positions 1 à nbPages', () => {
+  it('sans page insérée : pages du PDF seules', () => {
     expect(listeAffichee(3, [])).toEqual([
-      { genre: 'PAGE_PDF', numeroPage: 1, position: 1 },
-      { genre: 'PAGE_PDF', numeroPage: 2, position: 2 },
-      { genre: 'PAGE_PDF', numeroPage: 3, position: 3 },
+      { genre: 'PAGE_PDF', numeroPage: 1 },
+      { genre: 'PAGE_PDF', numeroPage: 2 },
+      { genre: 'PAGE_PDF', numeroPage: 3 },
     ])
   })
 })
@@ -66,34 +65,18 @@ describe('emplacementsInsertion', () => {
     expect(new Set(obtenus).size).toBe(obtenus.length)
     expect([...obtenus].sort()).toEqual([...valides].sort())
   })
-
-  it('l\'emplacement avant un élément donne la position de la page qui y serait insérée', () => {
-    // Insérer en (2, 1) place la page entre (2, 0) et (2, 1) : position 5 (exemple : 2 + 1 + 1 + 1).
-    const liste = listeAffichee(3, pages)
-    const i = emplacements.findIndex((e) => e.numeroPage === 2 && e.ordre === 1)
-    expect(liste[i].position).toBe(2 + 1 + 1 + 1)
-  })
 })
 
 describe('numérotation : cas limites (B6)', () => {
-  const libelle = (e: ReturnType<typeof listeAffichee>[number]) =>
-    e.genre === 'PAGE_PDF' ? `p${e.numeroPage}@${e.position}` : `q${e.page.idPage}@${e.position}`
+  const ordre = (nbPages: number, pages: PageInseree[]) =>
+    listeAffichee(nbPages, pages).map((e) => (e.genre === 'PAGE_PDF' ? `p${e.numeroPage}` : `q${e.page.idPage}`))
 
-  it('plusieurs pages au même endroit : positions consécutives par ordre, page suivante du PDF décalée d\'autant', () => {
-    const liste = listeAffichee(6, [quiz(3, 4, 2), quiz(1, 4, 0), quiz(2, 4, 1)])
-    expect(liste.map(libelle)).toEqual([
-      'p1@1', 'p2@2', 'p3@3', 'p4@4', 'q1@5', 'q2@6', 'q3@7', 'p5@8', 'p6@9',
-    ])
+  it('plusieurs pages au même endroit : à la suite, par ordre', () => {
+    expect(ordre(6, [quiz(3, 4, 2), quiz(1, 4, 0), quiz(2, 4, 1)])).toEqual(['p1', 'p2', 'p3', 'p4', 'q1', 'q2', 'q3', 'p5', 'p6'])
   })
 
-  it('pages avant la première (numeroPage 0) : en tête, la page 1 du PDF décalée', () => {
-    const liste = listeAffichee(2, [quiz(1, 0, 0), quiz(2, 0, 1)])
-    expect(liste.map(libelle)).toEqual(['q1@1', 'q2@2', 'p1@3', 'p2@4'])
-  })
-
-  it('pages après la dernière (numeroPage = nbPages) : en fin, pages du PDF non décalées', () => {
-    const liste = listeAffichee(3, [quiz(1, 3, 0), quiz(2, 3, 1)])
-    expect(liste.map(libelle)).toEqual(['p1@1', 'p2@2', 'p3@3', 'q1@4', 'q2@5'])
+  it('pages avant la première (numeroPage 0) en tête, après la dernière (nbPages) en fin', () => {
+    expect(ordre(2, [quiz(1, 0, 0), quiz(2, 0, 1), quiz(3, 2, 0)])).toEqual(['q1', 'q2', 'p1', 'p2', 'q3'])
   })
 })
 

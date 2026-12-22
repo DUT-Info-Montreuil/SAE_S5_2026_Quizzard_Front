@@ -102,8 +102,6 @@ En place, aligné sur le contrat du back (`docs/API.md` du back, §3.6). Reste :
 
 - « Intégrer au cours » (UC11). Le détail d'un classement (QUIZZARD-164), sa modification et sa suppression
   (QUIZZARD-165) sont en place.
-- Lire les quiz à cocher avec `GET /api/classements/quiz` (livrée par le back : quiz groupés par cours, archivés et
-  nombre de participants compris) au lieu des appels par cours ; afficher le nombre de participants (maquette E4).
 - Faire valider les libellés « provisoire » de `classement/presentation/libellesMesClassements.ts`.
 
 ## UC12 « Consulter le classement » (E9, étudiant)
@@ -191,5 +189,7 @@ Contenu des questions branché sur la route réelle (UC4, voir la section suivan
   « Supprimer » (provisoires, `cours/presentation/libelles.ts`) ; tester contre le back (`develop`).
 - Écrans intermédiaires réordonnables (QUIZZARD-160) : faire valider le libellé de la poignée (provisoire) et le choix
   « les délais restent aux positions ».
-- Numérotation de la bande des pages : position dans le cours (UC3) ou numéro de page du PDF (maquette) ?
+- Numérotation (QUIZZARD-155) : la bande suit les pages du PDF, mais le message `QUIZ_INCOMPLET` du back (« … (page 6) »)
+  compte encore les pages insérées : à aligner avec l'équipe back.
+- Faire valider les textes de QUIZZARD-149 (quitter avec des modifications non enregistrées) et 179 (écran d'attente).
 - Faire valider les libellés « provisoire » de `quiz/presentation/libellesQuiz.ts`.

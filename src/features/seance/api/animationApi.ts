@@ -3,8 +3,9 @@
 import { requete } from '../../../shared/http/clientHttp.ts'
 import type { OptionsRequete } from '../../../shared/http/clientHttp.ts'
 import { ecartAvecServeur } from '../../../shared/lib/heureServeur.ts'
+import type { EcransPrevus } from '../domain/affichageCloture.ts'
 import type { ClassementSeance, EtatSeance, SeanceLancee } from '../domain/seanceAnimee.ts'
-import { lireClassementSeance, lireEtatSeance, lireSeanceLancee } from './lecturesAnimation.ts'
+import { lireClassementSeance, lireEcransPrevus, lireEtatSeance, lireSeanceLancee } from './lecturesAnimation.ts'
 
 /** État de la séance, avec l'écart d'horloge et l'heure de réception qui calent le décompte. */
 export interface LectureSeance {
@@ -45,6 +46,17 @@ export const cloreQuestionCourante = (idSession: number) =>
 
 export const cloturerSeance = (idSession: number) =>
   lireSeance(`/api/sessions/${idSession}/cloture`, { methode: 'POST' })
+
+/**
+ * Écrans intermédiaires prévus (UC14), lus dans le déroulé du quiz : il ne change pas pendant une séance
+ * (`409 QUIZ_EN_SEANCE`), une lecture suffit.
+ */
+export async function consulterEcransPrevus(idQuiz: number, signal?: AbortSignal): Promise<EcransPrevus> {
+  const { donnees } = await requete<unknown>(`/api/quiz/${idQuiz}/deroule`, { signal })
+  const ecrans = lireEcransPrevus(donnees)
+  if (ecrans === null) throw new Error('Déroulé du quiz illisible')
+  return ecrans
+}
 
 /** Classement de la séance à la dernière question close (UC12), relu quand `…/classement` n'est pas arrivé. */
 export async function consulterClassement(idSession: number, signal?: AbortSignal): Promise<ClassementSeance> {

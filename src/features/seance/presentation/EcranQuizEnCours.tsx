@@ -31,13 +31,13 @@ const LIBELLE_SUIVANT: Record<EtapeSuivante, string> = {
 /**
  * E5 « Quiz en cours », projeté en salle (UC7). Avant la première question : QR code et lien en grand. Pendant une
  * question (maquette, figure 33) : anneau du décompte, énoncé et image, propositions avec leur histogramme en direct, et
- * l'accès en bas à droite. Question close (figure 34) : bonne réponse et nombres ; l'accès se réduit au lien, faute de
- * place (on peut rejoindre à tout moment).
+ * l'accès en bas à droite. Question close (figure 34) : seulement les écrans choisis par l'enseignant (UC14,
+ * QUIZZARD-178) ; l'accès se réduit au lien, faute de place (on peut rejoindre à tout moment).
  * Aucune identité d'étudiant (CLAUDE.md, règle 6) : seulement des nombres.
  */
 export function EcranQuizEnCours({ onQuitter, onAfficherClassement, ...options }: EcranQuizEnCoursProps) {
   const {
-    direct, refus, erreur, fermerErreur, connexionPerdue, commandeEnCours, questionSuivante, cloreQuestion, terminer, adresseImage,
+    direct, affichage, refus, erreur, fermerErreur, connexionPerdue, commandeEnCours, questionSuivante, cloreQuestion, terminer, adresseImage,
   } = useSeanceEnDirect(options)
   const [confirmeFin, setConfirmeFin] = useState(false)
 
@@ -63,7 +63,7 @@ export function EcranQuizEnCours({ onQuitter, onAfficherClassement, ...options }
   const { seance, fin } = direct
   // Écrans intermédiaires et passage automatique (UC14) : seulement une fois la question close.
   const close = seance.question !== null && !seance.questionOuverte
-  const ecran = close && direct.ecran?.idQuestion === seance.question?.idQuestion ? direct.ecran : null
+  const ecran = affichage.courant
   const prochainPassage = close ? direct.prochainPassage ?? null : null
   const classement = direct.classement ?? null
 
@@ -118,7 +118,7 @@ export function EcranQuizEnCours({ onQuitter, onAfficherClassement, ...options }
               : (
                 <>
                   {ecran && <EcranIntermediaire ecran={ecran} />}
-                  <QuestionProjetee seance={seance} adresseImage={adresseImage} />
+                  <QuestionProjetee seance={seance} affichage={affichage} adresseImage={adresseImage} />
                 </>
               )}
           </div>

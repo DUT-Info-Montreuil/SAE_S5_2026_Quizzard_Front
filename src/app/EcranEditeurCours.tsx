@@ -1,4 +1,5 @@
-import { Navigate, useNavigate } from 'react-router'
+import { useState } from 'react'
+import { Navigate, useBlocker, useNavigate } from 'react-router'
 import { listerClassements } from '../features/classement/api/classementApi.ts'
 import { useEditeurCours } from '../features/cours/application/useEditeurCours.ts'
 import type { OptionsEditeurCours } from '../features/cours/application/useEditeurCours.ts'
@@ -14,6 +15,7 @@ import { BarreQuiz } from '../features/quiz/presentation/BarreQuiz.tsx'
 import { ChampDureeQuiz } from '../features/quiz/presentation/ChampDureeQuiz.tsx'
 import { PanneauDeroule } from '../features/quiz/presentation/PanneauDeroule.tsx'
 import { BoutonLancerPresentation } from '../features/seance/presentation/BoutonLancerPresentation.tsx'
+import { DialogueModificationsNonEnregistrees } from './DialogueModificationsNonEnregistrees.tsx'
 import { LienRetourMesCours } from './LienRetourMesCours.tsx'
 import { useQuestionsEditeur } from './useQuestionsEditeur.tsx'
 import type { OptionsContenusEditeur } from './useQuestionsEditeur.tsx'
@@ -103,6 +105,8 @@ function zonesDeroule(
  * Éléments 4, 5, 6, 7, 10, 13 et 18 (UC4) : le contenu des questions, de la feature `quiz`, est branché de la même façon
  * (`useQuestionsEditeur`), avec le barème et la durée des questions (éléments 8 et 12, UC13) et le déroulé du quiz
  * (éléments 14 à 17, UC14).
+ * Quitter E3 avec des modifications non enregistrées (QUIZZARD-149) : confirmation, pour « ← Mes cours », le bouton
+ * précédent du navigateur et « Lancer ».
  * Classements (UC11) : la liste du dialogue d'insertion vient de la feature `classement`, fournie ici pour la même raison.
  */
 export function EcranEditeurCours({
@@ -138,7 +142,18 @@ export function EcranEditeurCours({
       pageQuiz.numeroPage < etat.nbPages ? pageQuiz.numeroPage + 1 : null,
       etat.nom === 'LECTURE_SEULE',
     )
-  const questions = useQuestionsEditeur(editeur, () => navigate(routeConnexion(retour)), contenus, zones)
+  const questions = useQuestionsEditeur(
+    editeur, () => navigate(routeConnexion(retour)), contenus, zones, duree.enregistree,
+  )
+
+  // Départ retenu tant que l'enseignant n'a pas confirmé. Session expirée : rien ne peut plus être enregistré, on laisse
+  // aller à la connexion. Séance lancée ou reprise : la confirmation a déjà eu lieu avant le lancement.
+  const { modificationsNonEnregistrees } = questions
+  const depart = useBlocker(({ currentLocation, nextLocation }) => modificationsNonEnregistrees
+    && nextLocation.pathname !== currentLocation.pathname
+    && nextLocation.pathname !== '/connexion'
+    && !nextLocation.pathname.startsWith('/seances/'))
+  const [lancementRetenu, setLancementRetenu] = useState<(() => void) | null>(null)
 
   if (etat.nom === 'CONNEXION') return <Navigate to={routeConnexion(retour)} replace />
 
@@ -150,6 +165,7 @@ export function EcranEditeurCours({
       // Quiz (proposé ou choisi dans la liste) avec une question connue incomplète : bouton désactivé ; sinon le 422
       // QUIZ_INCOMPLET du back fait foi (plan UC7, Q2 ; QUIZZARD-61).
       quizPret={questions.quizPret}
+      avantLancement={modificationsNonEnregistrees ? (continuer) => setLancementRetenu(() => continuer) : undefined}
       onSeance={(idSession) => navigate(`/seances/${idSession}`, { state: { retour } })}
       onNonConnecte={() => navigate(routeConnexion(retour))}
     />
@@ -167,6 +183,19 @@ export function EcranEditeurCours({
       panneau={questions.panneau ?? (zones && <div className="panneau-question">{zones.panneau}</div>)}
       detailsPages={questions.detailsPages}
       suppressionBloquee={questions.suppressionBloquee}
+      dialogueDepart={(depart.state === 'blocked' || lancementRetenu !== null) && (
+        <DialogueModificationsNonEnregistrees
+          onRester={() => {
+            setLancementRetenu(null)
+            depart.reset?.()
+          }}
+          onQuitter={() => {
+            setLancementRetenu(null)
+            if (depart.state === 'blocked') depart.proceed()
+            else lancementRetenu?.()
+          }}
+        />
+      )}
     />
   )
 }

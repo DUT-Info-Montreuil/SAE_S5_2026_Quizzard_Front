@@ -7,6 +7,7 @@ import type {
 } from '../domain/seanceAnimee.ts'
 import { NB_LIGNES_CLASSEMENT_PAR_DEFAUT } from '../domain/seanceAnimee.ts'
 import type { ElementARelier, Proposition } from '../domain/question.ts'
+import type { EcranPrevu, EcransPrevus } from '../domain/affichageCloture.ts'
 import type { CanalAnimation } from './destinationsAnimation.ts'
 import { avecImage, lireDimensionsImage } from './imagesSeance.ts'
 
@@ -143,6 +144,7 @@ export function lireEtatSeance(v: unknown): EtatSeance | null {
   const question = v.question == null ? null : lireQuestion(v.question)
   if (v.question != null && question === null) return null
   return {
+    ...(estNombre(v.idQuiz) ? { idQuiz: v.idQuiz } : {}),
     idSession, titre, statut, modeNote, nbQuestions, position, codeAcces, connectes, questionOuverte, question,
     lienAcces: lireTexte(v.lienAcces),
     qrCode: lireQrCode(v.qrCode),
@@ -163,18 +165,41 @@ function lireLigneClassement(v: unknown): LigneClassementProjete | null {
 
 /**
  * EcranMessage (UC14, docs/API.md du back §4) : `{idQuestion, position, type, rang, delaiApresClotureSec,
- * parametres}`. Seul `parametres.nbLignes` sert ici (classement) ; `afficherPourcentages` ne change rien sur E5, où la
- * répartition est déjà projetée.
+ * parametres}`, avec `parametres.nbLignes` (classement) et `parametres.afficherPourcentages` (répartition, vrai par
+ * défaut).
  */
 export function lireEcran(v: unknown): EcranProjete | null {
   if (!estObjet(v)) return null
   const { idQuestion, position, type, rang, parametres } = v
-  if (!estNombre(idQuestion) || !estNombre(position) || !estNombre(rang)) return null
-  if (!TYPES_ECRAN.includes(type as TypeEcranProjete)) return null
-  const nbLignes = estObjet(parametres) && estNombre(parametres.nbLignes) && parametres.nbLignes > 0
-    ? parametres.nbLignes
-    : NB_LIGNES_CLASSEMENT_PAR_DEFAUT
-  return { idQuestion, position, typeEcran: type as TypeEcranProjete, rang, nbLignes }
+  if (!estNombre(idQuestion) || !estNombre(position)) return null
+  const ecran = lireReglagesEcran(type, rang, parametres)
+  return ecran && { idQuestion, position, ...ecran }
+}
+
+function lireReglagesEcran(type: unknown, rang: unknown, parametres: unknown): EcranPrevu | null {
+  if (!estNombre(rang) || !TYPES_ECRAN.includes(type as TypeEcranProjete)) return null
+  const reglages = estObjet(parametres) ? parametres : {}
+  return {
+    typeEcran: type as TypeEcranProjete,
+    rang,
+    nbLignes: estNombre(reglages.nbLignes) && reglages.nbLignes > 0 ? reglages.nbLignes : NB_LIGNES_CLASSEMENT_PAR_DEFAUT,
+    afficherPourcentages: reglages.afficherPourcentages !== false,
+  }
+}
+
+/**
+ * Écrans prévus de chaque question, lus dans `GET /api/quiz/{idQuiz}/deroule` (UC14) :
+ * `{ecransParQuestion: [{idQuestion, ecrans: [{typeEcran, rang, delaiApresClotureSec, parametres}]}]}` ; `null` si mal
+ * formé. Une question sans écran garde sa liste vide.
+ */
+export function lireEcransPrevus(v: unknown): EcransPrevus | null {
+  if (!estObjet(v)) return null
+  const questions = lireListe(v.ecransParQuestion, (q) => {
+    if (!estObjet(q) || !estNombre(q.idQuestion)) return null
+    const ecrans = lireListe(q.ecrans, (e) => (estObjet(e) ? lireReglagesEcran(e.typeEcran, e.rang, e.parametres) : null))
+    return ecrans && { idQuestion: q.idQuestion, ecrans: ecrans.sort((a, b) => a.rang - b.rang) }
+  })
+  return questions && Object.fromEntries(questions.map((q) => [q.idQuestion, q.ecrans]))
 }
 
 /**

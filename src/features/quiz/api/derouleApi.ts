@@ -2,7 +2,7 @@
 // Contrat (dossier UC14) :
 //   corps   {estNote, passageAutomatique, delaiPassageAutoSec (null en manuel), affichageCours,
 //            ecransParQuestion: [{idQuestion, ecrans: [{typeEcran, rang, delaiApresClotureSec, parametres}]}]}
-//   réponse DerouleResponse : mêmes champs, avec idQuiz et modeModifie.
+//   réponse DerouleResponse : mêmes champs, avec idQuiz, modeModifie et modifiable.
 // Les réponses sont vérifiées ici : le domaine ne voit jamais de DTO brut.
 
 import { requete } from '../../../shared/http/clientHttp.ts'
@@ -30,6 +30,8 @@ export interface DerouleContrat {
 
 export interface DerouleLu {
   deroule: DerouleEdite
+  /** Faux si une séance du quiz est lancée et pas terminée : éléments 14 à 17 grisés (QUIZZARD-172). */
+  modifiable: boolean
   /** Vrai si le PUT a changé le mode noté (journalisé par le back). Toujours faux après un GET. */
   modeModifie: boolean
 }
@@ -109,7 +111,7 @@ function lireEcrans(valeur: unknown): EcranIntermediaireEdite[] | null {
 
 export function lireDerouleContrat(valeur: unknown): DerouleLu | null {
   if (!estObjet(valeur)) return null
-  const { estNote, passageAutomatique, delaiPassageAutoSec, affichageCours, ecransParQuestion, modeModifie } = valeur
+  const { estNote, passageAutomatique, delaiPassageAutoSec, affichageCours, ecransParQuestion, modeModifie, modifiable } = valeur
   if (typeof estNote !== 'boolean' || typeof passageAutomatique !== 'boolean') return null
   if (delaiPassageAutoSec !== null && delaiPassageAutoSec !== undefined && !estEntier(delaiPassageAutoSec)) return null
   if (!AFFICHAGES.includes(affichageCours as AffichageCours)) return null
@@ -132,6 +134,8 @@ export function lireDerouleContrat(valeur: unknown): DerouleLu | null {
       delaiPassageAutoSec: estEntier(delaiPassageAutoSec) ? delaiPassageAutoSec : DEROULE_PAR_DEFAUT.delaiPassageAutoSec,
       ecransParQuestion: parQuestion,
     },
+    // Absent (back plus ancien) : modifiable, le 409 du PUT fait foi.
+    modifiable: modifiable !== false,
     modeModifie: modeModifie === true,
   }
 }

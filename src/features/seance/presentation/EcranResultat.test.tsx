@@ -1,5 +1,5 @@
 // E9 « Résultat et classement » : charte §1, §9 (E9-1 à E9-4) et §10 (rang de l'étudiant seul) ; UC9, cas d'erreur.
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { lireErreurEnvoi } from '../domain/erreursReponse.ts'
@@ -48,9 +48,12 @@ describe('E9 : chaque état', () => {
     expect(onRejoindre).toHaveBeenCalledTimes(1)
   })
 
-  it('ATTENTE : message d\'attente (E9-4)', () => {
+  it('ATTENTE : lancement du quiz, ou prochaine question une fois le quiz commencé (QUIZZARD-179)', () => {
     afficher({ nom: 'ATTENTE' })
-    expect(screen.getByText(ATTENTE_E9_4)).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('En attente du lancement du quiz…')
+    cleanup()
+    render(<EcranResultat ecran={{ nom: 'ATTENTE' }} commence onRejoindre={() => {}} onRecharger={() => {}} />)
+    expect(screen.getByRole('status')).toHaveTextContent('En attente de la prochaine question…')
   })
 
   it('SEANCE_CLOSE : plus d\'attente de question', () => {
@@ -99,6 +102,7 @@ describe('E9 : dernier rang connu (UC12)', () => {
   it('aucune question close : message du dossier UC12 à la place du rang', () => {
     afficher({ nom: 'ATTENTE' }, () => {}, { ...rang, rang: null })
     expect(screen.getByText(RANG_A_VENIR)).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('En attente du lancement du quiz…')
     expect(screen.queryByText('Ton rang')).not.toBeInTheDocument()
   })
 

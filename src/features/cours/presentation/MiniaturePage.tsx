@@ -67,7 +67,8 @@ export function MiniaturePage({ element, titreQuiz, detail = null, selectionnee,
           </span>
         )}
       {detail !== null && <span className="miniature-titre">{detail}</span>}
-      <span className="miniature-position">{LIBELLES.page(element.position)}</span>
+      {/* Une page insérée n'a pas de numéro (QUIZZARD-155). */}
+      {element.genre === 'PAGE_PDF' && <span className="miniature-position">{LIBELLES.page(element.numeroPage)}</span>}
     </button>
   )
 }

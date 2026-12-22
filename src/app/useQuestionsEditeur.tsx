@@ -5,12 +5,14 @@
 // question (éléments 12 et 8, aperçu, détail « QCM · 30 s » de la bande des pages). Le déroulé du quiz (UC14, éléments
 // 15 et 16) se place sous la question et s'enregistre avec elle.
 
+import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import type { EditeurCoursConnecte } from '../features/cours/application/useEditeurCours.ts'
 import type { PageInseree } from '../features/cours/domain/cours.ts'
 import type { EtatEditeur } from '../features/cours/domain/machineEditeur.ts'
 import { useContenusQuestions } from '../features/quiz/application/useContenusQuestions.ts'
 import type { ApiContenus, UrlsObjet } from '../features/quiz/application/useContenusQuestions.ts'
+import type { DureeQuiz } from '../features/quiz/domain/dureeQuiz.ts'
 import { ApercuContenu } from '../features/quiz/presentation/ApercuContenu.tsx'
 import { BoutonEnregistrer } from '../features/quiz/presentation/BoutonEnregistrer.tsx'
 import { LIBELLES_QUIZ } from '../features/quiz/presentation/libellesQuiz.ts'
@@ -41,6 +43,8 @@ export interface QuestionsEditeur {
    * a une séance préparée ou en cours. Tant que le barème n'est pas lu, le bouton reste actif (le 409 du back fait foi).
    */
   suppressionBloquee: boolean
+  /** Une question ou le déroulé a des modifications non enregistrées : confirmation avant de quitter E3 (QUIZZARD-149). */
+  modificationsNonEnregistrees: boolean
 }
 
 /**
@@ -79,6 +83,8 @@ export function useQuestionsEditeur(
   options?: OptionsContenusEditeur,
   /** Déroulé du quiz de la page sélectionnée (UC14) ; `null` hors d'une page de quiz. */
   deroule: DerouleEditeur | null = null,
+  /** Durée du quiz qui vient d'être enregistrée (UC5) : reportée sur ses questions (QUIZZARD-171). */
+  dureeEnregistree: DureeQuiz | null = null,
 ): QuestionsEditeur {
   const { etat } = editeur
   const pagesQuestions = etat.nom === 'PRET' ? etat.pages.filter(estPageQuestion) : []
@@ -96,10 +102,15 @@ export function useQuestionsEditeur(
     onQuestionRemplacee: editeur.onRecharger,
   })
 
+  const { appliquerDureeQuiz } = questions
+  useEffect(() => {
+    if (dureeEnregistree !== null) appliquerDureeQuiz(dureeEnregistree)
+  }, [dureeEnregistree, appliquerDureeQuiz])
+
   if (etat.nom !== 'PRET') {
     return {
       quizPret: () => true, enregistrer: null, apercuQuiz: undefined, panneau: undefined, detailsPages: undefined,
-      suppressionBloquee: false,
+      suppressionBloquee: false, modificationsNonEnregistrees: false,
     }
   }
 
@@ -120,13 +131,14 @@ export function useQuestionsEditeur(
   // Élément 10 : enregistre la question de la page et le déroulé du quiz, chacun s'il est modifié (UC4, UC13, UC14).
   const contenuModifie = vue?.statut === 'PRET' && vue.modifie
   const derouleModifie = deroule?.modifie ?? false
+  const modificationsNonEnregistrees = questions.brouillonModifie || derouleModifie
   const enregistrer = (
     <BoutonEnregistrer
       modifie={contenuModifie || derouleModifie}
       enCours={(vue?.statut === 'PRET' && vue.envoi) || (deroule?.enCours ?? false)}
       // Seule une question modifiée et invalide bloque : le déroulé est vérifié par son propre hook.
       bloque={contenuModifie && !(vue?.statut === 'PRET' && vue.peutEnregistrer)}
-      alerterAvantDepart={questions.brouillonModifie || derouleModifie}
+      alerterAvantDepart={modificationsNonEnregistrees}
       onEnregistrer={() => {
         if (contenuModifie && idAffichee !== null) questions.enregistrer(idAffichee)
         if (derouleModifie) deroule?.enregistrer()
@@ -136,7 +148,7 @@ export function useQuestionsEditeur(
   const suppressionBloquee = vue?.statut === 'PRET' && !vue.bareme.modifiable
   if (pageAffichee === null || idAffichee === null || vue === null) {
     const panneau = deroule === null ? undefined : <div className="panneau-question">{deroule.panneau}</div>
-    return { quizPret, enregistrer, apercuQuiz: undefined, panneau, detailsPages, suppressionBloquee }
+    return { quizPret, enregistrer, apercuQuiz: undefined, panneau, detailsPages, suppressionBloquee, modificationsNonEnregistrees }
   }
 
   const memeQuiz = pagesQuestions.filter((p) => p.idQuiz === pageAffichee.idQuiz)
@@ -145,6 +157,7 @@ export function useQuestionsEditeur(
     enregistrer,
     detailsPages,
     suppressionBloquee,
+    modificationsNonEnregistrees,
     apercuQuiz: (
       <ApercuContenu
         vue={vue}

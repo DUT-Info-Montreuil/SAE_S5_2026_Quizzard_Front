@@ -2,7 +2,7 @@
 // identifiant de cours invalide → « Cours introuvable. » sans appel au back. Faux `fetch`, aucun serveur.
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { Route, Routes, useLocation } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import type { ApiEditeurCours } from '../features/cours/application/useEditeurCours.ts'
 import type { Cours, PageInseree } from '../features/cours/domain/cours.ts'
@@ -12,6 +12,7 @@ import { DEROULE_EDITE_PAR_DEFAUT } from '../features/quiz/domain/deroule.ts'
 import type { DerouleEdite } from '../features/quiz/domain/deroule.ts'
 import { ErreurHttp } from '../shared/http/ErreurHttp.ts'
 import { fauxDocumentPdf, installerFauxNavigateur } from '../test/fauxNavigateur.ts'
+import { RouteurDeTest } from '../test/RouteurDeTest.tsx'
 import { EcranEditeurCours } from './EcranEditeurCours.tsx'
 import { RouteEditeur } from './RouteEditeur.tsx'
 
@@ -29,12 +30,12 @@ describe('EcranEditeurCours', () => {
       }))
     vi.stubGlobal('fetch', faux)
     render(
-      <MemoryRouter initialEntries={['/cours/7/editeur']}>
+      <RouteurDeTest initialEntries={['/cours/7/editeur']}>
         <Routes>
           <Route path="/cours/:idCours/editeur" element={<EcranEditeurCours idCours={7} />} />
           <Route path="/connexion" element={<Connexion />} />
         </Routes>
-      </MemoryRouter>,
+      </RouteurDeTest>,
     )
     expect(await screen.findByText(`connexion : /connexion?retour=${encodeURIComponent('/cours/7/editeur')}`)).toBeInTheDocument()
     expect(new URL(String(faux.mock.calls[0][0])).pathname).toBe('/api/cours/7')
@@ -53,12 +54,12 @@ describe('retour vers « Mes cours » (QUIZZARD-142)', () => {
         headers: { 'Content-Type': 'application/json' },
       })))
     render(
-      <MemoryRouter initialEntries={['/cours/7/editeur']}>
+      <RouteurDeTest initialEntries={['/cours/7/editeur']}>
         <Routes>
           <Route path="/cours/:idCours/editeur" element={<EcranEditeurCours idCours={7} />} />
           <Route path="/cours" element={<MesCours />} />
         </Routes>
-      </MemoryRouter>,
+      </RouteurDeTest>,
     )
     await userEvent.click(await screen.findByRole('link', { name: 'Mes cours' }))
     expect(screen.getByText('écran : Mes cours')).toBeInTheDocument()
@@ -67,11 +68,11 @@ describe('retour vers « Mes cours » (QUIZZARD-142)', () => {
   it('identifiant invalide : « Cours introuvable. » avec le retour', () => {
     vi.stubGlobal('fetch', vi.fn<typeof fetch>())
     render(
-      <MemoryRouter initialEntries={['/cours/abc/editeur']}>
+      <RouteurDeTest initialEntries={['/cours/abc/editeur']}>
         <Routes>
           <Route path="/cours/:idCours/editeur" element={<RouteEditeur />} />
         </Routes>
-      </MemoryRouter>,
+      </RouteurDeTest>,
     )
     expect(screen.getByRole('link', { name: 'Mes cours' })).toHaveAttribute('href', '/cours')
   })
@@ -82,11 +83,11 @@ describe('RouteEditeur', () => {
     const faux = vi.fn<typeof fetch>()
     vi.stubGlobal('fetch', faux)
     render(
-      <MemoryRouter initialEntries={[`/cours/${id}/editeur`]}>
+      <RouteurDeTest initialEntries={[`/cours/${id}/editeur`]}>
         <Routes>
           <Route path="/cours/:idCours/editeur" element={<RouteEditeur />} />
         </Routes>
-      </MemoryRouter>,
+      </RouteurDeTest>,
     )
     expect(screen.getByRole('alert')).toHaveTextContent('Cours introuvable.')
     expect(faux).not.toHaveBeenCalled()
@@ -123,7 +124,7 @@ describe('EcranEditeurCours, élément 11 « Lancer la présentation » (UC7)', 
     ))
     vi.stubGlobal('fetch', faux)
     render(
-      <MemoryRouter initialEntries={['/cours/7/editeur']}>
+      <RouteurDeTest initialEntries={['/cours/7/editeur']}>
         <Routes>
           <Route
             path="/cours/:idCours/editeur"
@@ -131,7 +132,7 @@ describe('EcranEditeurCours, élément 11 « Lancer la présentation » (UC7)', 
           />
           <Route path="/seances/:idSession" element={<Seance />} />
         </Routes>
-      </MemoryRouter>,
+      </RouteurDeTest>,
     )
 
     const liste = await screen.findByRole('combobox', { name: 'Quiz à lancer' })
@@ -170,21 +171,21 @@ describe('EcranEditeurCours, déroulé du quiz (UC14, éléments 14 à 17)', () 
     installerFauxNavigateur()
     vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () => new Response('{}', { status: 404 })))
     render(
-      <MemoryRouter initialEntries={['/cours/7/editeur']}>
+      <RouteurDeTest initialEntries={['/cours/7/editeur']}>
         <Routes>
           <Route
             path="/cours/:idCours/editeur"
             element={<EcranEditeurCours idCours={7} options={{ api, ouvrirPdf: async () => fauxDocumentPdf(4) }} apiDeroule={apiDeroule} apiDuree={apiDuree} />}
           />
         </Routes>
-      </MemoryRouter>,
+      </RouteurDeTest>,
     )
   }
 
   it('page de quiz sélectionnée : mode et écrans de sa question, enregistrés par « Enregistrer »', async () => {
     const apiDeroule: ApiDeroule = {
-      lireDeroule: vi.fn(async () => ({ deroule: DEROULE_EDITE_PAR_DEFAUT, modeModifie: false })),
-      enregistrerDeroule: vi.fn(async (_id: number, deroule: DerouleEdite) => ({ deroule, modeModifie: true })),
+      lireDeroule: vi.fn(async () => ({ deroule: DEROULE_EDITE_PAR_DEFAUT, modeModifie: false, modifiable: true })),
+      enregistrerDeroule: vi.fn(async (_id: number, deroule: DerouleEdite) => ({ deroule, modeModifie: true, modifiable: true })),
     }
     monter(apiDeroule)
     await userEvent.click(await screen.findByRole('button', { name: /Page de quiz/ }))
@@ -202,10 +203,24 @@ describe('EcranEditeurCours, déroulé du quiz (UC14, éléments 14 à 17)', () 
     expect(envoye.ecransParQuestion[21].filter((e) => e.actif).map((e) => e.type)).toEqual(['BONNE_REPONSE', 'REPARTITION', 'CLASSEMENT'])
   })
 
+  it('séance en cours (`modifiable` faux) : éléments 14 à 17 grisés dès l\'ouverture (QUIZZARD-172)', async () => {
+    monter({
+      lireDeroule: async () => ({ deroule: DEROULE_EDITE_PAR_DEFAUT, modeModifie: false, modifiable: false }),
+      enregistrerDeroule: vi.fn(),
+    }, { lireDuree: async () => dureeLue(false), definirDuree: vi.fn() })
+    await userEvent.click(await screen.findByRole('button', { name: /Page de quiz/ }))
+    for (const nom of [/^Noté/, 'Non noté', 'Manuel', 'Auto', 'Mon écran', 'Aussi sur téléphones']) {
+      expect(await screen.findByRole('radio', { name: nom })).toBeDisabled()
+    }
+    for (const ecran of screen.getAllByRole('checkbox', { name: /^Afficher l'écran/ })) expect(ecran).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /^Déplacer l'écran/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeDisabled()
+  })
+
   it('409 QUIZ_EN_SEANCE : éléments 14 à 17 désactivés, message du back', async () => {
     const message = 'Ce quiz est en cours de séance : réessayez après sa clôture.'
     const apiDeroule: ApiDeroule = {
-      lireDeroule: async () => ({ deroule: DEROULE_EDITE_PAR_DEFAUT, modeModifie: false }),
+      lireDeroule: async () => ({ deroule: DEROULE_EDITE_PAR_DEFAUT, modeModifie: false, modifiable: true }),
       enregistrerDeroule: async () => { throw new ErreurHttp(409, { error: message, request_id: 'r', code: 'QUIZ_EN_SEANCE' }) },
     }
     monter(apiDeroule, { lireDuree: async () => dureeLue(false), definirDuree: vi.fn() })
@@ -235,7 +250,7 @@ describe('EcranEditeurCours, durée par défaut du quiz (UC5)', () => {
     archiverQuestion: vi.fn(),
   }
   const apiDeroule: ApiDeroule = {
-    lireDeroule: async () => ({ deroule: DEROULE_EDITE_PAR_DEFAUT, modeModifie: false }),
+    lireDeroule: async () => ({ deroule: DEROULE_EDITE_PAR_DEFAUT, modeModifie: false, modifiable: true }),
     enregistrerDeroule: vi.fn(),
   }
 
@@ -243,14 +258,14 @@ describe('EcranEditeurCours, durée par défaut du quiz (UC5)', () => {
     installerFauxNavigateur()
     vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () => new Response('{}', { status: 404 })))
     render(
-      <MemoryRouter initialEntries={['/cours/7/editeur']}>
+      <RouteurDeTest initialEntries={['/cours/7/editeur']}>
         <Routes>
           <Route
             path="/cours/:idCours/editeur"
             element={<EcranEditeurCours idCours={7} options={{ api, ouvrirPdf: async () => fauxDocumentPdf(4) }} apiDeroule={apiDeroule} apiDuree={apiDuree} />}
           />
         </Routes>
-      </MemoryRouter>,
+      </RouteurDeTest>,
     )
   }
 

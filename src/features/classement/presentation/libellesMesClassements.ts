@@ -25,7 +25,7 @@ export const LIBELLES_MES_CLASSEMENTS = {
   choisir: 'Choisissez un classement ou créez-en un.', // provisoire
   // Détail d'un classement (QUIZZARD-164) : hors du dossier UC10, textes provisoires.
   participants: (n: number) => `${n} participant${n > 1 ? 's' : ''}`, // provisoire
-  archive: 'Archivé', // provisoire
+  archive: '(archivé)', // QUIZZARD-168
   seances: (n: number) => `${n} séance${n > 1 ? 's' : ''} close${n > 1 ? 's' : ''}`, // provisoire
   total: 'Classement total', // provisoire
   colRang: 'Rang', // provisoire

@@ -1,6 +1,7 @@
 // Déroulé du quiz de la page sélectionnée dans E3 (UC14) : lecture, modification locale, vérification, enregistrement.
 //   idQuiz null        → INACTIF (aucune page de quiz sélectionnée) ;
 //   changement de quiz → nouvelle lecture (la précédente est annulée) ;
+//   modifiable faux    → lecture seule dès la lecture : une séance du quiz est lancée et pas terminée (QUIZZARD-172) ;
 //   enregistrer()      → vérification locale, puis PUT ; le déroulé renvoyé par le back remplace le déroulé édité.
 // Erreurs du PUT :
 //   409 QUIZ_EN_SEANCE → lecture seule (éléments 14 à 17 désactivés) et message du back ;
@@ -37,7 +38,7 @@ export interface EtatDeroule {
   /** Modifications non enregistrées. */
   modifie: boolean
   enregistrement: boolean
-  /** 409 QUIZ_EN_SEANCE : le quiz ne peut pas être modifié pendant une séance. */
+  /** `modifiable` faux à la lecture, ou 409 QUIZ_EN_SEANCE : pas de modification pendant une séance. */
   lectureSeule: boolean
   /** Message d'erreur ou de confirmation ; `null` sans message. */
   message: string | null
@@ -75,7 +76,7 @@ export function useDeroule(idQuiz: number | null, api: ApiDeroule = API_DEROULE)
     const controleur = new AbortController()
     enCours.current = controleur
     api.lireDeroule(idQuiz, controleur.signal).then(
-      ({ deroule }) => setEtat({ ...etatDe('PRET'), deroule }),
+      ({ deroule, modifiable }) => setEtat({ ...etatDe('PRET'), deroule, lectureSeule: !modifiable }),
       (erreur: unknown) => {
         if (controleur.signal.aborted) return
         setEtat({ ...etatDe('ERREUR'), message: messageDErreur(erreur, MESSAGES_USE_DEROULE.lecture) })
@@ -101,9 +102,10 @@ export function useDeroule(idQuiz: number | null, api: ApiDeroule = API_DEROULE)
     const signal = enCours.current?.signal
     setEtat((e) => ({ ...e, enregistrement: true, message: null }))
     api.enregistrerDeroule(idQuiz, envoye, signal).then(
-      ({ deroule }) => setEtat((e) => ({
+      ({ deroule, modifiable }) => setEtat((e) => ({
         ...e,
         deroule,
+        lectureSeule: !modifiable,
         // Modifié pendant l'envoi ? Impossible : modifier() est bloqué pendant l'enregistrement.
         modifie: false,
         enregistrement: false,

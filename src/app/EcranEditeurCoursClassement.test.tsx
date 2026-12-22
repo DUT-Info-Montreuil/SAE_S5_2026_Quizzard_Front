@@ -3,11 +3,12 @@
 // Faux `fetch` et fausse API de l'éditeur, aucun serveur ; faux document PDF.
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { Route, Routes } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import type { ApiEditeurCours } from '../features/cours/application/useEditeurCours.ts'
 import type { Cours, PageInseree } from '../features/cours/domain/cours.ts'
 import { fauxDocumentPdf, installerFauxNavigateur } from '../test/fauxNavigateur.ts'
+import { RouteurDeTest } from '../test/RouteurDeTest.tsx'
 import { EcranEditeurCours } from './EcranEditeurCours.tsx'
 
 const COURS: Cours = { idCours: 7, titre: 'Réseaux', archive: false, version: { idVersion: 3, numero: 2, nbPages: 4 } }
@@ -35,7 +36,7 @@ function fausseApi(): ApiEditeurCours {
 function monter(api: ApiEditeurCours, chargerClassements?: Parameters<typeof EcranEditeurCours>[0]['chargerClassements']) {
   installerFauxNavigateur()
   render(
-    <MemoryRouter initialEntries={['/cours/7/editeur']}>
+    <RouteurDeTest initialEntries={['/cours/7/editeur']}>
       <Routes>
         <Route
           path="/cours/:idCours/editeur"
@@ -49,7 +50,7 @@ function monter(api: ApiEditeurCours, chargerClassements?: Parameters<typeof Ecr
         />
         <Route path="/classements" element={<p>Mes classements (E4)</p>} />
       </Routes>
-    </MemoryRouter>,
+    </RouteurDeTest>,
   )
 }
 
@@ -59,7 +60,7 @@ describe('EcranEditeurCours, classements (UC11)', () => {
     const charger = vi.fn(async () => [{ idClassement: 1, nom: 'Classement du semestre' }, { idClassement: 2, nom: 'Cumul des quiz 1 et 2' }])
     monter(api, charger)
     // « + » après la page 1 du PDF : emplacement (1, 0).
-    await userEvent.click(await screen.findByRole('button', { name: 'Insérer un quiz après la page 1' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Insérer une page après la page 1' }))
     const dialogue = screen.getByRole('dialog', { hidden: true })
     await userEvent.click(within(dialogue).getByRole('radio', { name: 'Page de classement', hidden: true }))
     await userEvent.click(await within(dialogue).findByRole('radio', { name: 'Cumul des quiz 1 et 2', hidden: true }))
@@ -79,7 +80,7 @@ describe('EcranEditeurCours, classements (UC11)', () => {
 
   it('aucun classement : « Aucun classement » et lien vers « Mes classements » (E4)', async () => {
     monter(fausseApi(), async () => [])
-    await userEvent.click(await screen.findByRole('button', { name: 'Insérer un quiz après la page 1' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Insérer une page après la page 1' }))
     const dialogue = screen.getByRole('dialog', { hidden: true })
     await userEvent.click(within(dialogue).getByRole('radio', { name: 'Page de classement', hidden: true }))
     expect(await within(dialogue).findByText('Aucun classement')).toBeInTheDocument()
@@ -94,7 +95,7 @@ describe('EcranEditeurCours, classements (UC11)', () => {
     ))
     vi.stubGlobal('fetch', faux)
     monter(fausseApi())
-    await userEvent.click(await screen.findByRole('button', { name: 'Insérer un quiz après la page 1' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Insérer une page après la page 1' }))
     const dialogue = screen.getByRole('dialog', { hidden: true })
     await userEvent.click(within(dialogue).getByRole('radio', { name: 'Page de classement', hidden: true }))
     expect(await within(dialogue).findByRole('radio', { name: 'Semestre 5', hidden: true })).toBeInTheDocument()

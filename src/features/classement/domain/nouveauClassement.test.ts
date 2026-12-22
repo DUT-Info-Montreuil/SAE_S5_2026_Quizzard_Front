@@ -22,8 +22,8 @@ describe('nouveau classement', () => {
 
   it('nombre de cours touchés par les quiz cochés', () => {
     const cours = [
-      { idCours: 1, titre: 'CM1', quiz: [{ idQuiz: 10, titre: 'Quiz 1' }, { idQuiz: 11, titre: 'Quiz 2' }] },
-      { idCours: 2, titre: 'TD3', quiz: [{ idQuiz: 20, titre: 'Quiz 1' }] },
+      { idCours: 1, titre: 'CM1', archive: false, quiz: [{ idQuiz: 10, titre: 'Quiz 1', archive: false }, { idQuiz: 11, titre: 'Quiz 2', archive: false }] },
+      { idCours: 2, titre: 'TD3', archive: false, quiz: [{ idQuiz: 20, titre: 'Quiz 1', archive: false }] },
     ]
     expect(nombreDeCours(cours, [10, 11])).toBe(1)
     expect(nombreDeCours(cours, [10, 20])).toBe(2)

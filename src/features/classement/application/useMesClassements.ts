@@ -6,8 +6,8 @@
 //   enregistrer()     → POST /api/classements (nouveau) : le classement créé rejoint la liste et devient la sélection ;
 //                       PUT /api/classements/{id} (sélection, QUIZZARD-165) : détail recalculé, liste mise à jour ;
 //   demanderSuppression() puis confirmerSuppression() → DELETE /api/classements/{id} (QUIZZARD-165).
+//   quiz à cocher     → GET /api/classements/quiz, archivés compris (QUIZZARD-168).
 // Les quiz par cours sont lus la première fois que le formulaire s'affiche (nouveau ou sélection) seulement.
-// Les quiz par cours viennent de l'assemblage (`app`) : la feature `classement` ne connaît pas la feature `cours`.
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { ErreurHttp } from '../../../shared/http/ErreurHttp.ts'
@@ -30,10 +30,9 @@ export interface ApiMesClassements {
   consulterClassement(idClassement: number, signal?: AbortSignal): Promise<DetailClassement>
   modifierClassement(idClassement: number, nom: string, idQuiz: readonly number[], signal?: AbortSignal): Promise<DetailClassement>
   supprimerClassement(idClassement: number, signal?: AbortSignal): Promise<void>
+  /** Quiz de l'enseignant regroupés par cours (cours sans quiz exclus). */
+  listerQuizReliables(signal?: AbortSignal): Promise<CoursAvecQuiz[]>
 }
-
-/** Quiz de l'enseignant regroupés par cours (cours sans quiz exclus). */
-export type ChargeurQuizParCours = (signal: AbortSignal) => Promise<CoursAvecQuiz[]>
 
 const API: ApiMesClassements = {
   listerMesClassements: apiReelle.listerMesClassements,
@@ -41,6 +40,7 @@ const API: ApiMesClassements = {
   consulterClassement: apiReelle.consulterClassement,
   modifierClassement: apiReelle.modifierClassement,
   supprimerClassement: apiReelle.supprimerClassement,
+  listerQuizReliables: apiReelle.listerQuizReliables,
 }
 
 // TODO(UC10): textes absents du dossier (provisoires).
@@ -84,7 +84,7 @@ function echec(erreur: unknown, message: string, onNonConnecte: () => void): Eta
   return { phase: 'ECHEC', message: (http !== null && http.statut < 500 && http.error) || message, requestId: http?.request_id ?? null }
 }
 
-export function useMesClassements(chargerQuiz: ChargeurQuizParCours, onNonConnecte: () => void, api: ApiMesClassements = API) {
+export function useMesClassements(onNonConnecte: () => void, api: ApiMesClassements = API) {
   const [liste, setListe] = useState<EtatLecture<ClassementListe[]>>({ phase: 'CHARGEMENT' })
   const [essaiListe, setEssaiListe] = useState(0)
   const [quiz, setQuiz] = useState<EtatLecture<CoursAvecQuiz[]> | null>(null)
@@ -97,7 +97,6 @@ export function useMesClassements(chargerQuiz: ChargeurQuizParCours, onNonConnec
   const [confirmation, setConfirmation] = useState<string | null>(null)
   const [suppression, setSuppression] = useState<Suppression | null>(null)
   const nonConnecte = useEffectEvent(onNonConnecte)
-  const chargeur = useRef(chargerQuiz)
   const envoiEnCours = useRef<AbortController | null>(null)
 
   useEffect(() => {
@@ -120,7 +119,7 @@ export function useMesClassements(chargerQuiz: ChargeurQuizParCours, onNonConnec
   useEffect(() => {
     if (!quizDemandes) return
     const annulation = new AbortController()
-    chargeur.current(annulation.signal).then(
+    api.listerQuizReliables(annulation.signal).then(
       (donnees) => {
         if (!annulation.signal.aborted) setQuiz({ phase: 'PRETE', donnees })
       },
@@ -131,7 +130,7 @@ export function useMesClassements(chargerQuiz: ChargeurQuizParCours, onNonConnec
       },
     )
     return () => annulation.abort()
-  }, [quizDemandes, essaiQuiz])
+  }, [api, quizDemandes, essaiQuiz])
 
   // Détail du classement sélectionné : relu à chaque sélection (le back le calcule à la lecture).
   const idSelectionne = selection?.genre === 'CLASSEMENT' ? selection.idClassement : null
