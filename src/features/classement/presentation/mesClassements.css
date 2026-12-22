@@ -184,16 +184,10 @@ body:has(.mes-classements) { margin: 0; background: var(--couleur-fond); }
     font-weight: 600;
   }
 
-  /* Classement sélectionné (QUIZZARD-164, 165) : formulaire pré-rempli, classement total, suppression */
-  & .classements-detail, & .classements-section { display: flex; flex-direction: column; gap: 12px; }
-  & :is(.classements-section, .classements-formulaire, .classements-dialogue) h2 { font-size: 1.25rem; font-weight: 700; }
+  /* Classement sélectionné (QUIZZARD-164, 165) : formulaire pré-rempli, suppression */
+  & .classements-detail { display: flex; flex-direction: column; gap: 12px; }
+  & :is(.classements-formulaire, .classements-dialogue) h2 { font-size: 1.25rem; font-weight: 700; }
   & .classements-quiz > .classements-aide { margin-left: auto; font-weight: 400; }
-  & .classements-total { width: 100%; border-spacing: 0; overflow: hidden; }
-  & .classements-total :is(th, td) { padding: 10px var(--espace); text-align: left; }
-  & .classements-total :is(th, td):is(:nth-child(3), :nth-child(4)) { text-align: right; font-variant-numeric: tabular-nums; }
-  & .classements-total thead th { color: var(--texte-doux); font-size: 0.875rem; font-weight: 600; }
-  & .classements-total tbody :is(th, td) { border-top: var(--bordure); }
-  & .classements-total tbody th { width: 4rem; font-weight: 800; }
 
   & .classements-dialogue {
     max-width: min(520px, calc(100vw - 2 * var(--espace)));

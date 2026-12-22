@@ -75,7 +75,8 @@ export interface Suppression {
 
 const FORMULAIRE_VIDE: Formulaire = { nom: '', coches: [], envoi: false, erreur: null }
 
-function echec(erreur: unknown, message: string, onNonConnecte: () => void): EtatLecture<never> | null {
+/** État d'échec d'une lecture ; `null` pour un 401 (`onNonConnecte` est appelé). */
+function lireEchec(erreur: unknown, message: string, onNonConnecte: () => void): EtatLecture<never> | null {
   const http = erreur instanceof ErreurHttp ? erreur : null
   if (http?.statut === 401) {
     onNonConnecte()
@@ -96,6 +97,12 @@ export function useMesClassements(onNonConnecte: () => void, api: ApiMesClasseme
   const [formulaire, setFormulaire] = useState<Formulaire>(FORMULAIRE_VIDE)
   const [confirmation, setConfirmation] = useState<string | null>(null)
   const [suppression, setSuppression] = useState<Suppression | null>(null)
+  /**
+   * Quiz encore reliables, relus après un `404 QUIZ_INTROUVABLE` (QUIZZARD-167) : un quiz relié qui n'y figure plus n'est
+   * plus proposé. `null` tant qu'aucun refus n'a eu lieu sur ce formulaire.
+   */
+  const [reliables, setReliables] = useState<ReadonlySet<number> | null>(null)
+  const relireApresRefus = useRef(false)
   const nonConnecte = useEffectEvent(onNonConnecte)
   const envoiEnCours = useRef<AbortController | null>(null)
 
@@ -107,7 +114,7 @@ export function useMesClassements(onNonConnecte: () => void, api: ApiMesClasseme
       },
       (erreur: unknown) => {
         if (annulation.signal.aborted) return
-        const etat = echec(erreur, MESSAGES_LISTE.liste, nonConnecte)
+        const etat = lireEchec(erreur, MESSAGES_LISTE.liste, nonConnecte)
         if (etat !== null) setListe(etat)
       },
     )
@@ -121,11 +128,18 @@ export function useMesClassements(onNonConnecte: () => void, api: ApiMesClasseme
     const annulation = new AbortController()
     api.listerQuizReliables(annulation.signal).then(
       (donnees) => {
-        if (!annulation.signal.aborted) setQuiz({ phase: 'PRETE', donnees })
+        if (annulation.signal.aborted) return
+        setQuiz({ phase: 'PRETE', donnees })
+        if (!relireApresRefus.current) return
+        // Quiz disparus décochés, sinon « Enregistrer » les renverrait ; le nom saisi est gardé.
+        relireApresRefus.current = false
+        const ids = new Set(donnees.flatMap((c) => c.quiz.map((q) => q.idQuiz)))
+        setReliables(ids)
+        setFormulaire((f) => ({ ...f, coches: f.coches.filter((id) => ids.has(id)) }))
       },
       (erreur: unknown) => {
         if (annulation.signal.aborted) return
-        const etat = echec(erreur, MESSAGES_LISTE.quiz, nonConnecte)
+        const etat = lireEchec(erreur, MESSAGES_LISTE.quiz, nonConnecte)
         if (etat !== null) setQuiz(etat)
       },
     )
@@ -145,7 +159,7 @@ export function useMesClassements(onNonConnecte: () => void, api: ApiMesClasseme
       },
       (erreur: unknown) => {
         if (annulation.signal.aborted) return
-        const etat = echec(erreur, MESSAGES_LISTE.detail, nonConnecte)
+        const etat = lireEchec(erreur, MESSAGES_LISTE.detail, nonConnecte)
         if (etat !== null) setDetail(etat)
       },
     )
@@ -157,9 +171,18 @@ export function useMesClassements(onNonConnecte: () => void, api: ApiMesClasseme
   /** Un envoi (enregistrement ou suppression) est en cours : rien d'autre ne part. */
   const occupe = formulaire.envoi || suppression?.envoi === true
 
+  /** Un quiz choisi n'existe plus : la liste est relue (QUIZZARD-167). */
+  const relireQuizSiIntrouvable = useCallback((erreur: unknown) => {
+    if (!(erreur instanceof ErreurHttp) || erreur.code !== 'QUIZ_INTROUVABLE') return
+    relireApresRefus.current = true
+    setQuiz({ phase: 'CHARGEMENT' })
+    setEssaiQuiz((n) => n + 1)
+  }, [])
+
   const nouveau = useCallback(() => {
     if (occupe) return
     setSelection({ genre: 'NOUVEAU' })
+    setReliables(null)
     setDetail(null)
     setFormulaire(FORMULAIRE_VIDE)
     setConfirmation(null)
@@ -170,6 +193,7 @@ export function useMesClassements(onNonConnecte: () => void, api: ApiMesClasseme
   const selectionner = useCallback((idClassement: number) => {
     if (occupe) return
     setSelection({ genre: 'CLASSEMENT', idClassement })
+    setReliables(null)
     setDetail({ phase: 'CHARGEMENT' })
     setFormulaire(FORMULAIRE_VIDE)
     setConfirmation(null)
@@ -178,7 +202,12 @@ export function useMesClassements(onNonConnecte: () => void, api: ApiMesClasseme
   }, [occupe])
 
   const changerNom = useCallback((nom: string) => {
-    setFormulaire((f) => f.envoi ? f : { ...f, nom, erreur: f.erreur === null ? null : { ...f.erreur, champs: {} } })
+    setFormulaire((f) => f.envoi ? f : {
+      ...f,
+      nom,
+      // Erreur sur le nom : son message et le bandeau disparaissent dès qu'il change (QUIZZARD-170).
+      erreur: f.erreur?.champs.nom === undefined ? f.erreur : null,
+    })
   }, [])
 
   const basculerQuiz = useCallback((idQuiz: number) => {
@@ -210,10 +239,11 @@ export function useMesClassements(onNonConnecte: () => void, api: ApiMesClasseme
         if (controleur.signal.aborted) return
         const lue = lireErreurModification(erreur instanceof ErreurHttp ? erreur : null)
         if (lue.sessionExpiree) onNonConnecte()
+        relireQuizSiIntrouvable(erreur)
         setFormulaire((f) => ({ ...f, envoi: false, erreur: lue }))
       },
     )
-  }, [api, formulaire, occupe, onNonConnecte])
+  }, [api, formulaire, occupe, onNonConnecte, relireQuizSiIntrouvable])
 
   const enregistrer = useCallback(() => {
     if (selection?.genre === 'CLASSEMENT') {
@@ -238,10 +268,11 @@ export function useMesClassements(onNonConnecte: () => void, api: ApiMesClasseme
         if (controleur.signal.aborted) return
         const lue = lireErreurCreation(erreur instanceof ErreurHttp ? erreur : null)
         if (lue.sessionExpiree) onNonConnecte()
+        relireQuizSiIntrouvable(erreur)
         setFormulaire((f) => ({ ...f, envoi: false, erreur: lue }))
       },
     )
-  }, [api, detailPret, formulaire, modifier, occupe, onNonConnecte, selection])
+  }, [api, detailPret, formulaire, modifier, occupe, onNonConnecte, relireQuizSiIntrouvable, selection])
 
   const demanderSuppression = useCallback(() => {
     if (occupe || detailPret === null) return
@@ -281,6 +312,7 @@ export function useMesClassements(onNonConnecte: () => void, api: ApiMesClasseme
   return {
     liste,
     quiz,
+    reliables,
     selection,
     detail,
     formulaire,

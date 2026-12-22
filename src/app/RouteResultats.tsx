@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 import { lireCours } from '../features/cours/api/coursApi.ts'
 import { MESSAGE_COURS_INTROUVABLE } from '../features/resultat/domain/erreursResultat.ts'
 import { EcranResultats } from '../features/resultat/presentation/EcranResultats.tsx'
+import { EcranSeances } from '../features/resultat/presentation/EcranSeances.tsx'
 import { identifiantValide } from './identifiantRoute.ts'
 
 /**
@@ -27,9 +28,9 @@ function useCoursFacultatif(idCours: number | null) {
 }
 
 /**
- * `/cours/:idCours/resultats` : E10 « Résultats de la séance » (UC17), chargé en `lazy` comme E3 et E5. Ouvert par le
- * bouton « Résultats » de E2. `?seance={idSession}` ouvre une séance précise (sinon la plus récente) ; l'adresse ne porte
- * jamais d'identité d'étudiant. Un 401 mène à l'écran de connexion avec le retour. Identifiant non entier : « Cours
+ * `/cours/:idCours/resultats` : liste des séances du cours (QUIZZARD-191), ouverte par le bouton « Résultats » de E2 ; avec
+ * `?seance={idSession}`, E10 « Résultats de la séance » (UC17). Chargés en `lazy` comme E3 et E5. L'adresse ne porte jamais
+ * d'identité d'étudiant. Un 401 mène à l'écran de connexion avec le retour. Identifiant non entier : « Cours
  * introuvable. », sans appel au back.
  */
 export function RouteResultats() {
@@ -48,6 +49,14 @@ export function RouteResultats() {
     )
   }
 
+  const nonConnecte = () => navigate(`/connexion?retour=${encodeURIComponent(pathname + search)}`)
+  const idSeance = identifiantValide(recherche.get('seance'))
+  if (idSeance === null) {
+    return (
+      <EcranSeances key={id} idCours={id} titreCours={cours?.titre ?? null} archive={cours?.archive ?? false} onNonConnecte={nonConnecte} />
+    )
+  }
+
   return (
     <EcranResultats
       // `key` : un autre cours repart d'un état neuf (filtres, séance choisie).
@@ -55,8 +64,8 @@ export function RouteResultats() {
       idCours={id}
       titreCours={cours?.titre ?? null}
       archive={cours?.archive ?? false}
-      idSeanceInitiale={identifiantValide(recherche.get('seance'))}
-      onNonConnecte={() => navigate(`/connexion?retour=${encodeURIComponent(pathname + search)}`)}
+      idSeanceInitiale={idSeance}
+      onNonConnecte={nonConnecte}
       // E11 « Correction des réponses libres » (UC16) : `resultat` ne connaît pas les routes de l'application.
       onCorriger={(idSession, idQuestion) => navigate(`/cours/${id}/resultats/${idSession}/corrections/${idQuestion}`)}
     />

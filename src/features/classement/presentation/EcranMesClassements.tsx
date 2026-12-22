@@ -4,13 +4,13 @@ import { Link } from 'react-router'
 import { Icone } from '../../../shared/ui/Icone.tsx'
 import { LogoIut } from '../../../shared/ui/LogoIut.tsx'
 import { useMesClassements } from '../application/useMesClassements.ts'
-import type { ApiMesClassements, EtatLecture } from '../application/useMesClassements.ts'
+import type { ApiMesClassements } from '../application/useMesClassements.ts'
 import type { QuizRelie } from '../domain/detailClassement.ts'
 import { aDesModifications, coursAvecQuizRelies, modificationPossible } from '../domain/modificationClassement.ts'
 import { creationPossible, NOM_MAX, nombreDeCours, typeSelonNombre } from '../domain/nouveauClassement.ts'
 import type { CoursAvecQuiz } from '../domain/nouveauClassement.ts'
-import { ClassementTotal } from './ClassementTotal.tsx'
 import { DialogueSuppressionClassement } from './DialogueSuppressionClassement.tsx'
+import { EchecLecture } from './EchecLecture.tsx'
 import { LIBELLES_MES_CLASSEMENTS as L } from './libellesMesClassements.ts'
 import './mesClassements.css'
 
@@ -20,16 +20,6 @@ interface EcranMesClassementsProps {
   api?: ApiMesClassements
   /** Nom de l'enseignant et déconnexion, fournis par `app`. */
   compte?: ReactNode
-}
-
-function Echec({ etat, onReessayer }: { etat: Extract<EtatLecture<unknown>, { phase: 'ECHEC' }>, onReessayer(): void }) {
-  return (
-    <div className="alerte" role="alert">
-      <p>{etat.message}</p>
-      {etat.requestId !== null && <p className="reference">{L.reference} {etat.requestId}</p>}
-      <button type="button" className="bouton bouton-secondaire" onClick={onReessayer}>{L.reessayer}</button>
-    </div>
-  )
 }
 
 function Archive() {
@@ -74,8 +64,8 @@ function ChoixQuiz({ cours, coches, desactive, relies, onBasculer }: {
 /**
  * E4 « Mes classements » (UC10, maquette E4) : liste des classements (élément 1), « Nouveau classement » (2), nom (3),
  * quiz reliés regroupés par cours (4) et « Enregistrer » (5). La sélection d'un classement affiche le même formulaire,
- * pré-rempli (renommer, relier ou délier des quiz, `PUT`), « Supprimer » avec confirmation (QUIZZARD-165) et le
- * classement total (QUIZZARD-164). « Intégrer au cours » (6) relève de l'UC11.
+ * pré-rempli (renommer, relier ou délier des quiz, `PUT`), « Supprimer » avec confirmation (QUIZZARD-165) et
+ * « Voir les résultats », qui ouvre le classement total sur E10Bis (QUIZZARD-223). « Intégrer au cours » (6) relève de l'UC11.
  */
 export function EcranMesClassements({ onNonConnecte, api, compte }: EcranMesClassementsProps) {
   const e = useMesClassements(onNonConnecte, api)
@@ -88,7 +78,7 @@ export function EcranMesClassements({ onNonConnecte, api, compte }: EcranMesClas
     : null
   const detail = choisi !== null && e.detail?.phase === 'PRETE' ? e.detail.donnees : null
   const coursLus = e.quiz?.phase === 'PRETE' ? e.quiz.donnees : []
-  const cours = detail === null ? coursLus : coursAvecQuizRelies(coursLus, detail.quiz)
+  const cours = detail === null ? coursLus : coursAvecQuizRelies(coursLus, detail.quiz.filter((q) => e.reliables?.has(q.idQuiz) ?? true))
   const relies = detail === null ? undefined : new Map(detail.quiz.map((q) => [q.idQuiz, q]))
   const erreurNom = f.erreur?.champs.nom
   const formulaireVisible = e.selection?.genre === 'NOUVEAU' || detail !== null
@@ -113,7 +103,7 @@ export function EcranMesClassements({ onNonConnecte, api, compte }: EcranMesClas
             <Icone nom="plus" /> {L.nouveau}
           </button>
           {e.liste.phase === 'CHARGEMENT' && <p role="status">{L.chargement}</p>}
-          {e.liste.phase === 'ECHEC' && <Echec etat={e.liste} onReessayer={e.rechargerListe} />}
+          {e.liste.phase === 'ECHEC' && <EchecLecture etat={e.liste} onReessayer={e.rechargerListe} />}
           {e.liste.phase === 'PRETE' && classements.length === 0 && <p className="classements-aide">{L.vide}</p>}
           <ul>
             {classements.map((c) => (
@@ -151,7 +141,7 @@ export function EcranMesClassements({ onNonConnecte, api, compte }: EcranMesClas
                   : `${L.resume(detail.nbQuiz, detail.nbCours)} · ${L.participants(detail.nombreParticipants)}`}
               </p>
               {e.detail?.phase === 'CHARGEMENT' && <p role="status">{L.chargement}</p>}
-              {e.detail?.phase === 'ECHEC' && <Echec etat={e.detail} onReessayer={e.rechargerDetail} />}
+              {e.detail?.phase === 'ECHEC' && <EchecLecture etat={e.detail} onReessayer={e.rechargerDetail} />}
             </section>
           )}
 
@@ -181,7 +171,7 @@ export function EcranMesClassements({ onNonConnecte, api, compte }: EcranMesClas
 
               <h2 className="visuellement-cache">{L.quizRelies}</h2>
               {e.quiz?.phase === 'CHARGEMENT' && <p role="status">{L.chargement}</p>}
-              {e.quiz?.phase === 'ECHEC' && <Echec etat={e.quiz} onReessayer={e.rechargerQuiz} />}
+              {e.quiz?.phase === 'ECHEC' && <EchecLecture etat={e.quiz} onReessayer={e.rechargerQuiz} />}
               {e.quiz?.phase === 'PRETE' && (
                 <ChoixQuiz cours={cours} coches={f.coches} desactive={f.envoi} relies={relies} onBasculer={e.basculerQuiz} />
               )}
@@ -212,6 +202,11 @@ export function EcranMesClassements({ onNonConnecte, api, compte }: EcranMesClas
                   {f.envoi ? L.enregistrement : L.enregistrer}
                 </button>
                 {detail !== null && (
+                  <Link className="bouton" to={`/classements/${detail.idClassement}/resultats`}>
+                    <Icone nom="personnes" /> {L.voirResultats}
+                  </Link>
+                )}
+                {detail !== null && (
                   <button type="button" className="bouton bouton-secondaire" disabled={e.occupe} onClick={e.demanderSuppression}>
                     {L.supprimerClassement}
                   </button>
@@ -225,8 +220,6 @@ export function EcranMesClassements({ onNonConnecte, api, compte }: EcranMesClas
               </div>
             </form>
           )}
-
-          {detail !== null && <ClassementTotal lignes={detail.lignes} />}
 
           {detail !== null && e.suppression !== null && (
             <DialogueSuppressionClassement

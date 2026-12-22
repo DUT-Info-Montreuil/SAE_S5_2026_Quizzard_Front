@@ -58,8 +58,41 @@ describe('RouteResultats', () => {
     expect(faux).not.toHaveBeenCalled()
   })
 
-  it('lit l\'historique, la séance la plus récente et le titre du cours (donné par app à resultat)', async () => {
+  it('sans séance dans l\'adresse : liste des séances, de la plus récente à la plus ancienne (QUIZZARD-191)', async () => {
     const faux = monter('/cours/4/resultats', routeNormale)
+    const seances = await screen.findAllByRole('listitem')
+    expect(seances.map((s) => s.textContent)).toEqual([
+      expect.stringMatching(/^13 octobre 14 h 00 Quiz 2 Non noté 1 participant$/),
+      expect.stringMatching(/^6 octobre 10 h 15 Quiz 1 Non noté 1 participant$/),
+    ])
+    expect(screen.getByRole('link', { name: 'Mes cours' })).toHaveAttribute('href', '/cours')
+    expect(faux.mock.calls.some(([url]) => String(url).endsWith('/resultats'))).toBe(false)
+
+    await userEvent.click(screen.getByRole('link', { name: /6 octobre/ }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Séance du 6 octobre' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: 'Séances' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Séances terminées' })).toBeInTheDocument()
+  })
+
+  it('une seule séance : la liste s\'affiche quand même', async () => {
+    monter('/cours/4/resultats', (chemin) => (chemin === '/api/cours/4/sessions' ? reponse(SEANCES.slice(0, 1)) : routeNormale(chemin)))
+    expect(await screen.findAllByRole('listitem')).toHaveLength(1)
+    expect(screen.queryByRole('heading', { name: 'Séance du 6 octobre' })).toBeNull()
+  })
+
+  it('liste en panne : message et « Réessayer »', async () => {
+    let panne = true
+    monter('/cours/4/resultats', (chemin) => (chemin === '/api/cours/4/sessions' && panne
+      ? reponse({ error: 'x', request_id: 'r-5', code: 'ERREUR_SERVEUR' }, 500)
+      : routeNormale(chemin)))
+    expect(await screen.findByRole('alert')).toHaveTextContent('r-5')
+    panne = false
+    await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }))
+    expect(await screen.findAllByRole('listitem')).toHaveLength(2)
+  })
+
+  it('E10 lit l\'historique, la séance demandée et le titre du cours (donné par app à resultat)', async () => {
+    const faux = monter('/cours/4/resultats?seance=32', routeNormale)
     expect(await screen.findByRole('heading', { level: 2, name: 'Séance du 13 octobre' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Résultats · CM 1 Programmation avancée')
     const chemins = faux.mock.calls.map(([url]) => new URL(String(url)).pathname)
@@ -71,19 +104,19 @@ describe('RouteResultats', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Séance du 6 octobre' })).toBeInTheDocument()
   })
 
-  it('?seance=abc : la plus récente', async () => {
+  it('?seance=abc : la liste des séances', async () => {
     monter('/cours/4/resultats?seance=abc', routeNormale)
-    expect(await screen.findByRole('heading', { level: 2, name: 'Séance du 13 octobre' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 2, name: 'Séances terminées' })).toBeInTheDocument()
   })
 
   it('cours archivé : étiquette « Cours archivé » ; l\'historique reste consultable (D15)', async () => {
-    monter('/cours/4/resultats', (chemin) => (chemin === '/api/cours/4' ? reponse({ ...COURS, archive: true }) : routeNormale(chemin)))
+    monter('/cours/4/resultats?seance=32', (chemin) => (chemin === '/api/cours/4' ? reponse({ ...COURS, archive: true }) : routeNormale(chemin)))
     expect(await screen.findByText('Cours archivé')).toBeInTheDocument()
     expect(await screen.findByRole('heading', { level: 2, name: 'Séance du 13 octobre' })).toBeInTheDocument()
   })
 
   it('lecture du cours en échec : l\'écran s\'ouvre avec le seul titre « Résultats »', async () => {
-    monter('/cours/4/resultats', (chemin) => (chemin === '/api/cours/4' ? reponse({ error: 'x', request_id: 'r' }, 500) : routeNormale(chemin)))
+    monter('/cours/4/resultats?seance=32', (chemin) => (chemin === '/api/cours/4' ? reponse({ error: 'x', request_id: 'r' }, 500) : routeNormale(chemin)))
     expect(await screen.findByRole('heading', { level: 2, name: 'Séance du 13 octobre' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Résultats')
   })

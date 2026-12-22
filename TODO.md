@@ -49,6 +49,11 @@ B8) : insertion d'une page de classement depuis E3, retrait et déplacement, éc
   propre à l'UC11 (U3) et le maintien du retrait et du déplacement d'une page de classement (Q2).
 - Vérifier l'animation de E6 sur le vidéoprojecteur de la salle (lisibilité à 24 px, 300 participants).
 
+## Séances d'un cours (QUIZZARD-191) et E10Bis (QUIZZARD-223)
+
+En place, sans maquette (E10Bis reprend celle de E10). Reste à faire valider : textes provisoires
+(`libellesResultats.ts`), et le déplacement du classement total d'E4 vers E10Bis.
+
 ## UC17 « Consulter les résultats d'une séance » (E10)
 
 En place (plan [`docs/plans/UC17-consulter-resultats-seance.md`](docs/plans/UC17-consulter-resultats-seance.md), blocs B0 à

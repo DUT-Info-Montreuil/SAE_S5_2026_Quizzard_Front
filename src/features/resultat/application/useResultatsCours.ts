@@ -12,11 +12,12 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import { ErreurHttp } from '../../../shared/http/ErreurHttp.ts'
 import { lireResultats, listerSeances } from '../api/resultatApi.ts'
 import { lireErreurResultat } from '../domain/erreursResultat.ts'
+import { useListeSeances } from './useListeSeances.ts'
 import type { ErreurResultat } from '../domain/erreursResultat.ts'
 import {
-  FILTRES_VIDES, filtrerSeances, joursDesSeances, trierSeances,
+  FILTRES_VIDES, filtrerSeances, joursDesSeances,
 } from '../domain/resultat.ts'
-import type { FiltreNote, FiltresSeances, ResultatsSeance, SeanceResumee } from '../domain/resultat.ts'
+import type { FiltreNote, FiltresSeances, ResultatsSeance } from '../domain/resultat.ts'
 
 /** Routes lues par E10 ; injectables pour les tests et la démo (`/demo/resultats`). */
 export interface ApiResultats {
@@ -25,11 +26,6 @@ export interface ApiResultats {
 }
 
 const API_RESULTATS: ApiResultats = { listerSeances, lireResultats }
-
-export type EtatListe =
-  | { phase: 'CHARGEMENT' }
-  | { phase: 'ERREUR', erreur: ErreurResultat }
-  | { phase: 'PRETE', seances: SeanceResumee[] }
 
 export type EtatDetail =
   /** Aucune séance à afficher (liste vide, en chargement, en erreur ou filtres sans résultat). */
@@ -59,28 +55,7 @@ export function useResultatsCours({ idCours, idSeanceInitiale = null, onNonConne
   const nonConnecte = useEffectEvent(onNonConnecte)
 
   // ---- Historique des séances
-  const [essaiListe, setEssaiListe] = useState(0)
-  const [reponseListe, setReponseListe] = useState<Reponse<EtatListe> | null>(null)
-  const cleListe = `${idCours}#${essaiListe}`
-
-  useEffect(() => {
-    const annulation = new AbortController()
-    const repondre = (etat: EtatListe) => {
-      if (!annulation.signal.aborted) setReponseListe({ cle: cleListe, etat })
-    }
-    api.listerSeances(idCours, annulation.signal).then(
-      (seances) => repondre({ phase: 'PRETE', seances: trierSeances(seances) }),
-      (erreur: unknown) => {
-        if (annulation.signal.aborted) return
-        const suite = lireErreurResultat(erreur instanceof ErreurHttp ? erreur : null)
-        if (suite.decision === 'CONNEXION') nonConnecte()
-        else repondre({ phase: 'ERREUR', erreur: suite.erreur })
-      },
-    )
-    return () => annulation.abort()
-  }, [api, idCours, cleListe])
-
-  const liste: EtatListe = reponseListe?.cle === cleListe ? reponseListe.etat : { phase: 'CHARGEMENT' }
+  const { liste, recharger: rechargerListe } = useListeSeances(idCours, api.listerSeances, onNonConnecte)
 
   // Séances que le back a dites supprimées (404 `SEANCE_INTROUVABLE`) : retirées de la liste affichée.
   const [retirees, setRetirees] = useState<number[]>([])
@@ -160,7 +135,7 @@ export function useResultatsCours({ idCours, idSeanceInitiale = null, onNonConne
       setChoix(idSession)
       setAvertissement(null)
     },
-    rechargerListe: () => setEssaiListe((n) => n + 1),
+    rechargerListe,
     rechargerDetail: () => setEssaiDetail((n) => n + 1),
   }
 }

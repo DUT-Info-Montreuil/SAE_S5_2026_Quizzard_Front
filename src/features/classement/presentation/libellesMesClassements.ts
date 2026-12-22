@@ -27,12 +27,7 @@ export const LIBELLES_MES_CLASSEMENTS = {
   participants: (n: number) => `${n} participant${n > 1 ? 's' : ''}`, // provisoire
   archive: '(archivé)', // QUIZZARD-168
   seances: (n: number) => `${n} séance${n > 1 ? 's' : ''} close${n > 1 ? 's' : ''}`, // provisoire
-  total: 'Classement total', // provisoire
-  colRang: 'Rang', // provisoire
-  colPseudonyme: 'Pseudonyme', // provisoire
-  colScore: 'Score total', // provisoire
-  colSeances: 'Séances', // provisoire
-  aucuneSeance: 'Aucune séance close pour ces quiz : le classement se remplira à la fin de la première séance.', // provisoire
+  voirResultats: 'Voir les résultats', // provisoire, ouvre E10Bis (QUIZZARD-223)
   // Modifier et supprimer un classement (QUIZZARD-165) : hors du dossier UC10, textes provisoires.
   modifier: 'Modifier le classement', // provisoire
   aucuneModification: 'Aucune modification à enregistrer.', // provisoire

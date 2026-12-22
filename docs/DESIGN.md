@@ -166,7 +166,7 @@ Chaque écran a été comparé à sa maquette (figures 28 à 40, à la taille de
 | E3 | Mode et test par motif, au lieu d'un seul test | UC4 |
 | E3 | « Réappliquer » absent | UC6 à venir |
 | E4 | Séances closes en plus du nombre de participants, pour un quiz relié ; « (archivé) » | QUIZZARD-164 et 168 |
-| E4 | « Supprimer le classement », classement total ; « Intégrer au cours » absent | QUIZZARD-164 et 165 ; l'insertion se fait depuis E3 (UC11) |
+| E4 | « Supprimer le classement », « Voir les résultats » ; « Intégrer au cours » absent | QUIZZARD-165 et 223 ; l'insertion se fait depuis E3 (UC11) |
 | E5 | Logo, « Réponses reçues », « Clore le quiz » | Charte §1.4 ; utiles pour animer |
 | E5 | Les commandes restent affichées, grisées quand elles ne s'appliquent pas | Aucun bouton ne prend la place d'un autre : pas d'action involontaire sur un double clic |
 | E5 | Lien complet au lieu d'un code court | Le code d'accès du back fait 22 caractères |
@@ -180,7 +180,7 @@ Chaque écran a été comparé à sa maquette (figures 28 à 40, à la taille de
 | E8 | Logo ; « Question 1 » sans le total ; rond ou carré de choix | Charte §1.4 ; donnée absente du message ; distingue choix unique et multiple |
 | E9 | « Bonne réponse », temps de réponse et voisins de classement absents | Données non envoyées ; l'étudiant ne voit que son propre rang |
 | E7 à E9 | Plein écran sur ordinateur | Choix de l'équipe (QUIZZARD-166) |
-| E10 | Légende chiffrée sous chaque barre, bouton « ← Mes cours », bandeau « non utilisable » | Jamais la couleur seule (§3) ; UC17 |
+| E10 | Légende chiffrée sous chaque barre, bouton « ← Séances », bandeau « non utilisable » | Jamais la couleur seule (§3) ; UC17 |
 | E10 | « Exporter en CSV » grisé | UC18 à venir |
 | E11 | « Tester un motif » au lieu de « + Ajouter un motif » ; score avant et après | Le back teste sans ajouter (UC16) ; il renvoie des scores, pas des rangs |
 | E11 | « Refusée » au lieu de « Aucun motif » | Statut renvoyé par le back |
@@ -207,7 +207,7 @@ Chaque écran a été comparé à sa maquette (figures 28 à 40, à la taille de
 - Tableau des cours de l'enseignant : cours, version, nombre de quiz, dernière modification.
 - « Importer un PDF » : PDF uniquement ; crée le cours en v1 ; titre proposé à partir du nom du fichier ; taille
   maximale **(à valider)** avec le client (le back propose 50 Mo).
-- Par cours : « Ouvrir » (E3 sur la dernière version), « Nouvelle version » (UC6), « Résultats » (E10).
+- Par cours : « Ouvrir » (E3 sur la dernière version), « Nouvelle version » (UC6), « Résultats » (liste des séances du cours, puis E10).
 - « Mes classements » : E4.
 - Erreurs d'import affichées clairement : fichier non PDF, trop lourd, déjà importé.
 - **Réalisé (UC2)** : `features/cours`, route `/cours`. Type et taille contrôlés avant l'envoi ; erreurs du fichier et
@@ -340,9 +340,9 @@ foi. Un écran activé passe après les écrans actifs, 3 s après le dernier. �
   ajouté à son cours pour rester coché. « Enregistrer » (`PUT`) est désactivé tant que rien ne change ou qu'aucun quiz
   n'est coché ; le détail recalculé remplace l'ancien et la liste est mise à jour. « Supprimer le classement » ouvre une
   confirmation (`<dialog>` modal, focus sur « Annuler ») qui prévient que les pages de ce classement insérées dans les
-  cours seront retirées. Sous le formulaire, le classement total (QUIZZARD-164, `ClassementTotal`) : rang, pseudonyme,
-  score total, séances ; ex aequo au même rang, tels que le back les donne ; sans séance close, un message à la place
-  du tableau. Pseudonymes seulement. Le nom, champ du formulaire, sert de titre (maquette) ; le bandeau donne le nombre de
+  cours seront retirées. « Voir les résultats » ouvre E10Bis, où se trouve le classement total. Un quiz choisi qui n'existe
+  plus (`404`) : la liste est relue, ce quiz n'est plus proposé et le nom est gardé (QUIZZARD-167). Nom déjà pris (`409`) :
+  le message disparaît dès que le nom change (QUIZZARD-170). Le nom, champ du formulaire, sert de titre (maquette) ; le bandeau donne le nombre de
   participants tant que les quiz cochés sont ceux du classement enregistré. Textes du détail, de la modification et de la suppression provisoires (hors du
   dossier UC10). Écart avec la maquette : « Intégrer au
   cours » (6) relève de l'UC11.
@@ -477,8 +477,13 @@ par REST. Démo sans back en développement : `/demo/question`.
 - « Exporter en CSV » : télécharge les résultats de la séance choisie.
 - Un quiz noté qui a encore des réponses à examiner est signalé comme non utilisable pour l'évaluation.
 
-En place pour l'UC17 (lecture seule) sur `/cours/:idCours/resultats` : `EcranResultats` branché par le hook
-`useResultatsCours`. Maquette : `docs/maquettes/E10.png` (figure 38). En-tête blanc (logo, « ← Mes cours », « Résultats ·
+**Liste des séances (QUIZZARD-191)**, sur `/cours/:idCours/resultats` : `EcranSeances`, ouverte par « Résultats » (E2),
+même avec une seule séance. Une ligne par séance terminée, de la plus récente à la plus ancienne : date et heure, quiz,
+« Noté » ou « Non noté », participants ; un clic ouvre E10. Retour : « ← Mes cours ». États : chargement, erreur avec
+« Réessayer », aucune séance terminée. Aucune maquette : textes et mise en page **à valider**.
+
+En place pour l'UC17 (lecture seule) sur `/cours/:idCours/resultats?seance={idSession}` : `EcranResultats` branché par le hook
+`useResultatsCours`. Maquette : `docs/maquettes/E10.png` (figure 38). En-tête blanc (logo, « ← Séances », « Résultats ·
 titre du cours », étiquette « Cours archivé », filtres « Noté », « Étudiant… », « Date » et sélecteur de séance : date,
 heure, quiz, noté ou non, participants) ; titre « Séance du 6 octobre » et résumé ; éléments 4 et 5 **désactivés** (« À
 venir (UC16) » tant que E11 n'est pas branchée, « À venir (UC18) ») ; quatre cartes de synthèse (une carte sans valeur du back est masquée, aucune
@@ -493,6 +498,23 @@ participants d'un quiz non noté). « Étudiant… » filtre les lignes du table
 … ». États : chargement, erreur (message du dossier, référence de la requête, « Réessayer »), aucune séance, filtres sans
 résultat ; une erreur du détail laisse la liste et les filtres utilisables. Libellés absents de la spec :
 `resultat/presentation/libellesResultats.ts` **(à valider)**. Démo : `/demo/resultats` (développement).
+
+### E10Bis – Résultats d'un classement (enseignant, ordinateur) · QUIZZARD-223
+
+Hors du cahier des charges, accepté par l'équipe et le client. Pas de maquette propre : même apparence que E10 (figure 38),
+mêmes styles et composants ; textes **à valider**.
+`/classements/:idClassement/resultats` : `EcranResultatsClassement`, hook `useResultatsClassement`, ouvert par « Voir les
+résultats » (E4).
+
+- En-tête : « ← Mes classements », « Résultats du classement », filtre « Étudiant… » et sélecteur de classement. Titre : nom
+  du classement ; résumé : quiz, cours, participants, simple ou cumulé.
+- Quatre cartes : participants, quiz reliés, séances terminées, meilleur score.
+- Une ligne par séance (au lieu d'une ligne par question), de la plus ancienne à la plus récente : quiz (ouvre la séance dans
+  E10), cours, date, noté ou non, participants, puis barre de réussite, réussite moyenne et temps moyen donnés par le serveur
+  (tiret si la séance n'a pas pu être lue). Les quiz sans séance terminée sont cités dessous.
+- Participants : rang, pseudonyme, nombre de séances, total ; ex aequo au même rang. Pseudonymes seulement.
+- États : chargement, erreur avec « Réessayer » (celle des séances laisse le tableau affiché), aucune séance terminée.
+- Pas encore possible sans le back : points par quiz ou par séance, identité des étudiants, export CSV.
 
 ### E11 – Correction des réponses libres (enseignant, ordinateur) · UC16
 
