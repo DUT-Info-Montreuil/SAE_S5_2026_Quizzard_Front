@@ -46,11 +46,16 @@ export interface EtatContenus {
   /** Entrée absente = lecture à faire ou en cours. */
   entrees: Readonly<Record<number, EntreeContenu>>
   apercus: Readonly<Record<number, ApercuImage>>
+  /**
+   * Durée par défaut du quiz enregistrée dans l'éditeur, par question (QUIZZARD-171) : une question sans durée propre la
+   * reprend, même si la réponse de son barème, partie avant, porte encore l'ancienne.
+   */
+  dureesQuiz: Readonly<Record<number, number>>
   /** Change à chaque oubli : une réponse d'une époque précédente est ignorée. */
   epoque: number
 }
 
-export const ETAT_CONTENUS_INITIAL: EtatContenus = { entrees: {}, apercus: {}, epoque: 0 }
+export const ETAT_CONTENUS_INITIAL: EtatContenus = { entrees: {}, apercus: {}, dureesQuiz: {}, epoque: 0 }
 
 export type ActionContenus =
   | { type: 'OUBLIER' }
@@ -73,6 +78,8 @@ export type ActionContenus =
   | { type: 'IMAGE_TELEVERSEE', idQuestion: number, image: ImageQuestion, url: string, cible?: CibleImageReponse }
   | { type: 'IMAGE_REFUSEE', idQuestion: number, message: string, cible?: CibleImageReponse }
   | { type: 'APERCU', idImage: number, apercu: ApercuImage }
+  /** Durée du quiz enregistrée (UC5) : `idsQuestions`, ses questions. */
+  | { type: 'DUREE_QUIZ', dureeParDefautSec: number, idsQuestions: readonly number[] }
 
 type EntreePrete = Extract<EntreeContenu, { statut: 'PRET' }>
 
@@ -93,10 +100,15 @@ function brouillonDepuis(enregistre: ContenuEnregistre, bareme: BaremeEnregistre
   return { ...enregistre.contenu, ...bareme.bareme }
 }
 
+/** Barème du serveur, avec la durée du quiz connue de l'éditeur si la question n'a pas de durée propre. */
+function avecDureeQuiz(bareme: BaremeEnregistre, dureeQuizSec: number | undefined): BaremeEnregistre {
+  return dureeQuizSec === undefined || bareme.bareme.dureeSec !== null ? bareme : { ...bareme, dureeEffectiveSec: dureeQuizSec }
+}
+
 export function reduireContenus(etat: EtatContenus, action: ActionContenus): EtatContenus {
   switch (action.type) {
     case 'OUBLIER':
-      return { entrees: {}, apercus: {}, epoque: etat.epoque + 1 }
+      return { ...ETAT_CONTENUS_INITIAL, epoque: etat.epoque + 1 }
 
     case 'GARDER': {
       const gardees = new Set(action.idsQuestions)
@@ -111,7 +123,7 @@ export function reduireContenus(etat: EtatContenus, action: ActionContenus): Eta
       return avecEntree(etat, idQuestion, {
         statut: 'PRET',
         enregistre: action.enregistre,
-        bareme: action.bareme,
+        bareme: avecDureeQuiz(action.bareme, etat.dureesQuiz[idQuestion]),
         courant: brouillonDepuis(action.enregistre, action.bareme),
         envoi: false,
         televersement: false,
@@ -171,7 +183,7 @@ export function reduireContenus(etat: EtatContenus, action: ActionContenus): Eta
       if (entree === null) return etat
       return avecEntree(etat, action.idQuestion, {
         ...entree,
-        bareme: action.bareme,
+        bareme: avecDureeQuiz(action.bareme, etat.dureesQuiz[action.idQuestion]),
         courant: { ...entree.courant, ...action.bareme.bareme },
       })
     }
@@ -218,6 +230,20 @@ export function reduireContenus(etat: EtatContenus, action: ActionContenus): Eta
       return avecEntree(etat, action.idQuestion, action.cible === undefined
         ? { ...entree, televersement: false, erreurImage: action.message }
         : { ...entree, televersement: false, erreurImageReponse: { cible: action.cible, message: action.message } })
+    }
+
+    case 'DUREE_QUIZ': {
+      const { dureeParDefautSec, idsQuestions } = action
+      const entrees = { ...etat.entrees }
+      for (const id of idsQuestions) {
+        const entree = entrees[id]
+        if (entree?.statut === 'PRET') entrees[id] = { ...entree, bareme: avecDureeQuiz(entree.bareme, dureeParDefautSec) }
+      }
+      return {
+        ...etat,
+        entrees,
+        dureesQuiz: { ...etat.dureesQuiz, ...Object.fromEntries(idsQuestions.map((id) => [id, dureeParDefautSec])) },
+      }
     }
 
     case 'APERCU':

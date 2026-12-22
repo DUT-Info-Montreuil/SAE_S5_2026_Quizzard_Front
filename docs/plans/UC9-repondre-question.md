@@ -74,7 +74,7 @@ CHARGEMENT ──resynchronisation──▶ ATTENTE (E9) | SAISIE (E8) | CONFIRM
 ATTENTE ──question reçue──▶ SAISIE
 SAISIE ──Valider (réponse complète, t > 0)──▶ ENVOI            (Valider désactivé)
 SAISIE ──t = 0──▶ TEMPS_ECOULE (E9)
-ENVOI ──201──▶ CONFIRMEE (E9 « Réponse enregistrée »)
+ENVOI ──201──▶ CONFIRMEE (« Réponse enregistrée » ; depuis QUIZZARD-188, E8 en lecture seule jusqu'à la clôture)
 ENVOI ──422 ou 500, t > 0──▶ SAISIE + message (E8)
 ENVOI ──422 ou 500 avec t = 0, ou 409──▶ REFUSEE (E9 + message)
 ENVOI ──401──▶ SESSION_EXPIREE (E9, état final)

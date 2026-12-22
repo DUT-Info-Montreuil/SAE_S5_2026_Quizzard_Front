@@ -34,6 +34,11 @@ export interface EtatDureeQuiz {
   erreurChamp: string | null
   /** Autre erreur (lecture, séance en cours, serveur). */
   message: string | null
+  /**
+   * Dernière durée enregistrée, avec la durée effective de chaque question : l'assemblage la reporte sur les questions
+   * ouvertes, sans recharger la page (QUIZZARD-171). `null` tant que rien n'a été enregistré.
+   */
+  enregistree: DureeQuiz | null
 }
 
 export interface DureeQuizConnectee extends EtatDureeQuiz {
@@ -43,7 +48,7 @@ export interface DureeQuizConnectee extends EtatDureeQuiz {
 
 const etatDe = (statut: EtatDureeQuiz['statut']): EtatDureeQuiz => ({
   statut, valeur: DUREE_QUIZ_PAR_DEFAUT_SEC, modifie: false, enregistrement: false, lectureSeule: false,
-  erreurChamp: null, message: null,
+  erreurChamp: null, message: null, enregistree: null,
 })
 
 const pret = (duree: DureeQuiz): EtatDureeQuiz =>
@@ -93,7 +98,7 @@ export function useDureeQuiz(idQuiz: number | null, api: ApiDureeQuiz = API): Du
     const signal = enCours.current?.signal
     setEtat((e) => ({ ...e, enregistrement: true, message: null }))
     api.definirDuree(idQuiz, etat.valeur, signal).then(
-      (duree) => setEtat(pret(duree)),
+      (duree) => setEtat({ ...pret(duree), enregistree: duree }),
       (erreur: unknown) => {
         if (signal?.aborted) return
         const http = erreur instanceof ErreurHttp ? erreur : null

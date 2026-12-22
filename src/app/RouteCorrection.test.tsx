@@ -82,7 +82,7 @@ describe('RouteCorrection', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Expliquez le polymorphisme' })).toBeInTheDocument()
     const chemins = faux.mock.calls.map(([url]) => new URL(String(url)).pathname)
     expect(chemins).toEqual(['/api/sessions/4/questions/12/reponses-libres'])
-    await userEvent.click(screen.getByRole('link', { name: '← Résultats' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Résultats' }))
     expect(screen.getByText('résultats : /cours/7/resultats?seance=4')).toBeInTheDocument()
   })
 

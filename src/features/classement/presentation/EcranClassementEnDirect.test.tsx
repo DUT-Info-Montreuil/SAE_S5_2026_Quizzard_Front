@@ -50,10 +50,10 @@ describe('E6 en direct', () => {
     expect(screen.getByText('900 pts')).toBeInTheDocument()
   })
 
-  it('« Page suivante du cours » → onPageSuivante', async () => {
+  it('« Retour au quiz » → onPageSuivante', async () => {
     const { onPageSuivante } = afficher(apiOk())
     await attendre()
-    await act(async () => screen.getByRole('button', { name: 'Page suivante du cours' }).click())
+    await act(async () => screen.getByRole('button', { name: 'Retour au quiz' }).click())
     expect(onPageSuivante).toHaveBeenCalledOnce()
   })
 

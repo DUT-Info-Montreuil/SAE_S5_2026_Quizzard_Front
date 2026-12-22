@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { Icone } from '../../../shared/ui/Icone.tsx'
 import { LogoIut } from '../../../shared/ui/LogoIut.tsx'
 import { anneeDeLaDate, formaterDateCourte, libelleSeance } from '../domain/formats.ts'
 import type { FiltreNote, FiltresSeances, SeanceResumee } from '../domain/resultat.ts'
@@ -8,6 +9,8 @@ interface Props {
   /** Titre du cours, fourni par l'assemblage (`app`) ; absent : « Résultats » seul. */
   titreCours: string | null
   archive: boolean
+  /** Écran précédent : la liste des séances depuis E10, « Mes cours » depuis cette liste (QUIZZARD-191). */
+  retour: { vers: string, libelle: string }
   /** Filtres et sélecteur de séance (élément 1) : affichés seulement quand l'historique est lu et non vide. */
   historique?: {
     filtres: FiltresSeances
@@ -26,15 +29,15 @@ interface Props {
 }
 
 /**
- * En-tête de E10 : retour aux cours, « Résultats · titre du cours » et, quand l'historique est lu, les filtres « Noté »,
+ * En-tête de E10 et de la liste des séances : retour, « Résultats · titre du cours » et, quand l'historique est lu, les filtres « Noté »,
  * « Étudiant… », « Date » et le sélecteur de séance (élément 1). Chaque contrôle a une étiquette (visuellement cachée :
  * la maquette les montre par leur valeur). « Étudiant… » filtre les lignes du tableau des participants (plan UC17, Q1).
  */
-export function EnteteResultats({ titreCours, archive, historique }: Props) {
+export function EnteteResultats({ titreCours, archive, retour, historique }: Props) {
   return (
     <header className="resultats-entete">
       <LogoIut />
-      <Link className="resultats-retour" to="/cours">← {L.retourCours}</Link>
+      <Link className="resultats-retour" to={retour.vers}><Icone nom="retour" /> {retour.libelle}</Link>
       <h1 className="resultats-titre-page">
         {L.resultats}{titreCours !== null && <> · {titreCours}</>}
       </h1>

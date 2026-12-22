@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Cours, PageClassementInseree, PageQuizInseree } from './cours.ts'
 import {
-  ETAT_INITIAL, emplacementsActifs, insertionPossible, pageInsereeSelectionnee, quizParDefaut, reduireEditeur,
+  ETAT_INITIAL, emplacementsActifs, insertionPossible, pageInsereeSelectionnee, reduireEditeur,
 } from './machineEditeur.ts'
 import type { ActionEditeur, EtatEditeur } from './machineEditeur.ts'
 
@@ -135,8 +135,8 @@ describe('insertion', () => {
     })
   })
 
-  it('AUCUNE ──OUVRIR_CHOIX──▶ CHOIX_CONTENU, premier quiz proposé', () => {
-    expect(enPret(choix()).insertion).toEqual({ nom: 'CHOIX_CONTENU', emplacement: EMPLACEMENT, idQuizPropose: 40, idClassementPropose: null })
+  it('AUCUNE ──OUVRIR_CHOIX──▶ CHOIX_CONTENU', () => {
+    expect(enPret(choix()).insertion).toEqual({ nom: 'CHOIX_CONTENU', emplacement: EMPLACEMENT, idClassementPropose: null })
     expect(insertionPossible(choix())).toBe(false)
   })
 
@@ -177,15 +177,12 @@ describe('insertion', () => {
       { idQuiz: 42, titre: 'Quiz 3' },
     ])
     expect(etat.selection).toEqual({ genre: 'PAGE_INSEREE', idPage: 2, titreQuiz: 'Quiz 3' })
-    expect(etat.idDernierQuiz).toBe(42)
   })
 
-  it('201 avec un quiz existant : liste des quiz inchangée, quiz présélectionné ensuite', () => {
+  it('201 avec un quiz existant : liste des quiz inchangée', () => {
     const reponse = { ...REPONSE, idQuiz: 41, titreQuiz: 'Quiz 2', quizCree: false }
     const etat = reduireEditeur(envoi(41), { type: 'INSERTION_REUSSIE', reponse })
     expect(enPret(etat).quiz).toHaveLength(2)
-    const rouvert = reduireEditeur(etat, { type: 'OUVRIR_CHOIX', emplacement: EMPLACEMENT })
-    expect(enPret(rouvert).insertion).toMatchObject({ idQuizPropose: 41 })
   })
 
   it('ENVOI ──401──▶ CONNEXION', () => {
@@ -244,20 +241,22 @@ describe('insertion', () => {
   })
 })
 
-describe('quizParDefaut (D11)', () => {
-  const quiz = [{ idQuiz: 1, titre: 'Quiz 1' }, { idQuiz: 2, titre: 'Quiz 2' }]
+describe('GLISSER : page déposée ailleurs (QUIZZARD-185)', () => {
+  const page = { idPage: 77, numeroPage: 1, ordre: 0, type: 'QUIZ' as const, titreQuiz: 'Quiz 1' }
+  const glisser: ActionEditeur = { type: 'GLISSER', page, emplacement: EMPLACEMENT }
 
-  it('quiz de la dernière insertion s\'il existe encore', () => {
-    expect(quizParDefaut(quiz, 2)).toBe(2)
+  it('AUCUNE ──GLISSER──▶ DEPLACEMENT, page sélectionnée, puis pages de la réponse', () => {
+    const etat = enPret(reduireEditeur(pret(), glisser))
+    expect(etat.insertion).toEqual({ nom: 'DEPLACEMENT', page, emplacement: EMPLACEMENT })
+    expect(etat.selection).toEqual({ genre: 'PAGE_INSEREE', idPage: 77, titreQuiz: 'Quiz 1' })
+    const pages = [{ ...page, numeroPage: 4 }]
+    expect(enPret(reduireEditeur(etat, { type: 'DEPLACEMENT_REUSSI', pages }))).toMatchObject({ pages, insertion: { nom: 'AUCUNE' } })
   })
 
-  it('sinon premier quiz', () => {
-    expect(quizParDefaut(quiz, null)).toBe(1)
-    expect(quizParDefaut(quiz, 99)).toBe(1)
-  })
-
-  it('aucun quiz : null (« Nouveau quiz »)', () => {
-    expect(quizParDefaut([], null)).toBeNull()
+  it('ignoré pendant une autre opération', () => {
+    expect(reduireEditeur(choix(), glisser)).toEqual(choix())
+    const etat = envoi()
+    expect(reduireEditeur(etat, glisser)).toBe(etat)
   })
 })
 
@@ -375,7 +374,7 @@ describe('retrait d\'une page de quiz', () => {
 })
 
 describe('déplacement d\'une page de quiz', () => {
-  it('CHOIX_DEPLACEMENT : boutons « Insérer un quiz ici » actifs, mais pas d\'insertion', () => {
+  it('CHOIX_DEPLACEMENT : boutons « Insérer une page » actifs, mais pas d\'insertion', () => {
     expect(emplacementsActifs(choixDeplacement())).toBe(true)
     expect(insertionPossible(choixDeplacement())).toBe(false)
     expect(emplacementsActifs(deplacement())).toBe(false)
@@ -424,7 +423,6 @@ describe('insertion d\'un classement (UC11)', () => {
     expect(etat.pages).toBe(REPONSE_CLASSEMENT.pages)
     expect(etat.selection).toEqual({ genre: 'PAGE_INSEREE', idPage: 3, titreQuiz: null })
     expect(etat.idDernierClassement).toBe(5)
-    expect(etat.idDernierQuiz).toBeNull()
     expect(etat.quiz).toEqual(enPret(pret()).quiz)
   })
 

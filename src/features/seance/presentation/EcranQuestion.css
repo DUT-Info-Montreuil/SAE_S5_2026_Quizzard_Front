@@ -3,35 +3,57 @@
 /* Bandeau d'arrivée en cours de route */
 .bandeau-arrivee {
   margin: 0;
-  padding: 12px var(--espace);
+  padding: 10px 12px;
   border-radius: var(--rayon);
-  background: color-mix(in srgb, var(--couleur-alerte) 22%, var(--couleur-carte));
+  background: var(--couleur-alerte-claire);
+  color: var(--couleur-alerte-foncee);
+  font-size: 0.8125rem;
   font-weight: 600;
+  line-height: 1.4;
 }
+
+/* Réponse enregistrée (QUIZZARD-188) : bandeau court, la question reste affichée en lecture seule */
+.bandeau-confirmation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 10px 14px;
+  border: 2px solid var(--couleur-succes);
+  border-radius: var(--rayon);
+  background: var(--couleur-succes-claire);
+  color: var(--couleur-succes-foncee);
+  font-weight: 700;
+}
+
+.bandeau-confirmation p { margin: 0; }
+.bandeau-confirmation .bandeau-confirmation-score { margin-left: auto; font-variant-numeric: tabular-nums; }
 
 /* E8-2 énoncé */
 .ecran-question-enonce {
   margin: 0;
-  font-size: var(--taille-enonce);
-  font-weight: 800;
-  line-height: 1.2;
+  font-size: 1.4375rem;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 
 /* E8-5 image, réduite à la largeur de l'écran */
 .ecran-question-image {
+  position: relative;
   margin: 0;
   padding: var(--espace-petit);
   border-radius: var(--rayon);
-  background: color-mix(in srgb, var(--couleur-structure) 10%, var(--couleur-carte));
+  background: var(--couleur-structure-claire);
 }
 
-/* Image de la question (QUIZZARD-148) : place réservée aux proportions reçues (aspect-ratio en ligne), 40 % de la
-   hauteur de l'écran au plus. */
+/* Image de la question (QUIZZARD-148) : place réservée aux proportions reçues (aspect-ratio en ligne), toute la
+   largeur, la moitié de la hauteur de l'écran au plus : les réponses restent visibles (QUIZZARD-189). */
 .ecran-question-image .image-seance {
   display: block;
   max-width: 100%;
-  max-height: 40dvh;
+  max-height: 50dvh;
   margin: 0 auto;
 }
 
@@ -43,19 +65,107 @@
   object-fit: contain;
 }
 
-/* Image d'une réponse dans sa carte (QUIZZARD-148) : vignette carrée au plus, avant le libellé. */
+/* Image d'une réponse (QUIZZARD-189) : sous la lettre et le libellé, sur toute la largeur de la carte. */
 .carte-reponse-image {
   display: block;
-  flex: none;
-  width: 56px;
-  max-height: 56px;
+  flex: 0 0 100%;
+  order: 1;
+  max-height: 30dvh;
   overflow: hidden;
 }
 
-/* Réponse sans texte, image seule (QUIZZARD-157) : vignette plus grande, lisible sur un téléphone. */
-.carte-reponse-image-seule {
-  width: 112px;
-  max-height: 112px;
+.carte-reponse:has(.image-seance) {
+  flex-wrap: wrap;
+  align-content: space-between;
+}
+
+/* Place d'une réponse dans la grille : la carte, et sur son image le bouton « Agrandir ». */
+.emplacement-reponse {
+  position: relative;
+  min-width: 0;
+}
+
+.emplacement-reponse > .carte-reponse { height: 100%; }
+
+/* « Agrandir » (QUIZZARD-189) : zone de toucher de 44 px, icône dans une pastille. */
+.bouton-agrandir {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  width: var(--hauteur-touche-min);
+  height: var(--hauteur-touche-min);
+  padding: 4px;
+  border: 0;
+  border-radius: var(--rayon);
+  background: transparent;
+  color: var(--couleur-texte);
+  cursor: zoom-in;
+}
+
+.bouton-agrandir-sur-image {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+}
+
+.bouton-agrandir-icone {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: var(--bordure);
+  border-radius: 10px;
+  background: var(--couleur-carte);
+}
+
+.bouton-agrandir:focus-visible,
+.image-agrandie-fermer:focus-visible {
+  outline: 3px solid var(--couleur-structure);
+  outline-offset: -3px;
+}
+
+/* Image masquée (le serveur ne la sert pas) : rien à agrandir. */
+.ecran-question-image:not(:has(.image-seance)),
+.emplacement-reponse:not(:has(.image-seance)) > .bouton-agrandir {
+  display: none;
+}
+
+.image-agrandie {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: var(--espace-petit);
+  border: 0;
+  background: var(--couleur-texte);
+  cursor: zoom-out;
+}
+
+.image-agrandie img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.image-agrandie-fermer {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: var(--hauteur-touche-min);
+  height: var(--hauteur-touche-min);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--couleur-carte);
+  color: var(--couleur-texte);
+  cursor: pointer;
 }
 
 /* E8-3 cartes de réponse : blanches, fine bordure, arête basse qui s'enfonce à l'appui */
@@ -75,17 +185,17 @@
   gap: 12px;
   width: 100%;
   min-height: var(--hauteur-touche-reponse);
-  padding: var(--espace-petit) 12px;
+  padding: var(--espace-petit) 14px;
   border: var(--bordure);
-  border-radius: var(--rayon);
+  border-radius: var(--rayon-carte);
   background: var(--couleur-carte);
   color: var(--couleur-texte);
   font: inherit;
-  font-size: var(--taille-reponse);
-  font-weight: 600;
+  font-size: 1.125rem;
+  font-weight: 500;
   text-align: left;
   cursor: pointer;
-  box-shadow: 0 var(--arete) 0 color-mix(in srgb, var(--couleur-structure) 15%, var(--couleur-carte));
+  box-shadow: 0 var(--arete) 0 var(--couleur-ligne);
   transition: transform var(--duree-animation), box-shadow var(--duree-animation);
 }
 
@@ -96,7 +206,7 @@
 
 .carte-reponse[data-coche="true"] {
   border: 2px solid var(--couleur-structure);
-  background: color-mix(in srgb, var(--couleur-structure) 8%, var(--couleur-carte));
+  background: var(--couleur-structure-claire);
   box-shadow: 0 var(--arete) 0 var(--couleur-structure);
 }
 
@@ -121,11 +231,11 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
   color: var(--couleur-carte);
-  font-size: var(--taille-reponse);
+  font-size: 1.125rem;
   font-weight: 800;
 }
 
@@ -143,7 +253,7 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  border: 2px solid color-mix(in srgb, var(--couleur-texte) 40%, var(--couleur-carte));
+  border: 2px solid var(--couleur-ligne-forte);
   border-radius: 50%;
   color: var(--couleur-carte);
   font-size: 1rem;
@@ -192,7 +302,7 @@
 }
 
 .carte-relier:disabled:not([data-coche="true"]) {
-  color: color-mix(in srgb, var(--couleur-texte) 75%, var(--couleur-carte));
+  color: var(--couleur-texte-doux);
 }
 
 /* Réponse libre */
@@ -225,12 +335,13 @@
 .zone-libre-compteur {
   margin: 0;
   align-self: flex-end;
-  color: color-mix(in srgb, var(--couleur-texte) 75%, var(--couleur-fond));
+  color: var(--couleur-texte-doux);
   font-variant-numeric: tabular-nums;
 }
 
 /* Responsive (QUIZZARD-144) : sur tablette et ordinateur, les propositions du QCM en grille de deux colonnes (comme
-   les quatre couleurs de l'écran projeté), image et vignettes plus grandes. */
+   les quatre couleurs de l'écran projeté), comme
+   ses images. */
 @media (min-width: 768px) {
   /* Plein écran (QUIZZARD-166) : énoncé de longueur de ligne limitée, propositions sur toute la largeur. */
   .ecran-question-corps,
@@ -243,25 +354,12 @@
 
   .ecran-question-enonce {
     max-width: var(--longueur-ligne-max);
+    font-size: var(--taille-enonce);
   }
 
   .zone-qcm {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .ecran-question-image .image-seance {
-    max-height: 50dvh;
-  }
-
-  .carte-reponse-image {
-    width: 80px;
-    max-height: 80px;
-  }
-
-  .carte-reponse-image-seule {
-    width: 144px;
-    max-height: 144px;
   }
 
   .zone-relier-colonnes {
@@ -283,7 +381,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* Réponses en images : deux par ligne, pour les voir toutes à côté de la question (QUIZZARD-189). */
+  .ecran-question-corps-image .zone-qcm:has(.image-seance) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .ecran-question-corps-image .ecran-question-image .image-seance {
-    max-height: 60dvh;
+    max-height: 65dvh;
   }
 }

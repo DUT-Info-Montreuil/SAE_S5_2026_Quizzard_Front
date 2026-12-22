@@ -2,8 +2,8 @@
 body:has(.mes-cours) { margin: 0; background: var(--couleur-fond); }
 
 .mes-cours {
-  --texte-doux: color-mix(in srgb, var(--couleur-texte) 70%, var(--couleur-carte));
-  --ombre-carte: 0 2px 0 color-mix(in srgb, var(--couleur-texte) 8%, transparent);
+  --texte-doux: var(--couleur-texte-doux);
+  --ombre-carte: 0 2px 0 var(--couleur-ligne);
 
   box-sizing: border-box;
   min-height: 100dvh;
@@ -29,18 +29,18 @@ body:has(.mes-cours) { margin: 0; background: var(--couleur-fond); }
     align-items: center;
     justify-content: space-between;
     gap: var(--espace);
-    padding: 10px var(--espace);
+    padding: 10px 21px;
     border-bottom: var(--bordure);
     background: var(--couleur-carte);
   }
-  & .mes-cours-marque { display: flex; align-items: center; gap: var(--espace); }
-  & .mes-cours-ecran { font-size: 1.125rem; font-weight: 600; }
+  & .mes-cours-marque { display: flex; align-items: center; gap: 12px; }
+  & .mes-cours-ecran { font-size: 1rem; font-weight: 700; }
   & .nom-utilisateur {
     padding: 4px 12px;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--couleur-structure) 12%, var(--couleur-carte));
-    color: var(--couleur-structure);
-    font-size: 0.875rem;
+    background: var(--couleur-structure-claire);
+    color: var(--couleur-structure-foncee);
+    font-size: 0.75rem;
     font-weight: 600;
   }
 
@@ -49,16 +49,16 @@ body:has(.mes-cours) { margin: 0; background: var(--couleur-fond); }
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--espace);
-    padding: 24px var(--espace) 48px;
+    padding: 28px 32px 48px;
   }
-  & h1 { font-size: 1.75rem; font-weight: 700; }
+  & h1 { font-size: 1.75rem; font-weight: 800; }
   & .mes-cours-compte { margin-top: 4px; color: var(--texte-doux); font-size: 0.875rem; }
   & [role='status']:empty { display: none; }
 
   & .carte {
     padding: 24px;
     border: var(--bordure);
-    border-radius: var(--rayon);
+    border-radius: var(--rayon-carte);
     background: var(--couleur-carte);
     box-shadow: var(--ombre-carte);
   }
@@ -67,25 +67,25 @@ body:has(.mes-cours) { margin: 0; background: var(--couleur-fond); }
   & .zone-import {
     display: grid;
     gap: var(--espace);
-    padding: 18px;
-    border: 2px dashed color-mix(in srgb, var(--couleur-structure) 40%, var(--couleur-carte));
-    border-radius: var(--rayon);
-    background: color-mix(in srgb, var(--couleur-structure) 8%, var(--couleur-fond));
+    padding: 16px 22px;
+    border: 2px dashed var(--couleur-ligne-forte);
+    border-radius: var(--rayon-carte);
+    background: var(--couleur-structure-claire);
   }
   & .zone-import-entete { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espace); }
   & .zone-import-icone {
     display: grid;
     place-items: center;
     flex: none;
-    width: 44px;
-    height: 44px;
+    width: 50px;
+    height: 50px;
     border-radius: var(--rayon);
     background: var(--couleur-structure);
     color: var(--couleur-action-texte);
   }
   & .zone-import-textes { display: grid; flex: 1 1 280px; gap: 4px; }
-  & .zone-import-textes h2 { font-size: 1.0625rem; font-weight: 600; }
-  & .zone-import-textes p { color: var(--texte-doux); font-size: 0.8125rem; }
+  & .zone-import-textes h2 { font-size: 1rem; font-weight: 700; }
+  & .zone-import-textes p { color: var(--texte-doux); font-size: 0.75rem; font-weight: 500; }
   & .zone-import-textes .zone-import-fichier { color: var(--couleur-texte); font-weight: 600; overflow-wrap: anywhere; }
   & .choix-fichier { position: relative; }
   & .choix-fichier:focus-within { outline: 3px solid var(--couleur-texte); outline-offset: 2px; }
@@ -104,14 +104,14 @@ body:has(.mes-cours) { margin: 0; background: var(--couleur-fond); }
     width: 100%;
     min-height: var(--hauteur-touche-min);
     padding: var(--espace-petit) 12px;
-    border: 1px solid color-mix(in srgb, var(--couleur-texte) 55%, var(--couleur-carte));
+    border: var(--bordure);
     border-radius: var(--rayon);
     background: var(--couleur-carte);
     color: inherit;
     font: inherit;
   }
   & .champ input[aria-invalid='true'] { border: 2px solid var(--couleur-action); }
-  & .champ-erreur { color: color-mix(in srgb, var(--couleur-action) 85%, var(--couleur-texte)); font-weight: 600; }
+  & .champ-erreur { color: var(--couleur-action-foncee); font-weight: 600; }
   & .champ-erreur:empty { display: none; }
 
   /* Liste des cours : une carte par ligne de tableau */
@@ -123,39 +123,40 @@ body:has(.mes-cours) { margin: 0; background: var(--couleur-fond); }
     text-align: left;
   }
   & .tableau-cours :is(th, td) {
-    padding: 16px 12px;
+    padding: 12px;
     border-block: var(--bordure);
     background: var(--couleur-carte);
     font-weight: 400;
     vertical-align: middle;
   }
-  & .tableau-cours tbody tr { box-shadow: var(--ombre-carte); }
+  & .tableau-cours tbody tr { border-radius: var(--rayon-carte); box-shadow: var(--ombre-carte); }
   & .tableau-cours tbody :is(th, td):first-child {
     padding-left: var(--espace);
     border-left: var(--bordure);
-    border-radius: var(--rayon) 0 0 var(--rayon);
+    border-radius: var(--rayon-carte) 0 0 var(--rayon-carte);
   }
   & .tableau-cours tbody td:last-child {
-    padding-right: var(--espace);
+    padding-right: 18px;
     border-right: var(--bordure);
-    border-radius: 0 var(--rayon) var(--rayon) 0;
+    border-radius: 0 var(--rayon-carte) var(--rayon-carte) 0;
   }
-  & .cours-identite { display: flex; align-items: center; gap: var(--espace); min-width: 0; }
+  & .tableau-cours tbody th { width: 46%; }
+  & .cours-identite { display: flex; align-items: center; gap: 20px; min-width: 0; }
   & .cours-textes { display: grid; gap: 2px; min-width: 0; }
-  & .cours-titre { font-size: 1.0625rem; font-weight: 600; overflow-wrap: anywhere; }
-  & .cours-resume { color: var(--texte-doux); font-size: 0.8125rem; }
-  & .cours-date { color: var(--texte-doux); font-size: 0.9375rem; white-space: nowrap; }
+  & .cours-titre { font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
+  & .cours-resume { color: var(--texte-doux); font-size: 0.75rem; font-weight: 500; }
+  & .cours-date { color: var(--texte-doux); font-size: 0.875rem; white-space: nowrap; }
 
   & .pastille {
     display: grid;
     place-items: center;
     flex: none;
-    width: 40px;
-    height: 40px;
-    border-radius: var(--rayon);
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
     color: var(--couleur-action-texte);
-    font-size: 0.875rem;
-    font-weight: 700;
+    font-size: 1.0625rem;
+    font-weight: 800;
   }
   & .pastille-0 { background: var(--couleur-reponse-d); }
   & .pastille-1 { background: var(--couleur-structure); }
@@ -166,22 +167,22 @@ body:has(.mes-cours) { margin: 0; background: var(--couleur-fond); }
     display: inline-block;
     padding: 2px 10px;
     border-radius: 999px;
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
     font-weight: 600;
     white-space: nowrap;
   }
   & .etiquette-prete {
-    background: color-mix(in srgb, var(--couleur-succes) 15%, var(--couleur-carte));
-    color: color-mix(in srgb, var(--couleur-succes) 70%, var(--couleur-texte));
+    background: var(--couleur-succes-claire);
+    color: var(--couleur-succes-foncee);
   }
   & .etiquette-sans-quiz {
-    background: color-mix(in srgb, var(--couleur-alerte) 22%, var(--couleur-carte));
-    color: color-mix(in srgb, var(--couleur-alerte) 35%, var(--couleur-texte));
+    background: var(--couleur-alerte-claire);
+    color: var(--couleur-alerte-foncee);
   }
 
   /* Boutons à arête basse qui s'enfoncent à l'appui (charte) */
   & .boutons { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-  & .boutons-cours { justify-content: flex-end; }
+  & .boutons-cours { flex-wrap: nowrap; justify-content: flex-end; }
   & .bouton {
     display: inline-flex;
     align-items: center;
@@ -190,33 +191,36 @@ body:has(.mes-cours) { margin: 0; background: var(--couleur-fond); }
     box-sizing: border-box;
     min-height: 36px;
     margin-bottom: 3px;
-    padding: 6px 16px;
+    padding: 6px 14px;
     border: 0;
-    border-radius: 10px;
+    border-radius: var(--rayon);
     background: var(--couleur-structure);
     color: var(--couleur-action-texte);
     font: inherit;
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     font-weight: 600;
     text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
-    box-shadow: 0 3px 0 color-mix(in srgb, var(--couleur-texte) 35%, transparent);
+    box-shadow: 0 3px 0 var(--couleur-structure-arete);
     transition: transform var(--duree-animation), box-shadow var(--duree-animation);
   }
   & .bouton-action {
+    min-height: 38px;
+    padding-inline: 20px;
     background: var(--couleur-action);
-    box-shadow: 0 3px 0 color-mix(in srgb, var(--couleur-action) 60%, var(--couleur-texte));
+    font-weight: 700;
+    box-shadow: 0 3px 0 var(--couleur-action-arete);
   }
   & .bouton-structure {
     background: var(--couleur-structure);
-    box-shadow: 0 3px 0 color-mix(in srgb, var(--couleur-structure) 60%, var(--couleur-texte));
+    box-shadow: 0 3px 0 var(--couleur-structure-arete);
   }
   & .bouton-secondaire {
-    border: 1px solid color-mix(in srgb, var(--couleur-texte) 18%, var(--couleur-carte));
+    border: var(--bordure);
     background: var(--couleur-carte);
     color: var(--couleur-texte);
-    box-shadow: 0 3px 0 color-mix(in srgb, var(--couleur-structure) 18%, var(--couleur-carte));
+    box-shadow: 0 3px 0 var(--couleur-ligne);
   }
   & .bouton:active:not(:disabled) { transform: translateY(3px); box-shadow: none; }
   & .bouton:disabled {
@@ -231,7 +235,7 @@ body:has(.mes-cours) { margin: 0; background: var(--couleur-fond); }
     padding: 12px var(--espace);
     border-left: var(--arete) solid var(--couleur-action);
     border-radius: var(--rayon);
-    background: color-mix(in srgb, var(--couleur-action) 10%, var(--couleur-carte));
+    background: var(--couleur-action-claire);
     font-weight: 600;
   }
   & .alerte p { margin-bottom: var(--espace-petit); }
@@ -247,7 +251,7 @@ body:has(.mes-cours) { margin: 0; background: var(--couleur-fond); }
       margin-bottom: 12px;
       padding: var(--espace);
       border: var(--bordure);
-      border-radius: var(--rayon);
+      border-radius: var(--rayon-carte);
       background: var(--couleur-carte);
     }
     & .tableau-cours tbody :is(th, td),
@@ -258,6 +262,6 @@ body:has(.mes-cours) { margin: 0; background: var(--couleur-fond); }
     }
     & .tableau-cours tbody th { grid-column: 1 / -1; }
     & .tableau-cours tbody td:last-child { grid-column: 1 / -1; }
-    & .boutons-cours { justify-content: flex-start; }
+    & .boutons-cours { flex-wrap: wrap; justify-content: flex-start; }
   }
 }

@@ -19,11 +19,17 @@ export interface ClassementListe {
 export interface QuizChoisissable {
   idQuiz: number
   titre: string
+  /** Quiz archivé : toujours reliable, son historique compte (QUIZZARD-168). */
+  archive: boolean
+  /** Personnes distinctes des séances closes du quiz (maquette E4) ; absent si le back ne l'a pas donné. */
+  nombreParticipants?: number
 }
 
 export interface CoursAvecQuiz {
   idCours: number
   titre: string
+  /** Cours archivé ; ses quiz restent reliables. */
+  archive: boolean
   quiz: QuizChoisissable[]
 }
 

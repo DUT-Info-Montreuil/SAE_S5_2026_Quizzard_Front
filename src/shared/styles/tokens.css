@@ -12,6 +12,26 @@
   --couleur-texte: #231F3A;
   --couleur-carte: #FFFFFF;
 
+  /* Teintes relevées sur les maquettes du cahier des charges (figures 28 à 40, QUIZZARD-224) */
+  --couleur-texte-doux: #5A5578;
+  /* Bordures des cartes et des champs, arête basse des cartes et des boutons blancs */
+  --couleur-ligne: #E0DCF1;
+  /* Bord d'une case à cocher vide et du « + » en pointillés */
+  --couleur-ligne-forte: #B5B0D0;
+  /* Arête basse des boutons pleins */
+  --couleur-action-arete: #A91E1C;
+  --couleur-structure-arete: #4C33BD;
+  --couleur-succes-arete: #087568;
+  /* Fond clair et texte foncé des pastilles, bandeaux et cartes teintées */
+  --couleur-action-claire: #FFE9E8;
+  --couleur-action-foncee: #8E1B19;
+  --couleur-structure-claire: #EEEAFF;
+  --couleur-structure-foncee: #4C33BD;
+  --couleur-succes-claire: #DDF6F2;
+  --couleur-succes-foncee: #0A6E62;
+  --couleur-alerte-claire: #FFF1D1;
+  --couleur-alerte-foncee: #6A4600;
+
   /* Réponses A à D */
   --couleur-reponse-a: #E8478C;
   --couleur-reponse-b: #6C4DF0;
@@ -22,8 +42,10 @@
   --police: "Rubik", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 
   /* Formes et tailles */
-  --rayon: 12px;
-  --bordure: 1px solid rgba(35, 31, 58, 0.12);
+  --rayon: 14px;
+  --rayon-carte: 20px;
+  --rayon-grand: 28px;
+  --bordure: 2px solid var(--couleur-ligne);
   --hauteur-touche-min: 44px;
   --hauteur-touche-reponse: 62px;
   --arete: 4px;

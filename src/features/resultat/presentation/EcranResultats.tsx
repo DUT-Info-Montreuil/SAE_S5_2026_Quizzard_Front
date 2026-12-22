@@ -1,11 +1,10 @@
 import { useEffect, useRef } from 'react'
-import { Link } from 'react-router'
 import { useResultatsCours } from '../application/useResultatsCours.ts'
 import type { ApiResultats } from '../application/useResultatsCours.ts'
-import type { ErreurResultat } from '../domain/erreursResultat.ts'
 import { anneeDeLaDate, formaterDateLongue } from '../domain/formats.ts'
 import { filtrerParticipants, premiereQuestionACorriger, utilisablePourEvaluation } from '../domain/resultat.ts'
 import { ActionsSeance } from './ActionsSeance.tsx'
+import { BlocErreur } from './BlocErreur.tsx'
 import { CartesSynthese } from './CartesSynthese.tsx'
 import { EnteteResultats } from './EnteteResultats.tsx'
 import { LIBELLES_RESULTATS as L } from './libellesResultats.ts'
@@ -26,17 +25,6 @@ interface Props {
   onCorriger?: (idSession: number, idQuestion: number) => void
   /** Fausses routes pour les tests et la démo. */
   api?: ApiResultats
-}
-
-function BlocErreur({ erreur, onReessayer }: { erreur: ErreurResultat, onReessayer: () => void }) {
-  return (
-    <div className="resultats-erreur" role="alert">
-      <p>{erreur.message}</p>
-      {erreur.requestId !== null && <p className="resultats-reference">{L.reference} {erreur.requestId}</p>}
-      {erreur.action === 'REESSAYER' && <button type="button" onClick={onReessayer}>{L.reessayer}</button>}
-      {erreur.action === 'RETOUR_COURS' && <Link to="/cours">{L.retourMesCours}</Link>}
-    </div>
-  )
 }
 
 /**
@@ -76,6 +64,8 @@ export function EcranResultats({
       <EnteteResultats
         titreCours={titreCours}
         archive={archive}
+        // Vers la liste des séances du cours (QUIZZARD-191).
+        retour={{ vers: `/cours/${idCours}/resultats`, libelle: L.retourSeances }}
         historique={historiqueLu
           ? {
             filtres: r.filtres,

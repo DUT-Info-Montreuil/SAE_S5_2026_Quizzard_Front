@@ -151,7 +151,9 @@ function normaliser(texte: string): string {
  * Filtre « Étudiant… » (plan UC17, D4 et Q1) : les lignes du tableau de la séance affichée dont le pseudonyme ou
  * l'identité (quiz noté) contient le texte, sans tenir compte des accents ni de la casse. Texte vide : tout.
  */
-export function filtrerParticipants(participants: readonly ParticipantResultat[], texte: string): ParticipantResultat[] {
+export function filtrerParticipants<P extends { pseudonyme: string, identite?: string | null }>(
+  participants: readonly P[], texte: string,
+): P[] {
   const recherche = normaliser(texte)
   if (recherche === '') return [...participants]
   return participants.filter((p) => normaliser(p.pseudonyme).includes(recherche) || normaliser(p.identite ?? '').includes(recherche))

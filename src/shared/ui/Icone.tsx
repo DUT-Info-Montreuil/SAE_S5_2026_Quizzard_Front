@@ -5,6 +5,7 @@
 export type NomIcone =
   | 'liste' | 'lien' | 'texte' | 'eclair' | 'cadenas' | 'image' | 'horloge' | 'document' | 'lecture'
   | 'poignee' | 'coche' | 'trophee' | 'plus' | 'croix' | 'personnes' | 'ouvrir' | 'crayon' | 'telecharger' | 'drapeau'
+  | 'hausse' | 'baisse' | 'egalite' | 'retour' | 'agrandir'
 
 const TRACES: Record<NomIcone, string[]> = {
   liste: ['M9 6h11', 'M9 12h11', 'M9 18h11', 'M4.5 6h.01', 'M4.5 12h.01', 'M4.5 18h.01'],
@@ -32,6 +33,14 @@ const TRACES: Record<NomIcone, string[]> = {
   crayon: ['M4 20h4L19 9l-4-4L4 16z', 'M13 7l4 4'],
   telecharger: ['M12 4v11', 'M7 11l5 5 5-5', 'M5 20h14'],
   drapeau: ['M6 21V4', 'M6 5h11l-2 4 2 4H6'],
+  // Évolution d'un rang (E5, E6, E9, E11) : chevrons et signe égal des maquettes, nommés comme `SensEvolution`.
+  hausse: ['M5 15l7-7 7 7'],
+  baisse: ['M5 9l7 7 7-7'],
+  egalite: ['M4 9h16', 'M4 15h16'],
+  // Flèche des boutons « ← Mes cours » (E4) et « ← Résultats » (E11).
+  retour: ['M20 12H4', 'M10 6l-6 6 6 6'],
+  // Image de la question ou d'une réponse en plein écran (E8, QUIZZARD-189).
+  agrandir: ['M14 4h6v6', 'M20 4l-7 7', 'M10 20H4v-6', 'M4 20l7-7'],
 }
 
 export function Icone({ nom, taille = 16, className }: { nom: NomIcone, taille?: number, className?: string }) {

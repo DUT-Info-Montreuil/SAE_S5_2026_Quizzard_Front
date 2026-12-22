@@ -214,18 +214,18 @@ describe('parcours dans l\'écran E3', () => {
       })),
     })
     render(<Ecran api={api} document={fauxDocumentPdf(12)} />)
-    const boutons = await screen.findAllByRole('button', { name: /^Insérer un quiz/ })
+    const boutons = await screen.findAllByRole('button', { name: /^Insérer une page/ })
     await userEvent.click(boutons[0])
     const dialogue = screen.getByRole('dialog', { hidden: true })
     await userEvent.dblClick(within(dialogue).getByRole('button', { name: 'Insérer', hidden: true }))
 
     await waitFor(() => expect(api.insererPageQuiz).toHaveBeenCalledOnce())
-    for (const b of screen.getAllByRole('button', { name: /^Insérer un quiz/ })) expect(b).toBeDisabled()
+    for (const b of screen.getAllByRole('button', { name: /^Insérer une page/ })) expect(b).toBeDisabled()
 
     await act(async () => terminer())
     expect(api.insererPageQuiz).toHaveBeenCalledOnce()
     expect(screen.getByRole('region', { name: 'Aperçu de la page' })).toHaveTextContent('Question à paramétrer')
-    for (const b of screen.getAllByRole('button', { name: /^Insérer un quiz/ })) expect(b).toBeEnabled()
+    for (const b of screen.getAllByRole('button', { name: /^Insérer une page/ })) expect(b).toBeEnabled()
   })
 })
 

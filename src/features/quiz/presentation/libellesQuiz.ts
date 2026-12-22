@@ -30,6 +30,7 @@ export const LIBELLES_QUIZ = {
   remplacer: 'Remplacer',
   retirer: 'Retirer',
   bonneReponse: 'Bonne réponse',
+  saisieEtudiant: 'Saisie de l\'étudiant (texte libre)', // maquette, figure 31
   envoiImage: 'Envoi de l\'image…', // provisoire
   // Question incomplète (UC4) : les phrases détaillées viennent du back (`manques`).
   incomplete: 'Question incomplète', // provisoire
@@ -68,7 +69,8 @@ export const LIBELLES_QUIZ = {
   motif: (n: number) => `Motif ${n}`, // provisoire
   modeMotif: (n: number) => `Mode du motif ${n}`, // provisoire
   modes: { SIMPLE: 'Texte', REGEX: 'Expression régulière' } satisfies Record<ModeMotif, string>, // provisoire
-  ajouterMotif: '+ Motif', // provisoire
+  motifsAcceptes: 'Motifs acceptés', // maquette, figure 31
+  ajouterMotif: '+ Ajouter un motif', // maquette, figure 31
   retirerMotif: (n: number) => `Retirer le motif ${n}`, // provisoire
   tester: 'Tester', // provisoire
   testerMotif: (n: number) => `Tester le motif ${n}`, // provisoire
@@ -122,7 +124,7 @@ export const LIBELLES_QUIZ = {
   delaiPassage: 'Passage après (s)', // provisoire
   delaiEcran: (ecran: string) => `Délai après la clôture de l'écran « ${ecran} », en secondes`,
   bornesDelai: (min: number, max: number) => `De ${min} à ${max} s`,
-  dureeQuiz: 'Durée par défaut', // provisoire (UC5 : absent de la maquette)
+  dureeQuiz: 'Temps par question', // QUIZZARD-190 (absent de la maquette)
 
   // En-tête (élément 10)
   enregistrer: 'Enregistrer',

@@ -58,9 +58,9 @@ describe('élément 2 : podium', () => {
       li.querySelector('.podium-pseudo')!.textContent,
       li.querySelector('.podium-score')!.textContent,
     ]
-    expect(lire(places[0])).toEqual(['Place 1 : ', 'Capybara', '4820 pts'])
-    expect(lire(places[1])).toEqual(['Place 2 : ', 'Octet42', '4655 pts'])
-    expect(lire(places[2])).toEqual(['Place 3 : ', 'PixelPanda', '4410 pts'])
+    expect(lire(places[0])).toEqual(['Place 1 : ', 'Capybara', expect.stringMatching(/^4\s820 pts$/)])
+    expect(lire(places[1])).toEqual(['Place 2 : ', 'Octet42', expect.stringMatching(/^4\s655 pts$/)])
+    expect(lire(places[2])).toEqual(['Place 3 : ', 'PixelPanda', expect.stringMatching(/^4\s410 pts$/)])
     expect(places.map((p) => p.getAttribute('data-place'))).toEqual(['1', '2', '3'])
     expect(places[0].querySelector('.podium-avatar')).toHaveTextContent('C')
     expect(places[1].querySelector('.podium-avatar')).toHaveTextContent('O')
@@ -84,17 +84,20 @@ describe('élément 2 : podium', () => {
 })
 
 describe('élément 3 : évolution, symbole et nombre en plus de la couleur', () => {
-  it('hausse ▲, baisse ▼, égalité = ; le nombre de places est écrit', () => {
+  it('hausse, baisse, égalité : un symbole et le nombre de places écrit', () => {
     afficher()
     const octet = within(podium()).getByText('Octet42').closest('li')!
     expect(octet.querySelector('.classement-evolution')).toHaveAttribute('data-sens', 'hausse')
-    expect(octet).toHaveTextContent('▲ 2')
+    expect(octet).toHaveTextContent(/2 places gagnées$/)
+    expect(octet.querySelector('.classement-evolution svg')).not.toBeNull()
+    expect(within(octet).getByText('2')).toBeInTheDocument()
     const panda = within(podium()).getByText('PixelPanda').closest('li')!
     expect(panda.querySelector('.classement-evolution')).toHaveAttribute('data-sens', 'baisse')
-    expect(panda).toHaveTextContent('▼ 1')
+    expect(panda).toHaveTextContent(/1 place perdue$/)
+    expect(panda.querySelector('.classement-evolution svg')).not.toBeNull()
     const lambda = within(suite()).getByText('Lambda_').closest('li')!
     expect(lambda.querySelector('.classement-evolution')).toHaveAttribute('data-sens', 'egalite')
-    expect(lambda).toHaveTextContent('=')
+    expect(lambda.querySelector('.classement-evolution svg')).not.toBeNull()
   })
 
   it('texte lu par les lecteurs d\'écran : « 3 places gagnées », « 2 places perdues », « Rang inchangé »', () => {
@@ -107,8 +110,9 @@ describe('élément 3 : évolution, symbole et nombre en plus de la couleur', ()
 
   it('le symbole est masqué aux lecteurs d\'écran (le texte le remplace)', () => {
     afficher()
-    const symbole = within(suite()).getByText('▲ 3')
-    expect(symbole).toHaveAttribute('aria-hidden', 'true')
+    const evolution = within(suite()).getByText('3 places gagnées').closest('.classement-evolution')!
+    expect(evolution.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    expect(within(evolution as HTMLElement).getByText('3')).toHaveAttribute('aria-hidden', 'true')
   })
 })
 
@@ -117,9 +121,9 @@ describe('élément 4 : suite du classement', () => {
     afficher()
     const lignes = within(suite()).getAllByRole('listitem')
     expect(lignes.map((l) => l.textContent)).toEqual([
-      expect.stringContaining('4Lambda_4102'),
-      expect.stringContaining('5NullPointer3980'),
-      expect.stringContaining('6Zébulon3764'),
+      expect.stringMatching(/^4Lambda_4\s102/),
+      expect.stringMatching(/^5NullPointer3\s980/),
+      expect.stringMatching(/^6Zébulon3\s764/),
     ])
   })
 
@@ -151,10 +155,10 @@ describe('élément 4 : suite du classement', () => {
   })
 })
 
-describe('élément 5 : « Page suivante du cours »', () => {
+describe('élément 5 : « Retour au quiz »', () => {
   it('un bouton qui reprend la présentation', async () => {
     const { onPageSuivante } = afficher()
-    await userEvent.click(screen.getByRole('button', { name: 'Page suivante du cours' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Retour au quiz' }))
     expect(onPageSuivante).toHaveBeenCalledOnce()
   })
 
@@ -172,7 +176,7 @@ describe('états', () => {
     expect(screen.queryByRole('region', { name: 'Podium' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'Suite du classement' })).toBeNull()
     expect(screen.getByText('Quiz 1 + Quiz 2 · 12 participants')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Page suivante du cours' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retour au quiz' })).toBeInTheDocument()
   })
 
   it('sans participant : « Aucun participant pour l\'instant » (fiche UC11, point 8)', () => {

@@ -44,6 +44,7 @@
 
 ## 4. Logo
 - Logo officiel de l'IUT en en-tête de **toutes les pages publiques** (E7, E8, E9…).
+- Toujours sur fond blanc (cartouche du composant `LogoIut`) : le logo est noir et bordeaux sur fond transparent.
 
 ## 5. Smartphone (écrans étudiant E7, E8, E9)
 - Touches de réponse d'**au moins 44 px** de haut (environ 62 px dans les maquettes).
@@ -102,6 +103,26 @@
   --couleur-texte: #231F3A;
   --couleur-carte: #FFFFFF;
 
+  /* Teintes relevées sur les maquettes du cahier des charges (figures 28 à 40, QUIZZARD-224) */
+  --couleur-texte-doux: #5A5578;
+  /* Bordures des cartes et des champs, arête basse des cartes et des boutons blancs */
+  --couleur-ligne: #E0DCF1;
+  /* Bord d'une case à cocher vide et du « + » en pointillés */
+  --couleur-ligne-forte: #B5B0D0;
+  /* Arête basse des boutons pleins */
+  --couleur-action-arete: #A91E1C;
+  --couleur-structure-arete: #4C33BD;
+  --couleur-succes-arete: #087568;
+  /* Fond clair et texte foncé des pastilles, bandeaux et cartes teintées */
+  --couleur-action-claire: #FFE9E8;
+  --couleur-action-foncee: #8E1B19;
+  --couleur-structure-claire: #EEEAFF;
+  --couleur-structure-foncee: #4C33BD;
+  --couleur-succes-claire: #DDF6F2;
+  --couleur-succes-foncee: #0A6E62;
+  --couleur-alerte-claire: #FFF1D1;
+  --couleur-alerte-foncee: #6A4600;
+
   /* Réponses A à D */
   --couleur-reponse-a: #E8478C;
   --couleur-reponse-b: #6C4DF0;
@@ -112,12 +133,17 @@
   --police: "Rubik", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 
   /* Formes et tailles */
-  --rayon: 12px;
-  --bordure: 1px solid rgba(35, 31, 58, 0.12);
+  --rayon: 14px;
+  --rayon-carte: 20px;
+  --rayon-grand: 28px;
+  --bordure: 2px solid var(--couleur-ligne);
   --hauteur-touche-min: 44px;
   --hauteur-touche-reponse: 62px;
   --arete: 4px;
   --largeur-ecran-max: 480px;
+  /* Longueur de ligne des textes longs sur grand écran (environ 80 caractères), écrans enseignant et étudiant :
+     la page occupe toute la fenêtre, seul le texte est limité (QUIZZARD-166). */
+  --longueur-ligne-max: 45rem;
 
   /* Espacements et tailles de texte (écrans étudiant, d'après la maquette E8) */
   --espace: 16px;
@@ -138,6 +164,7 @@
 }
 ```
 
-> Les valeurs `--rayon`, `--bordure`, `--duree-animation`, `--arete`, `--largeur-ecran-max`, les espacements et
+> Les valeurs `--rayon` et `--bordure` et les teintes dérivées sont relevées sur les maquettes (QUIZZARD-224).
+> `--duree-animation`, `--arete`, `--largeur-ecran-max`, les espacements et
 > les tailles de texte ne figurent pas dans le cahier des
 > charges : ce sont des propositions à ajuster d'après les maquettes.

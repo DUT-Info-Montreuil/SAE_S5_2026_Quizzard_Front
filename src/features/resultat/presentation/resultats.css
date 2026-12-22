@@ -3,9 +3,9 @@
 body:has(.ecran-resultats) { margin: 0; background: var(--couleur-fond); }
 
 .ecran-resultats {
-  --texte-doux: color-mix(in srgb, var(--couleur-texte) 70%, var(--couleur-carte));
-  --lavande: color-mix(in srgb, var(--couleur-structure) 30%, var(--couleur-carte));
-  --pastille: color-mix(in srgb, var(--couleur-structure) 12%, var(--couleur-carte));
+  --texte-doux: var(--couleur-texte-doux);
+  --lavande: var(--couleur-ligne-forte);
+  --pastille: var(--couleur-structure-claire);
   --largeur-rang: 4.5rem;
   --largeur-identite: 15rem;
 
@@ -35,20 +35,37 @@ body:has(.ecran-resultats) { margin: 0; background: var(--couleur-fond); }
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--espace);
-    padding: 10px var(--espace);
+    gap: 10px 12px;
+    padding: 10px 21px;
     border-bottom: var(--bordure);
     background: var(--couleur-carte);
   }
 
-  & .resultats-retour { color: var(--couleur-structure); font-weight: 600; text-decoration: none; }
-  & .resultats-retour:hover { text-decoration: underline; }
-  & .resultats-titre-page { flex: 1 1 16rem; min-width: 12rem; font-size: 1.25rem; font-weight: 700; overflow-wrap: anywhere; }
+  /* Bouton blanc à arête basse, comme « Mes cours » dans E4 */
+  & .resultats-retour {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--espace-petit);
+    min-height: 36px;
+    margin-bottom: 3px;
+    padding: 0 var(--espace);
+    border: var(--bordure);
+    border-radius: var(--rayon);
+    background: var(--couleur-carte);
+    box-shadow: 0 3px 0 var(--couleur-ligne);
+    color: var(--couleur-texte);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  & .resultats-retour:active { transform: translateY(3px); box-shadow: none; }
+  & .resultats-titre-page { flex: 1 1 12rem; min-width: 10rem; font-size: 1rem; font-weight: 700; overflow-wrap: anywhere; }
 
   & .resultats-etiquette {
     padding: 4px 12px;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--couleur-alerte) 30%, var(--couleur-carte));
+    background: var(--couleur-alerte-claire);
     font-size: 0.875rem;
     font-weight: 600;
   }
@@ -57,28 +74,69 @@ body:has(.ecran-resultats) { margin: 0; background: var(--couleur-fond); }
 
   & .resultats-filtres select,
   & .resultats-filtres input {
-    min-height: var(--hauteur-touche-min);
-    padding: 0 var(--espace-petit);
+    min-height: 36px;
+    padding: 0 10px;
     border: var(--bordure);
     border-radius: var(--rayon);
     background: var(--couleur-carte);
     color: var(--couleur-texte);
     font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
   }
 
-  & .resultats-filtres input { width: 11rem; }
-  & .resultats-choix-seance { max-width: 24rem; font-weight: 600; }
+  & .resultats-filtres input { width: 7rem; }
+  & .resultats-filtres input::placeholder { color: inherit; opacity: 1; }
+  /* Le texte complet (date, heure, quiz, participants) se lit dans la liste ouverte. */
+  & .resultats-filtres .resultats-choix-seance { width: 14rem; box-shadow: 0 3px 0 var(--couleur-ligne); text-overflow: ellipsis; }
 
   /* ---------- Corps ---------- */
   & .resultats-corps {
     display: grid;
     gap: var(--espace);
-    max-width: 1500px;
-    margin: 0 auto;
-    padding: 24px var(--espace) 48px;
+    padding: 26px 28px 48px;
   }
 
   & .resultats-corps > section { display: grid; gap: var(--espace); }
+
+  /* ---------- Liste des séances d'un cours (QUIZZARD-191) ---------- */
+  & .seances-titre { font-size: 1.75rem; font-weight: 700; }
+  & .seances-liste { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+  & .seances-element {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr) 6rem 8rem auto;
+    align-items: center;
+    gap: var(--espace);
+    min-height: 64px;
+    margin-bottom: 3px;
+    padding: 12px 20px;
+    border: var(--bordure);
+    border-radius: var(--rayon-carte);
+    background: var(--couleur-carte);
+    box-shadow: 0 3px 0 var(--couleur-ligne);
+    color: inherit;
+    text-decoration: none;
+  }
+  & .seances-element:hover { border-color: var(--couleur-structure); }
+  & .seances-element:active { transform: translateY(3px); box-shadow: none; }
+  & .seances-element strong { display: block; font-weight: 700; }
+  & .seances-quiz { font-weight: 600; overflow-wrap: anywhere; }
+  & .seances-detail { color: var(--texte-doux); font-size: 0.875rem; }
+  & .seances-mode {
+    justify-self: start;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--pastille);
+    color: var(--couleur-structure-foncee);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  & .seances-mode[data-note='true'] { background: var(--couleur-alerte-claire); color: var(--couleur-alerte-foncee); }
+
+  @media (max-width: 760px) {
+    & .seances-element { grid-template-columns: minmax(0, 1fr) auto; }
+    & .seances-element svg { display: none; }
+  }
 
   & .resultats-vide { padding: var(--espace); color: var(--texte-doux); font-weight: 600; }
 
@@ -90,7 +148,7 @@ body:has(.ecran-resultats) { margin: 0; background: var(--couleur-fond); }
     padding: 12px var(--espace);
     border-left: var(--arete) solid var(--couleur-action);
     border-radius: var(--rayon);
-    background: color-mix(in srgb, var(--couleur-action) 10%, var(--couleur-carte));
+    background: var(--couleur-action-claire);
     font-weight: 600;
   }
 
@@ -116,37 +174,47 @@ body:has(.ecran-resultats) { margin: 0; background: var(--couleur-fond); }
     padding: 12px var(--espace);
     border-left: var(--arete) solid var(--couleur-alerte);
     border-radius: var(--rayon);
-    background: color-mix(in srgb, var(--couleur-alerte) 22%, var(--couleur-carte));
+    background: var(--couleur-alerte-claire);
     font-weight: 600;
   }
 
   /* ---------- Titre de la séance et éléments 4 et 5 ---------- */
   & .resultats-titre-seance { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--espace); }
-  & .resultats-titre-seance h2 { font-size: 2rem; font-weight: 800; }
+  & .resultats-titre-seance h2 { font-size: 1.75rem; font-weight: 700; }
   & .resultats-titre-seance h2:focus { outline: none; }
   & .resultats-titre-seance h2:focus-visible { outline: 3px solid var(--couleur-structure); outline-offset: 4px; }
-  & .resultats-resume { margin-top: 4px; color: var(--texte-doux); font-weight: 600; }
+  & .resultats-resume { margin-top: 4px; color: var(--texte-doux); font-size: 0.875rem; font-weight: 500; }
 
-  & .resultats-actions { display: flex; flex-wrap: wrap; gap: var(--espace-petit); }
+  & .resultats-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
   & .resultats-actions button {
     display: inline-flex;
     align-items: center;
     gap: var(--espace-petit);
-    min-height: var(--hauteur-touche-min);
-    padding: 0 var(--espace);
+    min-height: 36px;
+    margin-bottom: 3px;
+    padding: 0 18px;
     border-radius: var(--rayon);
     font: inherit;
+    font-size: 0.8125rem;
     font-weight: 700;
   }
 
   & .bouton-corriger {
     border: 2px solid var(--couleur-alerte);
-    background: color-mix(in srgb, var(--couleur-alerte) 18%, var(--couleur-carte));
+    background: var(--couleur-alerte-claire);
+    box-shadow: 0 3px 0 var(--couleur-alerte);
     color: var(--couleur-texte);
+    cursor: pointer;
   }
 
-  & .bouton-exporter { border: 2px solid var(--couleur-structure); background: var(--couleur-structure); color: var(--couleur-action-texte); }
+  & .bouton-exporter {
+    border: 2px solid var(--couleur-structure);
+    background: var(--couleur-structure);
+    box-shadow: 0 3px 0 var(--couleur-structure-arete);
+    color: var(--couleur-action-texte);
+  }
+  & .resultats-actions button:active:not(:disabled) { transform: translateY(3px); box-shadow: none; }
   & .resultats-actions button:disabled { opacity: 0.55; cursor: not-allowed; }
 
   /* ---------- Cartes de synthèse ---------- */
@@ -154,22 +222,22 @@ body:has(.ecran-resultats) { margin: 0; background: var(--couleur-fond); }
 
   & .carte-synthese {
     display: grid;
-    gap: var(--espace-petit);
-    padding: var(--espace) calc(var(--espace) * 1.25);
+    gap: 4px;
+    padding: 12px 14px 16px;
     border: var(--bordure);
-    border-radius: calc(var(--rayon) * 2);
+    border-radius: var(--rayon-carte);
     background: var(--couleur-carte);
   }
 
-  & .carte-synthese dt { color: var(--texte-doux); font-size: 0.875rem; font-weight: 600; }
-  & .carte-synthese dd { font-size: 2.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  & .carte-synthese dt { color: var(--texte-doux); font-size: 0.75rem; font-weight: 500; }
+  & .carte-synthese dd { font-size: 1.875rem; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
 
   /* ---------- Élément 2 : résultats par question ---------- */
-  & .resultats-tableau-questions table { width: 100%; border-collapse: separate; border-spacing: 0 8px; table-layout: fixed; }
+  & .resultats-tableau-questions table { width: 100%; border-collapse: separate; border-spacing: 0 9px; table-layout: fixed; margin-block: -27px -9px; }
 
   & .resultats-tableau-questions td,
   & .resultats-tableau-questions th[scope='row'] {
-    padding: 12px var(--espace);
+    padding: 8px 15px;
     border-block: var(--bordure);
     background: var(--couleur-carte);
     text-align: left;
@@ -177,48 +245,52 @@ body:has(.ecran-resultats) { margin: 0; background: var(--couleur-fond); }
     font-weight: 400;
   }
 
-  & .resultats-tableau-questions tr > :first-child { border-left: var(--bordure); border-radius: calc(var(--rayon) * 1.5) 0 0 calc(var(--rayon) * 1.5); }
-  & .resultats-tableau-questions tr > :last-child { border-right: var(--bordure); border-radius: 0 calc(var(--rayon) * 1.5) calc(var(--rayon) * 1.5) 0; }
+  & .resultats-tableau-questions tr > :first-child { border-left: var(--bordure); border-radius: var(--rayon-carte) 0 0 var(--rayon-carte); }
+  & .resultats-tableau-questions tr > :last-child { border-right: var(--bordure); border-radius: 0 var(--rayon-carte) var(--rayon-carte) 0; }
 
-  & .col-question { width: 42%; }
-  & .col-repartition { width: 32%; }
-  & .col-taux { width: 13%; }
-  & .col-temps { width: 13%; }
+  & .col-question { width: 56%; }
+  & .col-repartition { width: 29%; }
+  & .col-taux { width: 8%; }
+  & .col-temps { width: 7%; }
   & .question-bloc { display: flex; align-items: center; gap: var(--espace); min-width: 0; }
   & .question-numero {
     display: inline-flex;
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: var(--rayon);
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
     background: var(--pastille);
-    color: var(--couleur-structure);
-    font-weight: 800;
+    color: var(--couleur-structure-foncee);
+    font-size: 0.875rem;
+    font-weight: 700;
   }
 
   & .question-texte { display: grid; flex: 1; min-width: 0; }
-  & .question-enonce { overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-  & .question-type { color: var(--texte-doux); font-size: 0.875rem; }
+  & .question-enonce { overflow: hidden; font-size: 0.875rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  & .question-type { color: var(--texte-doux); font-size: 0.75rem; }
+  /* E10Bis (QUIZZARD-223) : le nom du quiz ouvre la séance dans E10 */
+  & .seance-lien { justify-self: start; max-width: 100%; color: inherit; text-decoration: none; }
+  & .seance-lien:hover { text-decoration: underline; }
 
-  & .question-taux { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
-  & .question-temps { color: var(--texte-doux); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  & .resultats-tableau-questions .question-taux { padding-inline: 0; font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  & .resultats-tableau-questions .question-temps { color: var(--texte-doux); font-size: 0.875rem; font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 
-  & .repartition { display: grid; gap: 6px; }
-  & .repartition-barre { display: flex; height: 14px; overflow: hidden; border-radius: 999px; background: var(--lavande); }
+  & .repartition { display: grid; gap: 4px; }
+  & .repartition-barre { display: flex; gap: 2px; height: 18px; overflow: hidden; border-radius: 999px; }
   & .repartition-segment { display: block; height: 100%; }
   & .repartition-vide { color: var(--texte-doux); font-size: 0.875rem; }
 
   & .repartition-legende {
     display: flex;
     flex-wrap: wrap;
-    gap: 2px var(--espace);
+    gap: 2px 12px;
     margin: 0;
     padding: 0;
     color: var(--texte-doux);
-    font-size: 0.8125rem;
-    font-weight: 600;
+    font-size: 0.6875rem;
+    font-weight: 500;
     list-style: none;
   }
 
@@ -242,28 +314,30 @@ body:has(.ecran-resultats) { margin: 0; background: var(--couleur-fond); }
     max-height: 70dvh;
     overflow: auto;
     border: var(--bordure);
-    border-radius: calc(var(--rayon) * 2);
+    border-radius: var(--rayon-carte);
     background: var(--couleur-carte);
   }
 
   & .resultats-participants table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
 
   & .resultats-participants th,
-  & .resultats-participants td { padding: 12px var(--espace); border-bottom: var(--bordure); background: var(--couleur-carte); text-align: left; white-space: nowrap; }
+  & .resultats-participants td { padding: 7px 14px; border-bottom: var(--bordure); font-size: 0.8125rem; background: var(--couleur-carte); text-align: left; white-space: nowrap; }
 
   & .resultats-participants thead th {
     position: sticky;
     top: 0;
     z-index: 2;
+    padding-top: 12px;
     color: var(--texte-doux);
-    font-size: 0.875rem;
-    font-weight: 700;
+    font-size: 0.75rem;
+    font-weight: 600;
   }
 
-  & .resultats-participants tbody th { font-weight: 800; }
+  & .resultats-participants tbody tr:last-child > * { border-bottom: 0; }
+  & .resultats-participants tbody th { font-weight: 700; }
   & .resultats-participants .col-points,
   & .resultats-participants .col-total { text-align: right; }
-  & .resultats-participants .col-total { font-weight: 800; }
+  & .resultats-participants tbody .col-total { font-weight: 700; }
 
   /* Colonnes d'identification collantes : rang, identité (quiz noté), pseudo. */
   & .resultats-participants .col-rang { position: sticky; left: 0; z-index: 1; width: var(--largeur-rang); min-width: var(--largeur-rang); }
@@ -280,11 +354,11 @@ body:has(.ecran-resultats) { margin: 0; background: var(--couleur-fond); }
     gap: 4px;
     margin-left: var(--espace-petit);
     padding: 2px 8px;
-    border: 1px solid color-mix(in srgb, var(--couleur-alerte) 70%, var(--couleur-texte));
     border-radius: 999px;
-    background: color-mix(in srgb, var(--couleur-alerte) 25%, var(--couleur-carte));
-    font-size: 0.8125rem;
-    font-weight: 700;
+    background: var(--couleur-alerte-claire);
+    color: var(--couleur-alerte-foncee);
+    font-size: 0.6875rem;
+    font-weight: 600;
   }
 
   & .resultats-participants .resultats-vide { position: sticky; left: 0; }
@@ -298,8 +372,8 @@ body:has(.ecran-resultats) { margin: 0; background: var(--couleur-fond); }
 
 /* UC16 : lien « Corriger » d'une question à réponse libre vers E11 */
 .ecran-resultats .question-corriger {
-  margin-left: var(--espace-petit);
-  padding: 0 var(--espace-petit);
+  justify-self: start;
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--couleur-structure);
@@ -318,7 +392,7 @@ body:has(.ecran-resultats) { margin: 0; background: var(--couleur-fond); }
   overflow: hidden;
   vertical-align: middle;
   border-radius: calc(var(--rayon) / 3);
-  background: color-mix(in srgb, var(--couleur-structure) 8%, var(--couleur-carte));
+  background: var(--couleur-structure-claire);
 }
 
 .repartition-image img {

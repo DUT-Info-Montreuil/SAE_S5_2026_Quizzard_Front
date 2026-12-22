@@ -258,6 +258,20 @@ describe('image d\'une réponse (QUIZZARD-147)', () => {
   })
 })
 describe('questions qui quittent le cours (QUIZZARD-143)', () => {
+  it('DUREE_QUIZ : durée effective des questions sans durée propre, sans toucher au brouillon (QUIZZARD-171)', () => {
+    const propre = { bareme: { ...BAREME_PAR_DEFAUT, dureeSec: 45 }, dureeEffectiveSec: 45 }
+    const etat = appliquer(
+      charger(1), charger(2, {}, propre), modifier(1, { type: 'POINTS_MAX', valeur: 700 }),
+      { type: 'DUREE_QUIZ', dureeParDefautSec: 30, idsQuestions: [1, 2] },
+    )
+    expect(pret(etat, 1).bareme.dureeEffectiveSec).toBe(30)
+    expect(pret(etat, 1).courant.pointsMax).toBe(700)
+    expect(pret(etat, 2).bareme.dureeEffectiveSec).toBe(45)
+    // Réponse d'un barème envoyé en même temps, avec l'ancienne durée : la nouvelle reste.
+    const apres = reduireContenus(etat, { type: 'BAREME_ENREGISTRE', idQuestion: 1, bareme: bareme(1) })
+    expect(pret(apres, 1).bareme.dureeEffectiveSec).toBe(30)
+  })
+
   it('GARDER oublie les questions absentes, brouillon compris ; rien à oublier : même état', () => {
     const etat = appliquer(charger(20), charger(21), modifier(21, { type: 'ENONCE', valeur: 'Brouillon' }))
     const apres = reduireContenus(etat, { type: 'GARDER', idsQuestions: [20] })

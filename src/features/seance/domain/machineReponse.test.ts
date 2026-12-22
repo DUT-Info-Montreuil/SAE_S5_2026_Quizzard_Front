@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { questionQcm } from '../../../test/fabriques.ts'
 import type { CorpsReponse } from './corpsReponse.ts'
-import { connexionInterrompue, ETAT_INITIAL, reducerReponse } from './machineReponse.ts'
+import { connexionInterrompue, ETAT_INITIAL, quizCommence, reducerReponse } from './machineReponse.ts'
 import type { ActionReponse, Ecran, EtatReponse } from './machineReponse.ts'
 import type { Question, RangConnu, ResultatQuestion, ScoreEtat } from './question.ts'
 
@@ -312,7 +312,13 @@ describe('reducerReponse : transitions du plan', () => {
       expect(reducerReponse(etat(ECRANS.SAISIE), resync(question, true)).ecran).toEqual({ nom: 'CONFIRMEE', idQuestion: 1 })
     })
 
-    it.each(['RESULTAT', 'CONFIRMEE', 'TEMPS_ECOULE', 'REFUSEE', 'ENVOI', 'ATTENTE'] as const)(
+    it('CONFIRMEE, aucune question en cours (close) : E8 en lecture seule laisse la place à E9 (QUIZZARD-188)', () => {
+      const apres = reducerReponse(etat(ECRANS.CONFIRMEE), resync(null))
+      expect(apres.ecran).toEqual({ nom: 'CONFIRMEE', idQuestion: null })
+      expect(reducerReponse(apres, resync(null))).toEqual(apres)
+    })
+
+    it.each(['RESULTAT', 'TEMPS_ECOULE', 'REFUSEE', 'ENVOI', 'ATTENTE'] as const)(
       '%s, aucune question en cours : écran gardé',
       (nom) => {
         const avant = etat(ECRANS[nom])
@@ -433,6 +439,20 @@ describe('score et rang relus par GET …/etat (QUIZZARD-84)', () => {
   it('un résultat reçu ensuite remplace le rang tiré de l\'état', () => {
     const apres = reducerReponse(resync(null), { type: 'RESULTAT_RECU', resultat })
     expect(apres.rang).toEqual({ position: null, rang: 3, nombreParticipants: 24, evolution: 2, points: 875, scoreTotal: 1200 })
+  })
+})
+
+describe('quizCommence : message de l\'écran d\'attente (QUIZZARD-179)', () => {
+  const rang: RangConnu = { position: 0, rang: null, nombreParticipants: 3, evolution: 0, points: 0, scoreTotal: 0 }
+
+  it.each([
+    ['rien de connu', etat(ECRANS.ATTENTE), false],
+    ['classement avant la première clôture', etat(ECRANS.ATTENTE, false, rang), false],
+    ['arrivée entre deux questions', etat(ECRANS.ATTENTE, false, { ...rang, position: 2 }), true],
+    ['rang relu par l\'état', etat(ECRANS.ATTENTE, false, { ...rang, position: null, rang: 4 }), true],
+    ['question déjà reçue', { ...etat(ECRANS.ATTENTE), question }, true],
+  ])('%s', (_, avant, attendu) => {
+    expect(quizCommence(avant)).toBe(attendu)
   })
 })
 

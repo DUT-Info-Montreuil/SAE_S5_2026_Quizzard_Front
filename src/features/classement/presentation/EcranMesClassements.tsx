@@ -4,18 +4,17 @@ import { Link } from 'react-router'
 import { Icone } from '../../../shared/ui/Icone.tsx'
 import { LogoIut } from '../../../shared/ui/LogoIut.tsx'
 import { useMesClassements } from '../application/useMesClassements.ts'
-import type { ApiMesClassements, ChargeurQuizParCours, EtatLecture } from '../application/useMesClassements.ts'
+import type { ApiMesClassements } from '../application/useMesClassements.ts'
 import type { QuizRelie } from '../domain/detailClassement.ts'
 import { aDesModifications, coursAvecQuizRelies, modificationPossible } from '../domain/modificationClassement.ts'
 import { creationPossible, NOM_MAX, nombreDeCours, typeSelonNombre } from '../domain/nouveauClassement.ts'
 import type { CoursAvecQuiz } from '../domain/nouveauClassement.ts'
-import { ClassementTotal } from './ClassementTotal.tsx'
 import { DialogueSuppressionClassement } from './DialogueSuppressionClassement.tsx'
+import { EchecLecture } from './EchecLecture.tsx'
 import { LIBELLES_MES_CLASSEMENTS as L } from './libellesMesClassements.ts'
 import './mesClassements.css'
 
 interface EcranMesClassementsProps {
-  chargerQuiz: ChargeurQuizParCours
   onNonConnecte: () => void
   /** Faux back (tests) ; le vrai par défaut. */
   api?: ApiMesClassements
@@ -23,19 +22,14 @@ interface EcranMesClassementsProps {
   compte?: ReactNode
 }
 
-function Echec({ etat, onReessayer }: { etat: Extract<EtatLecture<unknown>, { phase: 'ECHEC' }>, onReessayer(): void }) {
-  return (
-    <div className="alerte" role="alert">
-      <p>{etat.message}</p>
-      {etat.requestId !== null && <p className="reference">{L.reference} {etat.requestId}</p>}
-      <button type="button" className="bouton bouton-secondaire" onClick={onReessayer}>{L.reessayer}</button>
-    </div>
-  )
+function Archive() {
+  return <>{' '}<span className="classements-aide">{L.archive}</span></>
 }
 
 /**
- * Élément 4 : cases à cocher des quiz, regroupées par cours. Pour un classement existant, `relies` ajoute à chaque quiz
- * relié la pastille « Archivé » et son nombre de séances closes (QUIZZARD-164).
+ * Élément 4 : cases à cocher des quiz, regroupées par cours, « (archivé) » à côté d'un quiz ou d'un cours archivé
+ * (QUIZZARD-168), et le nombre de participants à droite (maquette E4). Pour un classement existant, `relies` ajoute à
+ * chaque quiz relié son nombre de séances closes (QUIZZARD-164).
  */
 function ChoixQuiz({ cours, coches, desactive, relies, onBasculer }: {
   cours: CoursAvecQuiz[], coches: number[], desactive: boolean, relies?: ReadonlyMap<number, QuizRelie>,
@@ -46,15 +40,18 @@ function ChoixQuiz({ cours, coches, desactive, relies, onBasculer }: {
     <>
       {cours.map((c) => (
         <fieldset key={c.idCours} className="carte classements-cours" disabled={desactive}>
-          <legend className="classements-cours-titre">{c.titre}</legend>
+          <legend className="classements-cours-titre">{c.titre}{c.archive && <Archive />}</legend>
           {c.quiz.map((q) => {
             const relie = relies?.get(q.idQuiz)
+            const details = [
+              ...(relie === undefined ? [] : [L.seances(relie.nombreSeances)]),
+              ...(q.nombreParticipants === undefined ? [] : [L.participants(q.nombreParticipants)]),
+            ]
             return (
               <label key={q.idQuiz} className="classements-quiz">
                 <input type="checkbox" checked={coches.includes(q.idQuiz)} onChange={() => onBasculer(q.idQuiz)} />
-                {q.titre}
-                {relie?.archive && <span className="classements-pastille">{L.archive}</span>}
-                {relie !== undefined && <span className="classements-aide">{L.seances(relie.nombreSeances)}</span>}
+                <span>{q.titre}{q.archive && <Archive />}</span>
+                {details.length > 0 && <span className="classements-aide">{details.join(' · ')}</span>}
               </label>
             )
           })}
@@ -67,11 +64,11 @@ function ChoixQuiz({ cours, coches, desactive, relies, onBasculer }: {
 /**
  * E4 « Mes classements » (UC10, maquette E4) : liste des classements (élément 1), « Nouveau classement » (2), nom (3),
  * quiz reliés regroupés par cours (4) et « Enregistrer » (5). La sélection d'un classement affiche le même formulaire,
- * pré-rempli (renommer, relier ou délier des quiz, `PUT`), « Supprimer » avec confirmation (QUIZZARD-165) et le
- * classement total (QUIZZARD-164). « Intégrer au cours » (6) relève de l'UC11.
+ * pré-rempli (renommer, relier ou délier des quiz, `PUT`), « Supprimer » avec confirmation (QUIZZARD-165) et
+ * « Voir les résultats », qui ouvre le classement total sur E10Bis (QUIZZARD-223). « Intégrer au cours » (6) relève de l'UC11.
  */
-export function EcranMesClassements({ chargerQuiz, onNonConnecte, api, compte }: EcranMesClassementsProps) {
-  const e = useMesClassements(chargerQuiz, onNonConnecte, api)
+export function EcranMesClassements({ onNonConnecte, api, compte }: EcranMesClassementsProps) {
+  const e = useMesClassements(onNonConnecte, api)
   const idNom = useId()
   const idErreurNom = useId()
   const { formulaire: f } = e
@@ -81,7 +78,7 @@ export function EcranMesClassements({ chargerQuiz, onNonConnecte, api, compte }:
     : null
   const detail = choisi !== null && e.detail?.phase === 'PRETE' ? e.detail.donnees : null
   const coursLus = e.quiz?.phase === 'PRETE' ? e.quiz.donnees : []
-  const cours = detail === null ? coursLus : coursAvecQuizRelies(coursLus, detail.quiz)
+  const cours = detail === null ? coursLus : coursAvecQuizRelies(coursLus, detail.quiz.filter((q) => e.reliables?.has(q.idQuiz) ?? true))
   const relies = detail === null ? undefined : new Map(detail.quiz.map((q) => [q.idQuiz, q]))
   const erreurNom = f.erreur?.champs.nom
   const formulaireVisible = e.selection?.genre === 'NOUVEAU' || detail !== null
@@ -95,7 +92,7 @@ export function EcranMesClassements({ chargerQuiz, onNonConnecte, api, compte }:
           <span className="mes-classements-ecran">{L.ecran}</span>
         </div>
         <div className="boutons">
-          <Link className="bouton bouton-secondaire" to="/cours">← {L.mesCours}</Link>
+          <Link className="bouton bouton-secondaire" to="/cours"><Icone nom="retour" /> {L.mesCours}</Link>
           {compte}
         </div>
       </header>
@@ -106,7 +103,7 @@ export function EcranMesClassements({ chargerQuiz, onNonConnecte, api, compte }:
             <Icone nom="plus" /> {L.nouveau}
           </button>
           {e.liste.phase === 'CHARGEMENT' && <p role="status">{L.chargement}</p>}
-          {e.liste.phase === 'ECHEC' && <Echec etat={e.liste} onReessayer={e.rechargerListe} />}
+          {e.liste.phase === 'ECHEC' && <EchecLecture etat={e.liste} onReessayer={e.rechargerListe} />}
           {e.liste.phase === 'PRETE' && classements.length === 0 && <p className="classements-aide">{L.vide}</p>}
           <ul>
             {classements.map((c) => (
@@ -136,14 +133,15 @@ export function EcranMesClassements({ chargerQuiz, onNonConnecte, api, compte }:
 
           {choisi !== null && (
             <section className="classements-detail" aria-labelledby={`${idNom}-titre`}>
-              <h1 id={`${idNom}-titre`}>{detail?.nom ?? choisi.nom}</h1>
-              <p>
+              {/* Détail affiché : le nom, modifiable, sert de titre (maquette, élément 3). */}
+              <h1 id={`${idNom}-titre`} className={detail === null ? undefined : 'visuellement-cache'}>{detail?.nom ?? choisi.nom}</h1>
+              <p className="classements-resume">
                 {detail === null
                   ? L.resume(choisi.nbQuiz, choisi.nbCours)
                   : `${L.resume(detail.nbQuiz, detail.nbCours)} · ${L.participants(detail.nombreParticipants)}`}
               </p>
               {e.detail?.phase === 'CHARGEMENT' && <p role="status">{L.chargement}</p>}
-              {e.detail?.phase === 'ECHEC' && <Echec etat={e.detail} onReessayer={e.rechargerDetail} />}
+              {e.detail?.phase === 'ECHEC' && <EchecLecture etat={e.detail} onReessayer={e.rechargerDetail} />}
             </section>
           )}
 
@@ -171,9 +169,9 @@ export function EcranMesClassements({ chargerQuiz, onNonConnecte, api, compte }:
               />
               {erreurNom !== undefined && <p id={idErreurNom} className="champ-erreur">{erreurNom}</p>}
 
-              <h2 className={detail === null ? 'visuellement-cache' : undefined}>{L.quizRelies}</h2>
+              <h2 className="visuellement-cache">{L.quizRelies}</h2>
               {e.quiz?.phase === 'CHARGEMENT' && <p role="status">{L.chargement}</p>}
-              {e.quiz?.phase === 'ECHEC' && <Echec etat={e.quiz} onReessayer={e.rechargerQuiz} />}
+              {e.quiz?.phase === 'ECHEC' && <EchecLecture etat={e.quiz} onReessayer={e.rechargerQuiz} />}
               {e.quiz?.phase === 'PRETE' && (
                 <ChoixQuiz cours={cours} coches={f.coches} desactive={f.envoi} relies={relies} onBasculer={e.basculerQuiz} />
               )}
@@ -184,7 +182,11 @@ export function EcranMesClassements({ chargerQuiz, onNonConnecte, api, compte }:
                   <Icone nom="personnes" />
                   {typeSelonNombre(f.coches.length) === 'SIMPLE'
                     ? L.simple
-                    : L.cumule(f.coches.length, nombreDeCours(cours, f.coches))}
+                    // Le back ne donne le nombre de participants que pour le classement enregistré : dès que la sélection
+                    // change, il n'est plus connu.
+                    : detail !== null && !aDesModifications(detail, detail.nom, f.coches)
+                      ? L.cumuleParticipants(f.coches.length, detail.nombreParticipants)
+                      : L.cumule(f.coches.length, nombreDeCours(cours, f.coches))}
                 </p>
               )}
 
@@ -200,6 +202,11 @@ export function EcranMesClassements({ chargerQuiz, onNonConnecte, api, compte }:
                   {f.envoi ? L.enregistrement : L.enregistrer}
                 </button>
                 {detail !== null && (
+                  <Link className="bouton" to={`/classements/${detail.idClassement}/resultats`}>
+                    <Icone nom="personnes" /> {L.voirResultats}
+                  </Link>
+                )}
+                {detail !== null && (
                   <button type="button" className="bouton bouton-secondaire" disabled={e.occupe} onClick={e.demanderSuppression}>
                     {L.supprimerClassement}
                   </button>
@@ -213,8 +220,6 @@ export function EcranMesClassements({ chargerQuiz, onNonConnecte, api, compte }:
               </div>
             </form>
           )}
-
-          {detail !== null && <ClassementTotal lignes={detail.lignes} />}
 
           {detail !== null && e.suppression !== null && (
             <DialogueSuppressionClassement

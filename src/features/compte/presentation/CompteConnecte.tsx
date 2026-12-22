@@ -8,7 +8,9 @@ export function CompteConnecte({ onDeconnecte }: { onDeconnecte: () => void }) {
   return (
     <div className="boutons">
       {profil !== null && (
-        <span className="nom-utilisateur" title={`${profil.prenom} ${profil.nom}`}>{nomAffiche(profil)}</span>
+        <span className="nom-utilisateur" title={`${profil.prenom} ${profil.nom}`}>
+          {profil.role === 'ADMINISTRATEUR' && 'Administrateur · '}{nomAffiche(profil)}
+        </span>
       )}
       <button type="button" className="bouton bouton-secondaire" onClick={() => void seDeconnecter()}>
         Se déconnecter

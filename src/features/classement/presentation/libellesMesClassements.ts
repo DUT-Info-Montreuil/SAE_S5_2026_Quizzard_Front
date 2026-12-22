@@ -20,17 +20,14 @@ export const LIBELLES_MES_CLASSEMENTS = {
   simple: 'Classement simple : le score du quiz coché.', // provisoire
   cumule: (nbQuiz: number, nbCours: number) =>
     `Les scores des ${nbQuiz} quiz cochés sont additionnés (${nbCours} cours).`, // d'après la maquette
+  cumuleParticipants: (nbQuiz: number, n: number) =>
+    `Les scores des ${nbQuiz} quiz cochés sont additionnés pour ${n} participant${n > 1 ? 's' : ''}.`, // maquette
   choisir: 'Choisissez un classement ou créez-en un.', // provisoire
   // Détail d'un classement (QUIZZARD-164) : hors du dossier UC10, textes provisoires.
   participants: (n: number) => `${n} participant${n > 1 ? 's' : ''}`, // provisoire
-  archive: 'Archivé', // provisoire
+  archive: '(archivé)', // QUIZZARD-168
   seances: (n: number) => `${n} séance${n > 1 ? 's' : ''} close${n > 1 ? 's' : ''}`, // provisoire
-  total: 'Classement total', // provisoire
-  colRang: 'Rang', // provisoire
-  colPseudonyme: 'Pseudonyme', // provisoire
-  colScore: 'Score total', // provisoire
-  colSeances: 'Séances', // provisoire
-  aucuneSeance: 'Aucune séance close pour ces quiz : le classement se remplira à la fin de la première séance.', // provisoire
+  voirResultats: 'Voir les résultats', // provisoire, ouvre E10Bis (QUIZZARD-223)
   // Modifier et supprimer un classement (QUIZZARD-165) : hors du dossier UC10, textes provisoires.
   modifier: 'Modifier le classement', // provisoire
   aucuneModification: 'Aucune modification à enregistrer.', // provisoire

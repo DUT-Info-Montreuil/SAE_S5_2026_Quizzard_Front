@@ -1,11 +1,12 @@
 // Parcours E8 → E9 assemblé (plan UC9, B7 ; critères d'acceptation §8) : un seul envoi par question, nouvelle
 // question remise à zéro. Faux service STOMP, faux client HTTP (`fetch` remplacé), faux timers.
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { creerClientFactice } from '../../../shared/tempsReel/ClientTempsReelFactice.ts'
 import type { EvenementFactice } from '../../../shared/tempsReel/ClientTempsReelFactice.ts'
 import { destinationsSeance } from '../api/destinationsSeance.ts'
+import { enregistrerInscription, lireInscription } from '../application/memoireParticipant.ts'
 import { PageQuestion } from './PageQuestion.tsx'
 
 const CODE = 'AB12'
@@ -70,7 +71,7 @@ describe('PageQuestion', () => {
   it('chargement, puis E8 à la réception de la question', async () => {
     fauxBack()
     monter([message(500, d.question, question(1, 'Première question ?', DEBUT + 20_600))])
-    expect(screen.getByRole('status')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Chargement…')
     await avancer(1000)
     expect(screen.getByRole('heading', { name: 'Première question ?' })).toBeInTheDocument()
   })
@@ -141,7 +142,7 @@ describe('PageQuestion', () => {
       expect(screen.queryByRole('button', { name: 'Valider ma réponse' })).not.toBeInTheDocument()
 
       for (let i = 0; i < 25; i++) await avancer(1000)
-      expect(screen.getByText(/\+\s?820 pts/)).toBeInTheDocument()
+      expect(screen.getByText(/\+\s?820/)).toBeInTheDocument()
       expect(envois(faux)).toHaveLength(2)
     })
 
@@ -181,11 +182,145 @@ describe('PageQuestion', () => {
       await avancer(500)
       await choisirEtValider()
       await avancer(2500)
-      expect(screen.getByText(/\+\s?820 pts/)).toBeInTheDocument()
+      expect(screen.getByText(/\+\s?820/)).toBeInTheDocument()
 
       await avancer(2000)
       expect(lectures(faux)).toBe(2)
-      expect(screen.getByText(/\+\s?820 pts/)).toBeInTheDocument()
+      expect(screen.getByText(/\+\s?820/)).toBeInTheDocument()
+    })
+  })
+
+  describe('attente (QUIZZARD-179)', () => {
+    it('quiz pas encore lancé : nom du quiz, pseudonyme, message ; la question arrive sans recharger', async () => {
+      enregistrerInscription(CODE, { pseudonyme: 'Renard', titreQuiz: 'Quiz réseaux' })
+      fauxBack()
+      monter([message(2000, d.question, question(1, 'Première question ?', DEBUT + 22_000))])
+      await avancer(500)
+      expect(screen.getByRole('heading', { name: 'Quiz réseaux' })).toBeInTheDocument()
+      expect(screen.getByText('Renard')).toBeInTheDocument()
+      expect(screen.getByText('En attente du lancement du quiz…')).toBeInTheDocument()
+      await avancer(2000)
+      expect(screen.getByRole('heading', { name: 'Première question ?' })).toBeInTheDocument()
+    })
+
+    it('arrivée entre deux questions : « En attente de la prochaine question… », sans inscription connue', async () => {
+      vi.stubGlobal('fetch', vi.fn<typeof fetch>(async (url) => new Response(JSON.stringify(
+        String(url).endsWith('/etat')
+          ? { question: null, dejaRepondu: false, scoreTotal: 0, rang: 4, nombreParticipants: 9 }
+          : { position: 1, rang: 4, nombreParticipants: 9, evolution: 0, points: 0, scoreTotal: 0 },
+      ), { status: 200 })))
+      monter([])
+      await avancer(500)
+      expect(screen.getByText('En attente de la prochaine question…')).toBeInTheDocument()
+      expect(screen.queryByText(/Tu participes/)).not.toBeInTheDocument()
+    })
+
+    it('fin de la séance : inscription effacée', async () => {
+      enregistrerInscription(CODE, { pseudonyme: 'Renard', titreQuiz: 'Quiz réseaux' })
+      fauxBack()
+      monter([message(500, d.etat, { etat: 'CLOTUREE' })])
+      await avancer(1000)
+      expect(screen.getByText('Le quiz est terminé.')).toBeInTheDocument()
+      expect(lireInscription(CODE)).toBeNull()
+    })
+  })
+
+  describe('réponse enregistrée : question gardée en lecture seule (QUIZZARD-188)', () => {
+    const RESULTAT = { idQuestion: 1, points: 820, scoreTotal: 820, rang: 3, nombreParticipants: 24, evolution: 2 }
+    const enLectureSeule = () => {
+      expect(screen.getByText('Réponse enregistrée')).toBeInTheDocument()
+      expect(screen.getByRole('timer')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Valider ma réponse' })).toBeDisabled()
+    }
+
+    it('QCM : question, choix et décompte restent, rien n\'est modifiable ; le résultat prend la suite', async () => {
+      fauxBack()
+      monter([
+        message(500, d.question, question(1, 'Première question ?', DEBUT + 20_600)),
+        message(5000, d.resultat, RESULTAT),
+      ])
+      await avancer(1000)
+      fireEvent.click(screen.getByText('Oui'))
+      fireEvent.click(screen.getByRole('button', { name: 'Valider ma réponse' }))
+      await avancer(1000)
+      enLectureSeule()
+      expect(screen.getByRole('heading', { name: 'Première question ?' })).toBeInTheDocument()
+      const [oui, non] = screen.getAllByRole('radio')
+      expect(oui).toBeChecked()
+      expect(oui).toBeDisabled()
+      expect(non).toBeDisabled()
+      const avant = screen.getByRole('timer').textContent
+      await avancer(2000)
+      expect(screen.getByRole('timer').textContent).not.toBe(avant)
+      await avancer(3000)
+      expect(screen.getByText(/\+\s?820/)).toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Première question ?' })).not.toBeInTheDocument()
+    })
+
+    it.each([
+      ['choix multiple', { ...question(1, 'Q ?', DEBUT + 20_600), choixMultiple: true }, () => {
+        fireEvent.click(screen.getByText('Oui'))
+        fireEvent.click(screen.getByText('Non'))
+      }, () => {
+        for (const c of screen.getAllByRole('checkbox')) {
+          expect(c).toBeChecked()
+          expect(c).toBeDisabled()
+        }
+      }],
+      ['réponse libre', { ...question(1, 'Q ?', DEBUT + 20_600), type: 'REPONSE_LIBRE', propositions: undefined }, () => {
+        fireEvent.change(screen.getByRole('textbox'), { target: { value: 'protocole LDAP' } })
+      }, () => {
+        expect(screen.getByRole('textbox')).toHaveValue('protocole LDAP')
+        expect(screen.getByRole('textbox')).toBeDisabled()
+      }],
+      ['points à relier', {
+        ...question(1, 'Q ?', DEBUT + 20_600), type: 'POINTS_A_RELIER', propositions: undefined,
+        elementsGauche: [{ id: 1, libelle: 'SMTP' }], elementsDroite: [{ id: 1, libelle: '389' }, { id: 2, libelle: '25' }],
+      }, () => {
+        fireEvent.click(screen.getByRole('button', { name: '1. SMTP' }))
+        fireEvent.click(screen.getByRole('button', { name: '25' }))
+      }, () => {
+        expect(screen.getByRole('button', { name: /^1\. SMTP, relié à 25/ })).toBeDisabled()
+        expect(screen.getByRole('button', { name: /^25, relié à 1/ })).toBeDisabled()
+      }],
+    ])('%s : réponse visible après l\'envoi, et retrouvée après un rechargement', async (_, posee, repondre, verifier) => {
+      // Le back : question ouverte, `dejaRepondu` vrai dès la réponse reçue ; jamais le contenu de la réponse.
+      let repondu = false
+      const faux = vi.fn<typeof fetch>(async (url) => {
+        const enTetes = { Date: new Date(Date.now()).toUTCString() }
+        if (String(url).endsWith('/reponses')) {
+          repondu = true
+          return new Response('{"idQuestion":1}', { status: 201, headers: enTetes })
+        }
+        if (String(url).endsWith('/etat')) {
+          return new Response(JSON.stringify({ question: posee, dejaRepondu: repondu }), { status: 200, headers: enTetes })
+        }
+        return new Response('{}', { status: 500 })
+      })
+      vi.stubGlobal('fetch', faux)
+      monter([])
+      await avancer(500)
+      repondre()
+      fireEvent.click(screen.getByRole('button', { name: 'Valider ma réponse' }))
+      await avancer(500)
+      enLectureSeule()
+      verifier()
+
+      cleanup()
+      monter([])
+      await avancer(500)
+      enLectureSeule()
+      verifier()
+      expect(envois(faux)).toHaveLength(1)
+    })
+
+    it('rechargement sans réponse connue de l\'appareil : E9 confirme, sans montrer une réponse vide', async () => {
+      vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () => new Response(
+        JSON.stringify({ question: question(1, 'Première question ?', DEBUT + 20_600), dejaRepondu: true }), { status: 200 })))
+      monter([])
+      await avancer(500)
+      expect(screen.getByText('Réponse enregistrée')).toBeInTheDocument()
+      expect(screen.queryByRole('radio')).not.toBeInTheDocument()
     })
   })
 

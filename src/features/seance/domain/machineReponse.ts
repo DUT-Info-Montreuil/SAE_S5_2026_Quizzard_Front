@@ -6,7 +6,7 @@
 //   ATTENTE         ──QUESTION_RECUE────────────────────────────▶ SAISIE
 //   SAISIE          ──VALIDER (réponse complète, t > 0)─────────▶ ENVOI (renvoi = false ; Valider désactivé)
 //   SAISIE          ──TEMPS_ECOULE──────────────────────────────▶ TEMPS_ECOULE (E9)
-//   ENVOI           ──ENVOI_REUSSI (201)────────────────────────▶ CONFIRMEE (E9 « Réponse enregistrée »)
+//   ENVOI           ──ENVOI_REUSSI (201)────────────────────────▶ CONFIRMEE (E8 en lecture seule, QUIZZARD-188)
 //   ENVOI (renvoi)  ──ENVOI_REFUSE (DEJA_REPONDU)───────────────▶ CONFIRMEE (D14)
 //   ENVOI           ──ENVOI_REFUSE (401)────────────────────────▶ SESSION_EXPIREE (E9, état final)
 //   ENVOI           ──ENVOI_REFUSE (422 ou 500, t > 0)──────────▶ SAISIE + message (E8)
@@ -31,6 +31,7 @@
 //     même question ──▶ écran gardé (saisie, envoi en cours, confirmation, refus, temps écoulé) ;
 //                       SAISIE avec dejaRepondu ──▶ CONFIRMEE
 //     aucune question en cours ──▶ CHARGEMENT et SAISIE passent en ATTENTE (CHARGEMENT avec dejaRepondu : CONFIRMEE) ;
+//                                  CONFIRMEE quitte la question (`idQuestion` null, QUIZZARD-188) ;
 //                                  les autres écrans sont gardés
 //
 //   Rang (UC12, E9-3), à part de l'écran et gardé dans tous les états, y compris SEANCE_CLOSE et SESSION_EXPIREE :
@@ -126,6 +127,14 @@ function vers(etat: EtatReponse, ecran: Ecran): EtatReponse {
   return { ...etat, ecran }
 }
 
+/**
+ * Vrai si une question a déjà été posée dans la séance : reçue par l'appareil, ou close avant l'arrivée de l'étudiant
+ * (position ou rang connus). Choisit le message d'attente (QUIZZARD-179).
+ */
+export function quizCommence(etat: EtatReponse): boolean {
+  return etat.question != null || (etat.rang !== null && (etat.rang.rang !== null || (etat.rang.position ?? 0) > 0))
+}
+
 /** Bandeau « connexion perdue » : temps réel coupé, ou réponse en attente de son renvoi après une panne réseau (D14). */
 export function connexionInterrompue(etat: EtatReponse): boolean {
   return etat.connexionPerdue || (etat.ecran.nom === 'ENVOI' && etat.ecran.renvoi)
@@ -147,6 +156,8 @@ function resynchroniserEcran(etat: EtatReponse, question: Question | null, dejaR
   const { ecran } = etat
   if (question === null) {
     if (ecran.nom === 'CHARGEMENT' && dejaRepondu) return vers(etat, { nom: 'CONFIRMEE', idQuestion: null })
+    // Réponse confirmée, question close entre-temps : E8 en lecture seule laisse la place à E9 (QUIZZARD-188).
+    if (ecran.nom === 'CONFIRMEE' && ecran.idQuestion !== null) return vers(etat, { nom: 'CONFIRMEE', idQuestion: null })
     // Question close pendant la coupure (SAISIE) ; les écrans E9 et un envoi en cours sont gardés.
     if (ecran.nom === 'CHARGEMENT' || ecran.nom === 'SAISIE') return vers(etat, { nom: 'ATTENTE' })
     return etat

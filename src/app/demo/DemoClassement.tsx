@@ -161,7 +161,7 @@ function Demo({ taille, cloture }: { taille: number, cloture: boolean }) {
         api={api}
         creerClient={creerClient}
         onNonConnecte={() => window.alert('401 : retour à l\'écran de connexion')}
-        onPageSuivante={() => window.alert('« Page suivante du cours » : retour à E5 (/seances/1)')}
+        onPageSuivante={() => window.alert('« Retour au quiz » : retour à E5 (/seances/1)')}
         onQuitter={() => window.alert('Retour à l\'éditeur')}
       />
       <div className="demo-panneau" style={{ position: 'fixed', bottom: 8, left: 8, zIndex: 10, display: 'flex', gap: 8, padding: 8, borderRadius: 8, background: 'white', color: 'black', font: '14px system-ui' }}>

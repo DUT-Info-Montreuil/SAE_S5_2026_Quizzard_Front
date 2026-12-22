@@ -12,7 +12,7 @@
 // - Image (D8) : téléversée aussitôt, aperçu par URL d'objet (libérée à l'oubli et au démontage). Test d'un motif (D9).
 // Les réponses tardives d'une époque précédente sont ignorées. Aucune donnée saisie dans la console.
 
-import { useEffect, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { enregistrerBareme, lireBareme } from '../api/baremeApi.ts'
 import { enregistrerContenu, lireContenu, lireImage, televerserImage, testerMotif } from '../api/contenuApi.ts'
 import { controlerBareme, corpsBareme, dureeAffichee, erreursBaremeDuServeur } from '../domain/bareme.ts'
@@ -23,6 +23,7 @@ import { lireErreurContenu, MESSAGES_CONTENU, repartirChamps } from '../domain/e
 import type { ErreurContenu } from '../domain/erreursContenu.ts'
 import { refusImage, typeImageDepuisOctets } from '../domain/imageQuestion.ts'
 import type { ActionQuestion, QuestionEditee } from '../domain/questionEditee.ts'
+import type { DureeQuiz } from '../domain/dureeQuiz.ts'
 import {
   baremeEnvoyable, baremeEstModifie, brouillonModifie, completudeAffichee, contenuEstModifie, estModifiee,
   ETAT_CONTENUS_INITIAL, quizPret, reduireContenus,
@@ -118,6 +119,8 @@ export interface ContenusQuestions {
   testerMotif(motif: string, modeMotif: ModeMotif, exemple: string): Promise<ResultatTestMotif>
   /** Relit une question dont la lecture a échoué. */
   relire(idQuestion: number): void
+  /** Durée du quiz enregistrée (UC5) : reportée sur ses questions sans durée propre (QUIZZARD-171). Stable. */
+  appliquerDureeQuiz(duree: DureeQuiz): void
 }
 
 export function useContenusQuestions(options: OptionsContenusQuestions): ContenusQuestions {
@@ -349,6 +352,9 @@ export function useContenusQuestions(options: OptionsContenusQuestions): Contenu
     }
   }
 
+  const appliquerDureeQuiz = useCallback(({ dureeParDefautSec, questions }: DureeQuiz) =>
+    envoyer({ type: 'DUREE_QUIZ', dureeParDefautSec, idsQuestions: questions.map((q) => q.idQuestion) }), [])
+
   return {
     vue(idQuestion) {
       const entree = etat.entrees[idQuestion]
@@ -386,5 +392,6 @@ export function useContenusQuestions(options: OptionsContenusQuestions): Contenu
     choisirImage: (idQuestion, fichier, cible) => void choisirImage(idQuestion, fichier, cible),
     testerMotif: tester,
     relire: (idQuestion) => envoyer({ type: 'RELIRE', idQuestion }),
+    appliquerDureeQuiz,
   }
 }

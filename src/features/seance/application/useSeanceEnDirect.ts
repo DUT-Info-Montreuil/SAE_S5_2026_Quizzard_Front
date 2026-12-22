@@ -10,13 +10,16 @@ import { tempsRestantMs } from '../../../shared/lib/heureServeur.ts'
 import { creerClientStomp } from '../../../shared/tempsReel/clientStomp.ts'
 import type { ClientTempsReel } from '../../../shared/tempsReel/ClientTempsReel.ts'
 import {
-  cloreQuestionCourante, cloturerSeance, consulterClassement, consulterSeance, demarrerQuestionSuivante,
+  cloreQuestionCourante, cloturerSeance, consulterClassement, consulterEcransPrevus, consulterSeance,
+  demarrerQuestionSuivante,
 } from '../api/animationApi.ts'
 import type { LectureSeance } from '../api/animationApi.ts'
 import { destinationsAnimation } from '../api/destinationsAnimation.ts'
 import { adresseImageSeance } from '../api/imagesSeance.ts'
 import type { CanalAnimation } from '../api/destinationsAnimation.ts'
 import { convertirMessageAnimation } from '../api/lecturesAnimation.ts'
+import { affichageApresCloture, SANS_ECRAN } from '../domain/affichageCloture.ts'
+import type { EcransPrevus } from '../domain/affichageCloture.ts'
 import { MESSAGE_PANNE_SEANCE as MESSAGE_PANNE } from '../domain/erreursLancement.ts'
 import { estTerminee, reduireSeance } from '../domain/seanceAnimee.ts'
 
@@ -60,6 +63,8 @@ export function useSeanceEnDirect({
   const [connexionPerdue, setConnexionPerdue] = useState(false)
   const [tempsReelConnecte, setTempsReelConnecte] = useState(false)
   const [commandeEnCours, setCommandeEnCours] = useState(false)
+  /** Écrans prévus après chaque question (UC14) ; `null` tant qu'ils ne sont pas lus. */
+  const [ecransPrevus, setEcransPrevus] = useState<EcransPrevus | null>(null)
   const verrou = useRef(false)
 
   const surNonConnecte = useRef(onNonConnecte)
@@ -67,9 +72,9 @@ export function useSeanceEnDirect({
     surNonConnecte.current = onNonConnecte
   })
 
-  const appliquer = useCallback((lecture: LectureSeance) => {
+  const appliquer = useCallback((lecture: LectureSeance, commande = false) => {
     setConnexionPerdue(false)
-    dispatch({ type: 'ETAT_RELU', ...lecture })
+    dispatch({ type: 'ETAT_RELU', ...lecture, commande })
   }, [])
 
   const relire = useCallback(async (signal?: AbortSignal) => {
@@ -137,9 +142,20 @@ export function useSeanceEnDirect({
     }
   }, [codeAcces, arret, creerClient, relire])
 
+  // Écrans prévus (UC14), une fois par séance : ils complètent les messages `…/ecran` manqués. Un échec laisse E5 suivre
+  // les seuls messages reçus.
+  const idQuiz = direct?.seance.idQuiz
+  useEffect(() => {
+    if (idQuiz === undefined || arret) return
+    const controleur = new AbortController()
+    consulterEcransPrevus(idQuiz, controleur.signal).then(setEcransPrevus).catch(() => undefined)
+    return () => controleur.abort()
+  }, [idQuiz, arret])
+
   // Écran « Classement » (UC14) sans le classement de cette question (`…/classement` perdu ou en retard) : relu par
   // REST, une fois par écran. Un échec laisse l'écran sur « Classement en cours de chargement ».
-  const ecranCourant = direct?.ecran ?? null
+  const affichage = direct === null ? SANS_ECRAN : affichageApresCloture(direct, ecransPrevus)
+  const ecranCourant = affichage.courant
   const classementManquant = ecranCourant !== null && ecranCourant.typeEcran === 'CLASSEMENT'
     && (direct?.classement == null || direct.classement.position < ecranCourant.position)
   const cleEcran = classementManquant ? `${ecranCourant.idQuestion}-${ecranCourant.rang}` : null
@@ -172,7 +188,7 @@ export function useSeanceEnDirect({
     setCommandeEnCours(true)
     setErreur(null)
     try {
-      appliquer(await commande(idSession))
+      appliquer(await commande(idSession), true)
     } catch (e) {
       if (e instanceof ErreurHttp && e.statut === 401) {
         surNonConnecte.current()
@@ -188,6 +204,8 @@ export function useSeanceEnDirect({
 
   return {
     direct,
+    /** Écrans choisis par l'enseignant à afficher une fois la question close (UC14, QUIZZARD-178). */
+    affichage,
     refus,
     erreur,
     fermerErreur: () => setErreur(null),

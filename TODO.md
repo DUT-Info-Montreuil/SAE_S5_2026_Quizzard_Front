@@ -49,6 +49,11 @@ B8) : insertion d'une page de classement depuis E3, retrait et déplacement, éc
   propre à l'UC11 (U3) et le maintien du retrait et du déplacement d'une page de classement (Q2).
 - Vérifier l'animation de E6 sur le vidéoprojecteur de la salle (lisibilité à 24 px, 300 participants).
 
+## Séances d'un cours (QUIZZARD-191) et E10Bis (QUIZZARD-223)
+
+En place, sans maquette (E10Bis reprend celle de E10). Reste à faire valider : textes provisoires
+(`libellesResultats.ts`), et le déplacement du classement total d'E4 vers E10Bis.
+
 ## UC17 « Consulter les résultats d'une séance » (E10)
 
 En place (plan [`docs/plans/UC17-consulter-resultats-seance.md`](docs/plans/UC17-consulter-resultats-seance.md), blocs B0 à
@@ -102,8 +107,6 @@ En place, aligné sur le contrat du back (`docs/API.md` du back, §3.6). Reste :
 
 - « Intégrer au cours » (UC11). Le détail d'un classement (QUIZZARD-164), sa modification et sa suppression
   (QUIZZARD-165) sont en place.
-- Lire les quiz à cocher avec `GET /api/classements/quiz` (livrée par le back : quiz groupés par cours, archivés et
-  nombre de participants compris) au lieu des appels par cours ; afficher le nombre de participants (maquette E4).
 - Faire valider les libellés « provisoire » de `classement/presentation/libellesMesClassements.ts`.
 
 ## UC12 « Consulter le classement » (E9, étudiant)
@@ -122,7 +125,7 @@ En place (dossier UC12, partie 4.9) : dernier rang gardé, rang absent avant la 
 
 En place (plan [docs/plans/UC7-lancer-quiz-seance.md](docs/plans/UC7-lancer-quiz-seance.md)). Reste :
 
-- Faire valider les libellés provisoires de E5 et du lancement (U1, U2) et la mise en page de E5 (aucune maquette).
+- Faire valider les libellés provisoires de E5 et du lancement (U1, U2) et l'écran d'attente de E5 (aucune maquette).
 - Image de la question (UC4), autorisation « identité non vérifiée » après coup (UC15).
 
 ## UC14 « Paramétrer le déroulé d'un quiz » (E3 éléments 14 à 17, E5)
@@ -143,7 +146,7 @@ pas encore livrée par le back). Reste :
 
 - Vérifier le front contre le back une fois la route livrée (forme de `modifiable`, `champs` du 422).
 - « Durée du quiz (N s) » de la carte barème (UC13) ne lit pas encore la durée par défaut : la brancher sur `/duree`.
-- Faire valider le libellé provisoire « Durée par défaut » et la saisie en secondes.
+- Faire valider le libellé « Temps par question » (QUIZZARD-190) et la saisie en secondes.
 
 ## UC4 « Choisir le type de question » (E3 éléments 4 à 7, 10, 13 et 18)
 
@@ -191,5 +194,7 @@ Contenu des questions branché sur la route réelle (UC4, voir la section suivan
   « Supprimer » (provisoires, `cours/presentation/libelles.ts`) ; tester contre le back (`develop`).
 - Écrans intermédiaires réordonnables (QUIZZARD-160) : faire valider le libellé de la poignée (provisoire) et le choix
   « les délais restent aux positions ».
-- Numérotation de la bande des pages : position dans le cours (UC3) ou numéro de page du PDF (maquette) ?
+- Numérotation (QUIZZARD-155) : la bande suit les pages du PDF, mais le message `QUIZ_INCOMPLET` du back (« … (page 6) »)
+  compte encore les pages insérées : à aligner avec l'équipe back.
+- Faire valider les textes de QUIZZARD-149 (quitter avec des modifications non enregistrées) et 179 (écran d'attente).
 - Faire valider les libellés « provisoire » de `quiz/presentation/libellesQuiz.ts`.

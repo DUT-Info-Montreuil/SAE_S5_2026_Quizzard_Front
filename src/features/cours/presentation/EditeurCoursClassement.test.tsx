@@ -76,11 +76,12 @@ describe('dialogue sans chargeur de classements : UC3 inchangée', () => {
     afficher(choix())
     expect(dans().queryByRole('radio', { name: 'Page de classement', hidden: true })).toBeNull()
     expect(dialogue()).toHaveTextContent('Choisir le quiz')
-    expect(radio('Quiz 1')).toBeChecked()
+    expect(radio('Nouveau quiz')).toBeChecked()
   })
 
   it('« Insérer » → onConfirmer(idQuiz), jamais onConfirmerClassement', async () => {
     const { onConfirmer, onConfirmerClassement } = afficher(choix())
+    await userEvent.click(radio('Quiz 1'))
     await userEvent.click(bouton('Insérer'))
     expect(onConfirmer).toHaveBeenCalledExactlyOnceWith(40)
     expect(onConfirmerClassement).not.toHaveBeenCalled()
@@ -88,17 +89,18 @@ describe('dialogue sans chargeur de classements : UC3 inchangée', () => {
 })
 
 describe('dialogue avec classements : choix du type de page (plan UC11, D3)', () => {
-  it('le quiz reste le choix par défaut : « Page de quiz » cochée, quiz présélectionné, focus sur le quiz', () => {
+  it('le quiz reste le choix par défaut : « Page de quiz » cochée, « Nouveau quiz » présélectionné avec le focus', () => {
     afficher(choix(), chargeur())
     expect(dialogue()).toHaveTextContent('Insérer une page')
     expect(radio('Page de quiz')).toBeChecked()
     expect(radio('Page de classement')).not.toBeChecked()
-    expect(radio('Quiz 1')).toBeChecked()
-    expect(radio('Quiz 1')).toHaveFocus()
+    expect(radio('Nouveau quiz')).toBeChecked()
+    expect(radio('Nouveau quiz')).toHaveFocus()
   })
 
   it('« Insérer » avec un quiz : onConfirmer(idQuiz), comme pour l\'UC3', async () => {
     const { onConfirmer, onConfirmerClassement } = afficher(choix(), chargeur())
+    await userEvent.click(radio('Quiz 1'))
     await userEvent.click(bouton('Insérer'))
     expect(onConfirmer).toHaveBeenCalledExactlyOnceWith(40)
     expect(onConfirmerClassement).not.toHaveBeenCalled()
@@ -247,6 +249,7 @@ describe('liste des classements du dialogue (plan UC11, D7)', () => {
 
   it('« Annuler » et Échap → onAnnulerChoix ; revenir à « Page de quiz » rend le choix du quiz', async () => {
     const { onAnnulerChoix } = afficher(choix(), chargeur())
+    await userEvent.click(radio('Quiz 1'))
     await choisirTypeClassement()
     await userEvent.click(radio('Page de quiz'))
     expect(radio('Quiz 1')).toBeChecked()
@@ -261,7 +264,8 @@ describe('page de classement dans la bande et l\'aperçu (plan UC11, D9)', () =>
 
   it('miniature : nom du classement, type lu par les lecteurs d\'écran, icône et texte en plus de la couleur', () => {
     afficher(suite(CHARGE))
-    const miniature = within(liste()).getByRole('button', { name: /Cumul des quiz 1 et 2/ })
+    const miniature = within(liste()).getByRole('button', { name: /^Page de classement/ })
+    expect(miniature).toHaveTextContent('Cumul des quiz 1 et 2')
     expect(miniature).toHaveClass('miniature-classement')
     expect(miniature).toHaveTextContent('Page de classement')
     expect(miniature.querySelector('.icone-page')).not.toBeNull()
@@ -362,6 +366,6 @@ describe('bandeau d\'erreur de l\'insertion d\'un classement (dossier UC11)', ()
   it('pendant l\'envoi : « Insertion en cours… » annoncé, boutons « + » désactivés', () => {
     afficher(envoiClassement())
     expect(screen.getByRole('status')).toHaveTextContent('Insertion en cours…')
-    for (const b of screen.getAllByRole('button', { name: /^Insérer un quiz/ })) expect(b).toBeDisabled()
+    for (const b of screen.getAllByRole('button', { name: /^Insérer une page/ })) expect(b).toBeDisabled()
   })
 })

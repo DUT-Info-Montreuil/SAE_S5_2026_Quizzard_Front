@@ -44,6 +44,18 @@ function ImageDeReponse({ image, apercu, alt }: { image: ImageQuestion, apercu: 
   )
 }
 
+/** Paysage de la zone d'image vide (maquette, élément 18) : décoratif, couleurs de la charte. */
+function IllustrationImage() {
+  return (
+    <svg width="92" height="68" viewBox="0 0 92 68" fill="none" aria-hidden="true" focusable="false">
+      <rect x="2" y="2" width="88" height="64" rx="7" fill="var(--couleur-carte)" stroke="var(--couleur-structure-foncee)" strokeWidth="4" />
+      <circle cx="69" cy="21" r="8" fill="var(--couleur-alerte)" />
+      <path d="M10 61 31 29l19 32z" fill="var(--couleur-succes)" />
+      <path d="M42 61 60 38l22 23z" fill="var(--couleur-structure)" />
+    </svg>
+  )
+}
+
 const lettre = (i: number) => String.fromCharCode(65 + i)
 
 /**
@@ -94,7 +106,7 @@ export function ApercuQuestion({
 
       <div className="zone-image" aria-busy={televersement || undefined}>
         {urlImage === null
-          ? <Icone nom="image" taille={72} className="zone-image-icone" />
+          ? <IllustrationImage />
           : <img className="zone-image-apercu" src={urlImage} alt={L.image} />}
         <p className="zone-image-titre">{L.image}</p>
         <p id={idFormats} className="zone-image-formats">{televersement ? L.envoiImage : L.formatsImage}</p>
@@ -191,17 +203,11 @@ export function ApercuQuestion({
       )}
 
       {question.type === 'REPONSE_LIBRE' && (
-        <ul className="apercu-libres">
-          {question.motifs.filter((m) => m.motif.trim() !== '').map((m) => (
-            <li key={m.id} className="apercu-reponse apercu-reponse-bonne">
-              <span className="apercu-reponse-libelle">{m.motif}</span>
-              <span className="apercu-reponse-coche">
-                <Icone nom="coche" taille={18} />
-                <span className="visuellement-cache">{L.bonneReponse}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
+        // Les motifs acceptés se lisent dans le panneau : l'aperçu montre la zone de saisie (maquette, figure 31).
+        <p className="apercu-saisie">
+          <Icone nom="texte" taille={18} />
+          {L.saisieEtudiant}
+        </p>
       )}
     </div>
   )

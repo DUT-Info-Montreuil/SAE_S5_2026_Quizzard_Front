@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
+import { Icone } from '../../../shared/ui/Icone.tsx'
 import { LogoIut } from '../../../shared/ui/LogoIut.tsx'
 import { useCorrection } from '../application/useCorrection.ts'
 import type { ApiCorrection } from '../application/useCorrection.ts'
@@ -63,7 +64,7 @@ export function EcranCorrection({ idSession, idQuestion, lienResultats, onNonCon
       <header className="correction-entete">
         <LogoIut />
         <h1 className="correction-titre-page">{L.titrePage}</h1>
-        <Link className="correction-retour" to={lienResultats}>← {L.retourResultats}</Link>
+        <Link className="correction-retour" to={lienResultats}><Icone nom="retour" /> {L.retourResultats}</Link>
       </header>
 
       <main className="correction-corps">

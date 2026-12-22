@@ -8,7 +8,7 @@
   max-width: var(--largeur-ecran-max);
   min-height: 100dvh;
   margin: 0 auto;
-  padding: var(--espace);
+  padding: var(--espace) 20px;
   background: var(--couleur-fond);
   color: var(--couleur-texte);
   font-family: var(--police);
@@ -50,24 +50,28 @@
   padding: 12px var(--espace);
   border-left: var(--arete) solid var(--couleur-action);
   border-radius: var(--rayon);
-  background: color-mix(in srgb, var(--couleur-action) 10%, var(--couleur-carte));
+  background: var(--couleur-action-claire);
   font-weight: 600;
 }
 
 /* E8-4 Valider : couleur de la maquette (violet), arête basse qui s'enfonce à l'appui */
 .bouton-principal {
   width: 100%;
-  min-height: var(--hauteur-touche-reponse);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 56px;
   margin-bottom: var(--arete);
   border: 0;
-  border-radius: var(--rayon);
+  border-radius: var(--rayon-carte);
   background: var(--couleur-structure);
   color: var(--couleur-action-texte);
   font: inherit;
-  font-size: var(--taille-reponse);
+  font-size: 1.125rem;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 var(--arete) 0 color-mix(in srgb, var(--couleur-structure) 60%, var(--couleur-texte));
+  box-shadow: 0 var(--arete) 0 var(--couleur-structure-arete);
   transition: transform var(--duree-animation), box-shadow var(--duree-animation);
 }
 
@@ -83,7 +87,7 @@
 
 .bouton-principal:disabled {
   background: color-mix(in srgb, var(--couleur-structure) 20%, var(--couleur-fond));
-  color: color-mix(in srgb, var(--couleur-texte) 75%, var(--couleur-fond));
+  color: var(--couleur-texte-doux);
   box-shadow: none;
   cursor: not-allowed;
 }
@@ -100,6 +104,50 @@
   font-family: var(--police);
   font-weight: 600;
   text-align: center;
+}
+
+/* Écran d'attente (QUIZZARD-179) : même carte et même mise en page que les autres écrans étudiant */
+.carte-attente {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace);
+  margin: auto 0;
+  padding: calc(var(--espace) * 2) 20px;
+  border: var(--bordure);
+  border-radius: var(--rayon-grand);
+  background: var(--couleur-carte);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.carte-attente > * { margin: 0; }
+.carte-attente-quiz { font-size: 1.4375rem; font-weight: 700; line-height: 1.2; }
+.carte-attente-inscription { color: var(--couleur-texte-doux); }
+.carte-attente-inscription strong { color: var(--couleur-texte); }
+.carte-attente-message { font-size: 1.125rem; font-weight: 600; }
+
+.indicateur-activite { display: inline-flex; gap: 6px; }
+
+.indicateur-activite > span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--couleur-structure);
+  animation: activite 1.2s ease-in-out infinite;
+}
+
+.indicateur-activite > span:nth-child(2) { animation-delay: 0.2s; }
+.indicateur-activite > span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes activite {
+  0%, 60%, 100% { opacity: 0.25; }
+  30% { opacity: 1; }
+}
+
+/* Mouvement réduit : l'opacité change, sans vague d'un point à l'autre. */
+@media (prefers-reduced-motion: reduce) {
+  .indicateur-activite > span:nth-child(n) { animation-duration: 2.4s; animation-delay: 0s; }
 }
 
 /* Conteneurs de mise en page (QUIZZARD-166) : neutres sur téléphone, la colonne reste celle de la maquette. */
@@ -138,6 +186,12 @@
 
   .ecran-etudiant-pied {
     align-items: center;
+  }
+
+  .carte-attente {
+    align-self: center;
+    width: 100%;
+    max-width: var(--longueur-ligne-max);
   }
 
   .ecran-etudiant-pied .bouton-principal {

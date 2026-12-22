@@ -40,6 +40,11 @@ const routeur = createBrowserRouter([
         lazy: async () => ({ Component: (await import('./RouteCorrection.tsx')).RouteCorrection }),
       },
       { path: '/classements', lazy: async () => ({ Component: (await import('./RouteMesClassements.tsx')).RouteMesClassements }) },
+      // E10Bis « Résultats d'un classement » (QUIZZARD-223), en `lazy` comme E10.
+      {
+        path: '/classements/:idClassement/resultats',
+        lazy: async () => ({ Component: (await import('./RouteResultatsClassement.tsx')).RouteResultatsClassement }),
+      },
       // E5 « Quiz en cours » (enseignant, projeté), en `lazy` comme l'éditeur.
       { path: '/seances/:idSession', lazy: async () => ({ Component: (await import('./RouteSeance.tsx')).RouteSeance }) },
       // E6 « Classement » (enseignant, projeté, UC11), en `lazy` comme E5.

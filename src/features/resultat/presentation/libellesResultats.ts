@@ -9,6 +9,12 @@ export const LIBELLES_RESULTATS = {
   // En-tête et élément 1
   resultats: 'Résultats',
   retourCours: 'Mes cours',
+  // Liste des séances d'un cours (QUIZZARD-191) : textes absents de la spec, provisoires.
+  retourSeances: 'Séances',
+  seancesTitre: 'Séances terminées',
+  quizNote: 'Noté',
+  quizNonNote: 'Non noté',
+  nbParticipants: (nombre: number) => `${nombre} participant${nombre > 1 ? 's' : ''}`,
   coursArchive: 'Cours archivé',
   filtreNote: 'Quiz noté',
   noteToutes: 'Noté ou non',
@@ -20,6 +26,22 @@ export const LIBELLES_RESULTATS = {
   dateToutes: 'Toutes les dates',
   filtreSeance: 'Séance',
   aucuneSeanceListee: 'Aucune séance',
+  // E10Bis « Résultats d'un classement » (QUIZZARD-223) : textes absents de la spec, provisoires.
+  resultatsClassement: 'Résultats du classement',
+  retourClassements: 'Mes classements',
+  filtreClassement: 'Classement',
+  resumeClassement: (nbQuiz: number, nbCours: number, nbParticipants: number, cumule: boolean) =>
+    `${nbQuiz} quiz · ${nbCours} cours · ${nbParticipants} participant${nbParticipants > 1 ? 's' : ''} · classement ${cumule ? 'cumulé' : 'simple'}`,
+  syntheseClassement: 'Synthèse du classement',
+  quizRelies: 'Quiz reliés',
+  meilleurScore: 'Meilleur score',
+  parSeance: 'Résultats par séance',
+  reussi: 'de réussite',
+  nonReussi: 'non réussi',
+  colSeances: 'Séances',
+  sansSeance: (titres: readonly string[]) => `Sans séance terminée : ${titres.join(', ')}.`,
+  aucuneSeanceClassement: 'Aucune séance terminée pour ces quiz.',
+  aucunParticipantClassement: 'Aucun participant dans ce classement.',
   // États
   chargementSeances: 'Chargement des séances…',
   chargementResultats: 'Chargement des résultats…',

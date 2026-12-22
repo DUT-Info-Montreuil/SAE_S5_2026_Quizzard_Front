@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { ErreurHttp } from '../../../shared/http/ErreurHttp.ts'
 import { installerFauxDialogue } from '../../../test/fauxNavigateur.ts'
 import { MESSAGES_LISTE } from '../application/useMesClassements.ts'
-import type { ApiMesClassements, ChargeurQuizParCours } from '../application/useMesClassements.ts'
+import type { ApiMesClassements } from '../application/useMesClassements.ts'
 import type { DetailClassement } from '../domain/detailClassement.ts'
 import { MESSAGES_MODIFICATION } from '../domain/modificationClassement.ts'
 import type { ClassementListe } from '../domain/nouveauClassement.ts'
@@ -15,8 +15,11 @@ import { MESSAGES_CREATION, typeSelonNombre } from '../domain/nouveauClassement.
 import { EcranMesClassements } from './EcranMesClassements.tsx'
 
 const COURS = [
-  { idCours: 1, titre: 'CM 1 Programmation avancée', quiz: [{ idQuiz: 10, titre: 'Quiz 1' }, { idQuiz: 11, titre: 'Quiz 2' }] },
-  { idCours: 2, titre: 'TD 3 Structures de données', quiz: [{ idQuiz: 20, titre: 'Quiz 1' }] },
+  {
+    idCours: 1, titre: 'CM 1 Programmation avancée', archive: false,
+    quiz: [{ idQuiz: 10, titre: 'Quiz 1', archive: false }, { idQuiz: 11, titre: 'Quiz 2', archive: false }],
+  },
+  { idCours: 2, titre: 'TD 3 Structures de données', archive: false, quiz: [{ idQuiz: 20, titre: 'Quiz 1', archive: false }] },
 ]
 
 /**
@@ -38,10 +41,9 @@ function detailDe(idClassement: number, nom: string): DetailClassement {
   }
 }
 
-function afficher({ liste = [], api = {}, chargerQuiz }: {
+function afficher({ liste = [], api = {} }: {
   liste?: ClassementListe[]
   api?: Partial<ApiMesClassements>
-  chargerQuiz?: ChargeurQuizParCours
 } = {}) {
   const fausseApi: ApiMesClassements = {
     listerMesClassements: vi.fn(async () => liste),
@@ -57,16 +59,16 @@ function afficher({ liste = [], api = {}, chargerQuiz }: {
       lignes: [{ rang: 1, pseudonyme: 'Max', scoreTotal: 900, nombreSeances: 1 }],
     })),
     supprimerClassement: vi.fn(async () => {}),
+    listerQuizReliables: vi.fn(async () => COURS),
     ...api,
   }
-  const charger = vi.fn(chargerQuiz ?? (async () => COURS))
   const onNonConnecte = vi.fn()
   render(
     <MemoryRouter>
-      <EcranMesClassements api={fausseApi} chargerQuiz={charger} onNonConnecte={onNonConnecte} />
+      <EcranMesClassements api={fausseApi} onNonConnecte={onNonConnecte} />
     </MemoryRouter>,
   )
-  return { api: fausseApi, charger, onNonConnecte }
+  return { api: fausseApi, charger: fausseApi.listerQuizReliables, onNonConnecte }
 }
 
 beforeAll(installerFauxDialogue)
@@ -90,11 +92,13 @@ describe('E4 « Mes classements »', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Semestre 5' })).toBeVisible()
   })
 
-  it('détail : formulaire pré-rempli, quiz archivé coché, classement total avec ex aequo, plus de « arrivent bientôt »', async () => {
+  it('détail : formulaire pré-rempli, quiz archivé coché, lien vers les résultats (E10Bis)', async () => {
     const { api } = afficher({ liste: [{ idClassement: 1, nom: 'Semestre 5', nbQuiz: 2, nbCours: 2 }] })
     await userEvent.click(await screen.findByRole('button', { name: /Semestre 5/ }))
     expect(api.consulterClassement).toHaveBeenCalledWith(1, expect.any(AbortSignal))
-    const total = await screen.findByRole('table', { name: 'Classement total' })
+    expect(await screen.findByRole('link', { name: 'Voir les résultats' })).toHaveAttribute('href', '/classements/1/resultats')
+    // Le classement total est sur E10Bis (QUIZZARD-223).
+    expect(screen.queryByRole('table')).toBeNull()
     expect(screen.getByText('2 quiz · 2 cours · 3 participants')).toBeVisible()
 
     const formulaire = screen.getByRole('form', { name: 'Modifier le classement' })
@@ -106,17 +110,17 @@ describe('E4 « Mes classements »', () => {
     const td = within(formulaire).getByRole('group', { name: 'TD 3 Structures de données' })
     expect(within(td).getByRole('checkbox', { name: 'Quiz 1' })).not.toBeChecked()
     expect(within(td).getByRole('checkbox', { name: /Quiz archivé/ })).toBeChecked()
-    expect(within(td).getByText('Archivé')).toBeVisible()
-    expect(screen.getByText('Les scores des 2 quiz cochés sont additionnés (2 cours).')).toBeVisible()
+    expect(within(td).getByText('(archivé)')).toBeVisible()
+    expect(screen.getByText('Les scores des 2 quiz cochés sont additionnés pour 3 participants.')).toBeVisible()
     expect(within(formulaire).getByRole('button', { name: 'Enregistrer' })).toBeDisabled()
     expect(screen.getByText('Aucune modification à enregistrer.')).toBeVisible()
 
-    const lignes = within(total).getAllByRole('row').slice(1).map((l) => [...l.children].map((c) => c.textContent))
-    expect(lignes).toEqual([['1', 'Lili', '2400', '3'], ['2', 'Max', '1800', '2'], ['2', 'Noé', '1800', '3']])
-    expect(screen.queryByText(/arrivent bientôt/)).toBeNull()
+    // Sélection modifiée : le nombre de participants n'est plus connu avant l'enregistrement.
+    await userEvent.click(within(cm).getByRole('checkbox', { name: 'Quiz 2' }))
+    expect(screen.getByText('Les scores des 3 quiz cochés sont additionnés (2 cours).')).toBeVisible()
   })
 
-  it('détail sans séance close : message, pas d\'erreur', async () => {
+  it('détail sans séance close : pas d\'erreur', async () => {
     afficher({
       liste: [{ idClassement: 1, nom: 'Partiel', nbQuiz: 1, nbCours: 1 }],
       api: {
@@ -127,9 +131,7 @@ describe('E4 « Mes classements »', () => {
       },
     })
     await userEvent.click(await screen.findByRole('button', { name: /Partiel/ }))
-    expect(await screen.findByText(/Aucune séance close pour ces quiz/)).toBeVisible()
-    expect(screen.getByText('Classement simple : le score du quiz coché.')).toBeVisible()
-    expect(screen.queryByRole('table')).toBeNull()
+    expect(await screen.findByText('Classement simple : le score du quiz coché.')).toBeVisible()
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
@@ -150,7 +152,7 @@ describe('E4 « Mes classements »', () => {
     expect(alerte).toHaveTextContent('Classement introuvable.')
     expect(alerte).toHaveTextContent('r-4')
     await userEvent.click(within(alerte).getByRole('button', { name: 'Réessayer' }))
-    expect(await screen.findByRole('table', { name: 'Classement total' })).toBeVisible()
+    expect(await screen.findByRole('form', { name: 'Modifier le classement' })).toBeVisible()
   })
 
   it('détail en 500 : message générique ; 401 : retour à la connexion', async () => {
@@ -186,9 +188,6 @@ describe('E4 « Mes classements »', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Algo S5' })).toBeVisible()
     const noms = within(screen.getByRole('navigation')).getAllByRole('button', { name: /quiz ·/ }).map((b) => b.textContent)
     expect(noms).toEqual(['Algo S52 quiz · 1 cours', 'TD 31 quiz · 1 cours'])
-    const lignes = within(screen.getByRole('table', { name: 'Classement total' })).getAllByRole('row')
-    expect(lignes).toHaveLength(2)
-    expect(lignes[1]).toHaveTextContent('Max')
     expect(within(formulaire).getByRole('button', { name: 'Enregistrer' })).toBeDisabled()
   })
 
@@ -278,8 +277,26 @@ describe('E4 « Mes classements »', () => {
     expect(noms[0]).toContain('Semestre 5')
     expect(screen.getByRole('button', { name: /Semestre 5/ })).toHaveAttribute('aria-current', 'true')
     expect(api.consulterClassement).toHaveBeenCalledWith(9, expect.any(AbortSignal))
-    expect(await screen.findByRole('table', { name: 'Classement total' })).toBeVisible()
-    expect(screen.getByRole('form', { name: 'Modifier le classement' })).toBeVisible()
+    expect(await screen.findByRole('form', { name: 'Modifier le classement' })).toBeVisible()
+  })
+
+  it('quiz et cours archivés proposés et marqués « (archivé) », reliables (QUIZZARD-168)', async () => {
+    const { api } = afficher({
+      api: {
+        listerQuizReliables: async () => [
+          { idCours: 1, titre: 'CM 1', archive: false, quiz: [{ idQuiz: 10, titre: 'Quiz 1', archive: true }, { idQuiz: 11, titre: 'Quiz 2', archive: false }] },
+          { idCours: 5, titre: 'Ancien cours', archive: true, quiz: [{ idQuiz: 50, titre: 'Quiz A', archive: false, nombreParticipants: 32 }] },
+        ],
+      },
+    })
+    await userEvent.click(await screen.findByRole('button', { name: /Nouveau classement/ }))
+    expect(await screen.findByRole('checkbox', { name: 'Quiz 1 (archivé)' })).toBeEnabled()
+    expect(screen.getByRole('checkbox', { name: 'Quiz 2' })).toBeEnabled()
+    const ancien = screen.getByRole('group', { name: 'Ancien cours (archivé)' })
+    await userEvent.click(within(ancien).getByRole('checkbox', { name: /^Quiz A ?32 participants$/ }))
+    await userEvent.type(screen.getByLabelText('Nom du classement'), 'Historique')
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(api.creerClassement).toHaveBeenCalledWith('Historique', [50], expect.any(AbortSignal))
   })
 
   it('409 : message sous le nom, formulaire conservé', async () => {
@@ -299,6 +316,57 @@ describe('E4 « Mes classements »', () => {
     expect(screen.getByLabelText('Nom du classement')).toHaveAccessibleDescription(MESSAGES_CREATION.nomDejaUtilise)
   })
 
+  it('409 : message et bandeau disparaissent dès que le nom change (QUIZZARD-170)', async () => {
+    afficher({
+      liste: [{ idClassement: 1, nom: 'Semestre 5', nbQuiz: 2, nbCours: 2 }],
+      api: {
+        modifierClassement: async () => {
+          throw new ErreurHttp(409, { error: 'x', request_id: 'r', code: 'NOM_CLASSEMENT_DEJA_UTILISE' })
+        },
+      },
+    })
+    await userEvent.click(await screen.findByRole('button', { name: /Semestre 5/ }))
+    const nom = await screen.findByLabelText('Nom du classement')
+    await userEvent.type(nom, ' bis')
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(await screen.findByText(MESSAGES_CREATION.nomDejaUtilise)).toBeVisible()
+    await userEvent.type(nom, 'x')
+    expect(screen.queryByText(MESSAGES_CREATION.nomDejaUtilise)).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it.each(['création', 'modification'])('404 QUIZ_INTROUVABLE à la %s : liste relue, quiz disparu retiré, nom gardé (QUIZZARD-167)', async (cas) => {
+    let refuse = false
+    const refuser = async () => {
+      refuse = true
+      throw new ErreurHttp(404, { error: 'x', request_id: 'r-9', code: 'QUIZ_INTROUVABLE' })
+    }
+    const { charger } = afficher({
+      liste: [{ idClassement: 1, nom: 'Semestre 5', nbQuiz: 2, nbCours: 2 }],
+      api: {
+        creerClassement: refuser,
+        modifierClassement: refuser,
+        listerQuizReliables: vi.fn(async () => refuse ? [{ ...COURS[0], quiz: COURS[0].quiz.slice(1) }, COURS[1]] : COURS),
+      },
+    })
+    await userEvent.click(await screen.findByRole('button', { name: cas === 'création' ? /Nouveau classement/ : /Semestre 5/ }))
+    const nom = await screen.findByLabelText('Nom du classement')
+    await userEvent.type(nom, 'Partiel')
+    const saisi = (nom as HTMLInputElement).value
+    const cm = () => within(screen.getByRole('group', { name: 'CM 1 Programmation avancée' }))
+    await screen.findByRole('group', { name: 'CM 1 Programmation avancée' })
+    if (cas === 'création') await userEvent.click(cm().getByRole('checkbox', { name: 'Quiz 1' }))
+    await userEvent.click(cm().getByRole('checkbox', { name: 'Quiz 2' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(MESSAGES_CREATION.quizIntrouvable)
+    await waitFor(() => expect(cm().queryByRole('checkbox', { name: /^Quiz 1/ })).toBeNull())
+    expect(charger).toHaveBeenCalledTimes(2)
+    expect(cm().getByRole('checkbox', { name: 'Quiz 2' })).toBeChecked()
+    expect(nom).toHaveValue(saisi)
+    expect(screen.getByRole('button', { name: 'Enregistrer' })).toBeEnabled()
+  })
+
   it('404 QUIZ_INTROUVABLE : alerte avec la référence', async () => {
     afficher({
       api: { creerClassement: async () => { throw new ErreurHttp(404, { error: 'x', request_id: 'r-9', code: 'QUIZ_INTROUVABLE' }) } },
@@ -315,10 +383,12 @@ describe('E4 « Mes classements »', () => {
   it('aucun quiz dans les cours : message ; lecture en échec : « Réessayer »', async () => {
     let essai = 0
     afficher({
-      chargerQuiz: async () => {
-        essai++
-        if (essai === 1) throw new ErreurHttp(500, { error: 'Panne.', request_id: 'r' })
-        return []
+      api: {
+        listerQuizReliables: async () => {
+          essai++
+          if (essai === 1) throw new ErreurHttp(500, { error: 'Panne.', request_id: 'r' })
+          return []
+        },
       },
     })
     await userEvent.click(await screen.findByRole('button', { name: /Nouveau classement/ }))

@@ -14,7 +14,9 @@ import { useCallback, useEffect, useEffectEvent, useReducer, useRef } from 'reac
 import { consulterSession, rejoindreSession } from '../api/rejoindreApi.ts'
 import { ETAT_INITIAL_REJOINDRE, peutEntrer, reducerRejoindre } from '../domain/ecranRejoindre.ts'
 import type { EcranRejoindre } from '../domain/ecranRejoindre.ts'
+import { nettoyerPseudonyme } from '../domain/pseudonyme.ts'
 import { enregistrerJeton } from './jetonParticipant.ts'
+import { enregistrerInscription } from './memoireParticipant.ts'
 
 export interface ApiRejoindre {
   consulterSession: typeof consulterSession
@@ -62,6 +64,7 @@ export function useRejoindreQuiz({ codeAcces, onRejoint, api = API_REJOINDRE }: 
   const envoiParti = useRef(false)
   const enEnvoi = ecran.nom === 'FORMULAIRE' && ecran.envoi
   const saisie = ecran.nom === 'FORMULAIRE' ? ecran.saisie : ''
+  const titreQuiz = ecran.nom === 'FORMULAIRE' ? ecran.session.titreQuiz : ''
   useEffect(() => {
     if (!enEnvoi || envoiParti.current) return
     envoiParti.current = true
@@ -70,8 +73,11 @@ export function useRejoindreQuiz({ codeAcces, onRejoint, api = API_REJOINDRE }: 
         envoiParti.current = false
         if (resultat.resultat === 'REFUSEE') dispatch({ type: 'ENVOI_REFUSE', erreur: resultat.erreur })
         else if (resultat.resultat === 'ECHEC_RESEAU') dispatch({ type: 'ENVOI_ECHOUE' })
-        else if (enregistrerJeton(codeAcces, resultat.jeton)) surRejoint()
-        else dispatch({ type: 'ENVOI_ECHOUE' })
+        else if (enregistrerJeton(codeAcces, resultat.jeton)) {
+          // Rappelés sur l'écran d'attente (QUIZZARD-179).
+          enregistrerInscription(codeAcces, { pseudonyme: nettoyerPseudonyme(saisie), titreQuiz })
+          surRejoint()
+        } else dispatch({ type: 'ENVOI_ECHOUE' })
       },
       // Corps du 201 mal formé : traité comme une panne (provisoire, question U1).
       () => {
@@ -79,7 +85,7 @@ export function useRejoindreQuiz({ codeAcces, onRejoint, api = API_REJOINDRE }: 
         dispatch({ type: 'ENVOI_ECHOUE' })
       },
     )
-  }, [api, codeAcces, enEnvoi, saisie])
+  }, [api, codeAcces, enEnvoi, saisie, titreQuiz])
 
   const changerSaisie = useCallback((texte: string) => dispatch({ type: 'SAISIE', texte }), [])
   const entrer = useCallback(() => dispatch({ type: 'ENTRER' }), [])

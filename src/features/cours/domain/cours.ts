@@ -137,11 +137,11 @@ export function etatCours(cours: CoursListe): 'PRET' | 'SANS_QUIZ' {
   return cours.nbQuiz > 0 ? 'PRET' : 'SANS_QUIZ'
 }
 
-/** « v3 · 6 pages · 2 quiz ». */
+/** « v3 · 6 pages, 2 quiz » (maquette E2). */
 export function resumeVersion(cours: CoursListe): string {
   const pages = `${cours.nbPages} ${cours.nbPages > 1 ? 'pages' : 'page'}`
   const quiz = cours.nbQuiz === 0 ? 'aucun quiz' : `${cours.nbQuiz} quiz`
-  return `v${cours.numeroVersion} · ${pages} · ${quiz}`
+  return `v${cours.numeroVersion} · ${pages}, ${quiz}`
 }
 
 const FORMAT_JOUR = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })

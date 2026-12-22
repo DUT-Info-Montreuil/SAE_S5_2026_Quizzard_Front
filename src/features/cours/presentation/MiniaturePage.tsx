@@ -40,6 +40,9 @@ export function MiniaturePage({ element, titreQuiz, detail = null, selectionnee,
   }, [pagePdf])
 
   const type = element.genre === 'PAGE_INSEREE' ? element.page.type : null
+  const libelleType = type === 'QUIZ' ? LIBELLES.pageQuiz : LIBELLES.pageClassement
+  const nom = titreQuiz
+    ?? (element.genre === 'PAGE_INSEREE' && element.page.type === 'CLASSEMENT' ? element.page.nomClassement ?? null : null)
   const classe = type === 'QUIZ' ? 'miniature-quiz' : type === 'CLASSEMENT' ? 'miniature-classement' : 'miniature-pdf'
 
   return (
@@ -54,18 +57,18 @@ export function MiniaturePage({ element, titreQuiz, detail = null, selectionnee,
         ? visible && <RenduPdf numeroPage={element.numeroPage} rendrePage={rendrePage} />
         : (
           <span className="miniature-type">
-            <IconePage type={element.page.type} />
             {/* Titre du quiz ou nom du classement en tête quand il est connu (maquette) ; le type reste lu par les
                 lecteurs d'écran. */}
-            {titreQuiz !== null
-              ? <><span className="visuellement-cache">{LIBELLES.pageQuiz} </span>{titreQuiz}</>
-              : element.page.type === 'CLASSEMENT' && element.page.nomClassement !== undefined
-                ? <><span className="visuellement-cache">{LIBELLES.pageClassement} </span>{element.page.nomClassement}</>
-                : element.page.type === 'QUIZ' ? LIBELLES.pageQuiz : LIBELLES.pageClassement}
+            {nom !== null && <span className="visuellement-cache">{libelleType} </span>}
+            <span className="miniature-nom" title={nom ?? undefined}>
+              <IconePage type={element.page.type} />
+              {nom ?? libelleType}
+            </span>
           </span>
         )}
       {detail !== null && <span className="miniature-titre">{detail}</span>}
-      <span className="miniature-position">{LIBELLES.page(element.position)}</span>
+      {/* Une page insérée n'a pas de numéro (QUIZZARD-155). */}
+      {element.genre === 'PAGE_PDF' && <span className="miniature-position">{LIBELLES.page(element.numeroPage)}</span>}
     </button>
   )
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Icone } from '../../../shared/ui/Icone.tsx'
 import { LogoIut } from '../../../shared/ui/LogoIut.tsx'
 import { PopIn, ZonePopIns } from '../../../shared/ui/PopIn.tsx'
 import { useSeanceEnDirect } from '../application/useSeanceEnDirect.ts'
@@ -29,12 +30,14 @@ const LIBELLE_SUIVANT: Record<EtapeSuivante, string> = {
 
 /**
  * E5 « Quiz en cours », projeté en salle (UC7). Avant la première question : QR code et lien en grand. Pendant une
- * question : décompte, énoncé, histogramme en direct, et l'accès en colonne (on peut rejoindre à tout moment).
+ * question (maquette, figure 33) : anneau du décompte, énoncé et image, propositions avec leur histogramme en direct, et
+ * l'accès en bas à droite. Question close (figure 34) : seulement les écrans choisis par l'enseignant (UC14,
+ * QUIZZARD-178) ; l'accès se réduit au lien, faute de place (on peut rejoindre à tout moment).
  * Aucune identité d'étudiant (CLAUDE.md, règle 6) : seulement des nombres.
  */
 export function EcranQuizEnCours({ onQuitter, onAfficherClassement, ...options }: EcranQuizEnCoursProps) {
   const {
-    direct, refus, erreur, fermerErreur, connexionPerdue, commandeEnCours, questionSuivante, cloreQuestion, terminer, adresseImage,
+    direct, affichage, refus, erreur, fermerErreur, connexionPerdue, commandeEnCours, questionSuivante, cloreQuestion, terminer, adresseImage,
   } = useSeanceEnDirect(options)
   const [confirmeFin, setConfirmeFin] = useState(false)
 
@@ -60,7 +63,7 @@ export function EcranQuizEnCours({ onQuitter, onAfficherClassement, ...options }
   const { seance, fin } = direct
   // Écrans intermédiaires et passage automatique (UC14) : seulement une fois la question close.
   const close = seance.question !== null && !seance.questionOuverte
-  const ecran = close && direct.ecran?.idQuestion === seance.question?.idQuestion ? direct.ecran : null
+  const ecran = affichage.courant
   const prochainPassage = close ? direct.prochainPassage ?? null : null
   const classement = direct.classement ?? null
 
@@ -75,46 +78,55 @@ export function EcranQuizEnCours({ onQuitter, onAfficherClassement, ...options }
   }
 
   const attente = seance.question === null
+  const acces = seance.lienAcces === null
+    ? null
+    : <ZoneAcces lienAcces={seance.lienAcces} qrCode={seance.qrCode} modeNote={seance.modeNote} reduite={close} />
 
   return (
     <main className="ecran-projete" data-attente={attente}>
       {bandeau}
       <header className="ecran-projete-entete">
         <LogoIut />
-        <h1 className="ecran-projete-titre">{seance.titre}</h1>
+        <h1 className="ecran-projete-quiz">
+          <span>{seance.titre}</span>
+          {seance.question !== null && (
+            <>
+              <span aria-hidden="true"> · </span>
+              <span>{L.question(seance.question.position, seance.nbQuestions)}</span>
+            </>
+          )}
+        </h1>
         <p className="ecran-projete-connectes" role="status">
-          {L.connectes} : <strong>{seance.connectes}</strong>
+          <Icone nom="personnes" taille={20} />
+          <span><strong>{seance.connectes}</strong> {L.connectes(seance.connectes)}</span>
         </p>
+        {seance.question !== null && prochainPassage === null && (
+          <p className="ecran-projete-recues">
+            {L.reponsesRecues} : {seance.repartition?.total ?? 0} / {seance.connectes}
+          </p>
+        )}
+        {close && <p className="visuellement-cache" role="status">{L.questionClose}</p>}
+        {prochainPassage !== null && <PassageAutomatique prochainPassage={prochainPassage} />}
+        {seance.question !== null && <DecompteProjete fin={fin} dureeSec={seance.question.dureeSec} />}
       </header>
 
       <div className="ecran-projete-corps">
         {seance.question !== null && (
           <div className="ecran-projete-question">
-            {fin !== null ? (
-              <DecompteProjete
-                fin={fin}
-                position={seance.question.position}
-                nbQuestions={seance.nbQuestions}
-                dureeSec={seance.question.dureeSec}
-              />
-            ) : (
-              <p className="decompte-position">Question {seance.question.position} / {seance.nbQuestions}</p>
-            )}
-            {prochainPassage !== null && <PassageAutomatique prochainPassage={prochainPassage} />}
             {ecran?.typeEcran === 'CLASSEMENT'
               ? <EcranIntermediaire ecran={ecran} classement={classement} />
               : (
                 <>
                   {ecran && <EcranIntermediaire ecran={ecran} />}
-                  <QuestionProjetee seance={seance} adresseImage={adresseImage} />
+                  <QuestionProjetee seance={seance} affichage={affichage} adresseImage={adresseImage} />
                 </>
               )}
           </div>
         )}
-        {seance.lienAcces !== null && (
+        {attente && acces !== null && (
           <div className="ecran-projete-acces">
-            <ZoneAcces lienAcces={seance.lienAcces} qrCode={seance.qrCode} modeNote={seance.modeNote} />
-            {attente && <p className="ecran-projete-attente">{L.enAttente}</p>}
+            {acces}
+            <p className="ecran-projete-attente">{L.enAttente}</p>
           </div>
         )}
       </div>
@@ -151,36 +163,39 @@ export function EcranQuizEnCours({ onQuitter, onAfficherClassement, ...options }
           </div>
         </div>
       ) : (
-        <footer className="boutons-projetes">
-          <button
-            type="button"
-            className="bouton-projete"
-            disabled={commandeEnCours || !seance.questionOuverte}
-            onClick={cloreQuestion}
-          >
-            {L.clore}
-          </button>
-          <button
-            type="button"
-            className="bouton-projete bouton-projete-action"
-            disabled={commandeEnCours || seance.questionOuverte}
-            onClick={questionSuivante}
-          >
-            {LIBELLE_SUIVANT[etapeSuivante(seance)]}
-          </button>
-          {onAfficherClassement !== undefined && seance.position > 0 && (
-            <button type="button" className="bouton-projete bouton-projete-discret" onClick={onAfficherClassement}>
-              {L.afficherClassement}
+        <footer className="ecran-projete-pied">
+          <div className="boutons-projetes">
+            <button
+              type="button"
+              className="bouton-projete bouton-projete-discret"
+              disabled={commandeEnCours || !seance.questionOuverte}
+              onClick={cloreQuestion}
+            >
+              <Icone nom="cadenas" /> {L.clore}
             </button>
-          )}
-          <button
-            type="button"
-            className="bouton-projete bouton-projete-discret bouton-projete-fin"
-            disabled={commandeEnCours}
-            onClick={() => setConfirmeFin(true)}
-          >
-            {L.cloreQuiz}
-          </button>
+            {onAfficherClassement !== undefined && seance.position > 0 && (
+              <button type="button" className="bouton-projete bouton-projete-discret" onClick={onAfficherClassement}>
+                <Icone nom="trophee" /> {L.afficherClassement}
+              </button>
+            )}
+            <button
+              type="button"
+              className="bouton-projete bouton-projete-action"
+              disabled={commandeEnCours || seance.questionOuverte}
+              onClick={questionSuivante}
+            >
+              {LIBELLE_SUIVANT[etapeSuivante(seance)]} <Icone nom="ouvrir" />
+            </button>
+            <button
+              type="button"
+              className="bouton-projete bouton-projete-discret"
+              disabled={commandeEnCours}
+              onClick={() => setConfirmeFin(true)}
+            >
+              {L.cloreQuiz}
+            </button>
+          </div>
+          {!attente && acces}
         </footer>
       )}
     </main>

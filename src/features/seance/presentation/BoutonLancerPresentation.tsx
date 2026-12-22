@@ -24,6 +24,11 @@ interface BoutonLancerPresentationProps extends Omit<OptionsLancerQuiz, 'idQuiz'
    * désactivé, avec l'alerte (E3, QUIZZARD-61). Le serveur fait foi (`422 QUIZ_INCOMPLET`).
    */
   quizPret?: (idQuiz: number) => boolean
+  /**
+   * Demande une confirmation avant de lancer (modifications non enregistrées, QUIZZARD-149) : appelle `continuer` pour
+   * lancer ; absent : lancement direct.
+   */
+  avantLancement?: (continuer: () => void) => void
 }
 
 /**
@@ -31,7 +36,7 @@ interface BoutonLancerPresentationProps extends Omit<OptionsLancerQuiz, 'idQuiz'
  * demandent une décision : reprendre ou terminer la séance ouverte, autoriser l'identité non vérifiée.
  */
 export function BoutonLancerPresentation({
-  quiz, idQuizPropose = null, quizPret = TOUJOURS_PRET, ...options
+  quiz, idQuizPropose = null, quizPret = TOUJOURS_PRET, avantLancement, ...options
 }: BoutonLancerPresentationProps) {
   const [choix, setChoix] = useState<number | null>(null)
   const idQuiz = [choix, idQuizPropose].find((id) => id !== null && quiz.some((q) => q.idQuiz === id))
@@ -73,7 +78,7 @@ export function BoutonLancerPresentation({
           aria-label={enCours ? undefined : L.lancer}
           disabled={idQuiz === null || incomplet || enCours}
           title={incomplet ? L.quizIncomplet : undefined}
-          onClick={lancer}
+          onClick={() => (avantLancement === undefined ? lancer() : avantLancement(lancer))}
         >
           {enCours ? L.lancementEnCours : <><Icone nom="lecture" taille={14} />{L.lancerCourt}</>}
         </button>

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { CibleImageSeance } from '../api/imagesSeance.ts'
 import { delier, relier } from '../domain/question.ts'
 import type { ElementARelier, Lien } from '../domain/question.ts'
+import { BoutonAgrandir } from './BoutonAgrandir.tsx'
 import { ImageSeance } from './ImageSeance.tsx'
 import { LIBELLES_IMAGES } from './libellesImagesSeance.ts'
 
@@ -34,11 +35,15 @@ export function ZoneRelier({ elementsGauche, elementsDroite, liens, onChanger, d
   }
   const image = (e: ElementARelier, cote: 'gauche' | 'droite', rang: number) => e.image && adresseImage && (
     <ImageSeance
-      className={e.libelle === '' ? 'carte-reponse-image carte-reponse-image-seule' : 'carte-reponse-image'}
+      className="carte-reponse-image"
       adresse={adresseImage({ genre: 'ELEMENT', cote, id: e.id })}
       dimensions={e.image}
       alt={LIBELLES_IMAGES.element(rang, cote)}
     />
+  )
+
+  const agrandir = (e: ElementARelier, cote: 'gauche' | 'droite', rang: number) => e.image && adresseImage && (
+    <BoutonAgrandir adresse={adresseImage({ genre: 'ELEMENT', cote, id: e.id })} alt={LIBELLES_IMAGES.element(rang, cote)} />
   )
 
   function toucherGauche(id: number) {
@@ -63,13 +68,13 @@ export function ZoneRelier({ elementsGauche, elementsDroite, liens, onChanger, d
   return (
     <div className="zone-relier">
       {/* TODO(UC9): consigne absente de la spec : libellé à valider. */}
-      <p className="zone-relier-consigne">Touche un élément à gauche, puis un élément à droite.</p>
+      {!desactive && <p className="zone-relier-consigne">Touche un élément à gauche, puis un élément à droite.</p>}
       <div className="zone-relier-colonnes">
         <ul className="zone-relier-colonne" aria-label="Éléments de gauche">
           {elementsGauche.map((e, i) => {
             const lien = liens.find((l) => l.gauche === e.id)
             return (
-              <li key={e.id}>
+              <li key={e.id} className="emplacement-reponse">
                 <button
                   type="button"
                   className="carte-reponse carte-relier"
@@ -87,6 +92,7 @@ export function ZoneRelier({ elementsGauche, elementsDroite, liens, onChanger, d
                   {image(e, 'gauche', i + 1)}
                   <span className="carte-reponse-libelle">{e.libelle}</span>
                 </button>
+                {agrandir(e, 'gauche', i + 1)}
               </li>
             )
           })}
@@ -95,7 +101,7 @@ export function ZoneRelier({ elementsGauche, elementsDroite, liens, onChanger, d
           {elementsDroite.map((e, j) => {
             const lien = liens.find((l) => l.droite === e.id)
             return (
-              <li key={e.id}>
+              <li key={e.id} className="emplacement-reponse">
                 <button
                   type="button"
                   className="carte-reponse carte-relier"
@@ -114,6 +120,7 @@ export function ZoneRelier({ elementsGauche, elementsDroite, liens, onChanger, d
                     <span className="carte-reponse-lettre lettre-1" aria-hidden="true">{numero(lien.gauche)}</span>
                   )}
                 </button>
+                {agrandir(e, 'droite', j + 1)}
               </li>
             )
           })}

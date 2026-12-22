@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import type { LigneClassement } from '../domain/classement.ts'
 import { IndicateurEvolution } from './IndicateurEvolution.tsx'
+import { formaterScore } from './formaterScore.ts'
 import { LIBELLES_CLASSEMENT as L } from './libellesClassement.ts'
 import { useAnimationRangs } from './useAnimationRangs.ts'
 
@@ -21,7 +22,7 @@ export function SuiteClassement({ lignes }: { lignes: readonly LigneClassement[]
           <li key={ligne.cle} className="suite-ligne" data-cle={ligne.cle}>
             <span className="suite-rang">{ligne.rang}</span>
             <span className="suite-pseudo">{ligne.pseudonyme}</span>
-            <span className="suite-score">{ligne.score}</span>
+            <span className="suite-score">{formaterScore(ligne.score)}</span>
             <IndicateurEvolution evolution={ligne.evolution} />
           </li>
         ))}

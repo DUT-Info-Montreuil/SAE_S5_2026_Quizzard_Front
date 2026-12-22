@@ -34,6 +34,24 @@ export function correctionJson(remplacements: object = {}) {
   }
 }
 
+/** Écrans « Après la question » du quiz 3 pour ses deux questions (`GET /api/quiz/3/deroule`, UC14). */
+export function derouleJson(
+  ecrans: { typeEcran: string, rang: number, delaiApresClotureSec: number, parametres?: object }[] = [
+    { typeEcran: 'BONNE_REPONSE', rang: 1, delaiApresClotureSec: 0, parametres: {} },
+    { typeEcran: 'REPARTITION', rang: 2, delaiApresClotureSec: 3, parametres: { afficherPourcentages: true } },
+  ],
+) {
+  return {
+    idQuiz: 3, estNote: false, passageAutomatique: false, delaiPassageAutoSec: null, affichageCours: 'PROJETE_SEUL',
+    ecransParQuestion: [{ idQuestion: 12, ecrans }, { idQuestion: 13, ecrans }], modeModifie: false, modifiable: false,
+  }
+}
+
+/** Message `…/ecran` de la question 12. */
+export function ecranJson(type: string, rang: number, parametres: object = {}) {
+  return { idQuestion: 12, position: 1, type, rang, delaiApresClotureSec: 0, parametres }
+}
+
 /** Réponse HTTP du back. */
 export function reponseJson(corps: unknown, statut = 200): Response {
   return new Response(JSON.stringify(corps), { status: statut, headers: { 'Content-Type': 'application/json' } })

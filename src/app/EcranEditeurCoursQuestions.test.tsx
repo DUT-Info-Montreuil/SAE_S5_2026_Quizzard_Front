@@ -2,7 +2,7 @@
 // s'enregistre dans l'éditeur réel ; « Lancer » tient compte des questions incomplètes. Fausses API, aucun serveur.
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { Route, Routes, useLocation } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ApiEditeurCours } from '../features/cours/application/useEditeurCours.ts'
 import type { Cours, PageInseree } from '../features/cours/domain/cours.ts'
@@ -16,6 +16,7 @@ import type { ContenuEnregistre } from '../features/quiz/domain/contenuQuestion.
 import { DEROULE_EDITE_PAR_DEFAUT } from '../features/quiz/domain/deroule.ts'
 import { ErreurHttp } from '../shared/http/ErreurHttp.ts'
 import { fauxDocumentPdf, installerFauxNavigateur } from '../test/fauxNavigateur.ts'
+import { RouteurDeTest } from '../test/RouteurDeTest.tsx'
 import { EcranEditeurCours } from './EcranEditeurCours.tsx'
 
 const COURS: Cours = { idCours: 7, titre: 'Réseaux', archive: false, version: { idVersion: 3, numero: 2, nbPages: 4 } }
@@ -103,18 +104,20 @@ function Connexion() {
 }
 
 const apiDeroule: ApiDeroule = {
-  lireDeroule: async () => ({ deroule: DEROULE_EDITE_PAR_DEFAUT, modeModifie: false }),
-  enregistrerDeroule: async (_id, deroule) => ({ deroule, modeModifie: false }),
+  lireDeroule: async () => ({ deroule: DEROULE_EDITE_PAR_DEFAUT, modeModifie: false, modifiable: true }),
+  enregistrerDeroule: async (_id, deroule) => ({ deroule, modeModifie: false, modifiable: true }),
 }
 
 const apiDuree: ApiDureeQuiz = {
   lireDuree: async (idQuiz) => ({ idQuiz, dureeParDefautSec: 20, modifiable: true, questions: [] }),
-  definirDuree: async (idQuiz, d) => ({ idQuiz, dureeParDefautSec: d, modifiable: true, questions: [] }),
+  definirDuree: async (idQuiz, d) => ({ idQuiz, dureeParDefautSec: d, modifiable: true, questions: [20, 21, 22].map((idQuestion) => ({
+    idQuestion, dureeSec: idQuestion === 20 ? 30 : null, dureeEffectiveSec: idQuestion === 20 ? 30 : d,
+  })) }),
 }
 
 function monter(apiEditeur = fausseApiEditeur(), api = fausseApiContenus()) {
   render(
-    <MemoryRouter initialEntries={['/cours/7/editeur']}>
+    <RouteurDeTest initialEntries={['/cours/7/editeur']}>
       <Routes>
         <Route
           path="/cours/:idCours/editeur"
@@ -129,8 +132,10 @@ function monter(apiEditeur = fausseApiEditeur(), api = fausseApiContenus()) {
           )}
         />
         <Route path="/connexion" element={<Connexion />} />
+        <Route path="/cours" element={<p>mes cours</p>} />
+        <Route path="/seances/:idSession" element={<p>séance</p>} />
       </Routes>
-    </MemoryRouter>,
+    </RouteurDeTest>,
   )
   return { apiEditeur, api }
 }
@@ -395,6 +400,70 @@ describe('E3 branché sur le barème et la durée (UC13)', () => {
   })
 })
 
+describe('E3 : durée du quiz reportée sur ses questions (QUIZZARD-171)', () => {
+  it('« Enregistrer » : la durée affichée des questions sans durée propre suit, sans recharger', async () => {
+    const { api } = monter()
+    await waitFor(() => expect(api.lireBareme).toHaveBeenCalledTimes(3))
+    await userEvent.click((await screen.findAllByRole('button', { name: /Page de quiz/ }))[1])
+    const duree = await screen.findByRole('textbox', { name: 'Durée maximale' })
+    expect(duree).toHaveAttribute('placeholder', 'Durée du quiz (20 s)')
+    const dureeQuiz = await screen.findByLabelText('Temps par question')
+    await userEvent.clear(dureeQuiz)
+    await userEvent.type(dureeQuiz, '30')
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() => expect(duree).toHaveAttribute('placeholder', 'Durée du quiz (30 s)'))
+    expect(pagesQuiz()[1]).toHaveTextContent('QCM · 30 s')
+    expect(pagesQuiz()[0]).toHaveTextContent('QCM · 30 s')
+    expect(api.lireBareme).toHaveBeenCalledTimes(3)
+  })
+})
+
+describe('E3 : quitter avec des modifications non enregistrées (QUIZZARD-149)', () => {
+  const QUESTION = 'Des modifications ne sont pas enregistrées. Quitter quand même ?'
+  const dialogue = () => screen.queryByRole('dialog', { name: QUESTION })
+  const modifier = async () => {
+    await userEvent.click((await screen.findAllByRole('button', { name: /Page de quiz/ }))[0])
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Énoncé' }), ' bis')
+  }
+
+  it('« ← Mes cours » : confirmation ; « Rester » garde la saisie, « Quitter » part', async () => {
+    monter()
+    await modifier()
+    await userEvent.click(screen.getByRole('link', { name: /Mes cours/ }))
+    expect(dialogue()).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Rester' }))
+    expect(dialogue()).toBeNull()
+    expect(screen.getByRole('textbox', { name: 'Énoncé' })).toHaveValue('Quel protocole ? bis')
+    await userEvent.click(screen.getByRole('link', { name: /Mes cours/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Quitter' }))
+    expect(await screen.findByText('mes cours')).toBeInTheDocument()
+  })
+
+  it('sans modification : départ direct', async () => {
+    monter()
+    await screen.findAllByRole('button', { name: /Page de quiz/ })
+    await userEvent.click(screen.getByRole('link', { name: /Mes cours/ }))
+    expect(await screen.findByText('mes cours')).toBeInTheDocument()
+  })
+
+  it('« Lancer » : confirmation avant de créer la séance, une seule fois', async () => {
+    const faux = vi.fn<typeof fetch>(async (url) => new Response(
+      String(url).endsWith('/sessions') ? '{"idSession":9}' : '{}', { status: String(url).endsWith('/sessions') ? 201 : 404 }))
+    vi.stubGlobal('fetch', faux)
+    const { api } = monter(fausseApiEditeur(), fausseApiContenus({ lireContenu: vi.fn(async (id: number) => qcm(id, 'Quel protocole ?')) }))
+    await waitFor(() => expect(api.lireBareme).toHaveBeenCalledTimes(3))
+    await modifier()
+    const lances = () => faux.mock.calls.filter(([url]) => String(url).endsWith('/sessions'))
+    await userEvent.click(screen.getByRole('button', { name: 'Lancer la présentation' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Rester' }))
+    expect(lances()).toHaveLength(0)
+    await userEvent.click(screen.getByRole('button', { name: 'Lancer la présentation' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Quitter' }))
+    expect(await screen.findByText('séance')).toBeInTheDocument()
+    expect(lances()).toHaveLength(1)
+  })
+})
+
 describe('E3 : image d\'une réponse (QUIZZARD-147)', () => {
   it('image choisie pour la proposition B : téléversée, puis envoyée avec « Enregistrer » sur cette proposition seulement', async () => {
     const api = fausseApiContenus({
@@ -428,12 +497,12 @@ describe('E3 : supprimer la question d\'une page de quiz (QUIZZARD-143)', () => 
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Énoncé' })).not.toHaveValue(''))
   }
 
-  it('« Supprimer la question » sous l\'aperçu, à côté de « Retirer » ; confirmé : DELETE, pages relues, éditeur vidé', async () => {
+  it('« Supprimer la question » sous l\'aperçu, sans « Retirer » (QUIZZARD-183) ; confirmé : DELETE, pages relues, éditeur vidé', async () => {
     const apiEditeur = fausseApiEditeur()
     const { api } = monter(apiEditeur)
     await ouvrir(0)
     const actions = screen.getByRole('group', { name: 'Actions sur la page de quiz' })
-    expect(within(actions).getByRole('button', { name: 'Retirer' })).toBeInTheDocument()
+    expect(within(actions).queryByRole('button', { name: 'Retirer' })).toBeNull()
     apiEditeur.lirePagesInserees.mockResolvedValueOnce(PAGES.slice(1))
     await userEvent.click(within(actions).getByRole('button', { name: 'Supprimer la question' }))
     const dialogue = screen.getByRole('dialog', { hidden: true })

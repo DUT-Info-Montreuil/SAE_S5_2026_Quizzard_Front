@@ -34,8 +34,10 @@ interface Props {
   onDemanderRetrait(): void
   onConfirmerRetrait(): void
   onDemanderDeplacement(): void
-  /** Bouton « Insérer un quiz ici » choisi pendant un déplacement. */
+  /** Bouton « Insérer une page » choisi pendant un déplacement. */
   onDeplacerVers(emplacement: Emplacement): void
+  /** Page insérée déposée dans un espace (QUIZZARD-185) ; absent : pas de glisser-déposer. */
+  onGlisserVers?(idPage: number, emplacement: Emplacement): void
   /**
    * « Supprimer la question » de la page de quiz sélectionnée (QUIZZARD-143) ; sans eux (démo de l'UC3), pas de bouton.
    */
@@ -51,11 +53,13 @@ interface Props {
    * - `retour` : lien de retour vers l'écran d'origine (« ← Mes cours », QUIZZARD-142), aussi quand le cours ne se
    *   charge pas ;
    * - `actionsEntete` : éléments 9 à 11 de l'en-tête ;
+   * - `dialogueDepart` : confirmation avant de quitter E3 (QUIZZARD-149) ;
    * - `barreQuiz`, `apercuQuiz`, `panneau` : page de quiz sélectionnée (éléments 4 à 8 et 12 à 18).
    * Absents : emplacements vides « hors périmètre », comme pour l'UC3.
    */
   retour?: ReactNode
   actionsEntete?: ReactNode
+  dialogueDepart?: ReactNode
   /**
    * Lecture des classements de l'enseignant (UC11) : le dialogue propose alors aussi une page de classement. Fournie par
    * l'assemblage (`app`), `cours` ne connaît pas `classement` (CLAUDE.md, règle 1). Absente : quiz seulement (UC3).
@@ -77,7 +81,7 @@ const aucuneAction = () => undefined
  */
 export function EditeurCours(props: Props) {
   const { etat, rendrePage } = props
-  // Bouton « Insérer un quiz ici », « Retirer » ou « Déplacer » cliqué : il reprend le focus quand l'opération se
+  // Bouton « Insérer une page », « Retirer » ou « Déplacer » cliqué : il reprend le focus quand l'opération se
   // termine (annulée, réussie ou refusée), une fois les boutons réactivés ; pendant l'envoi il est désactivé et ne
   // peut pas le recevoir. Disparu (page retirée) : le focus n'est pas déplacé.
   const [boutonOuvrant, setBoutonOuvrant] = useState<HTMLElement | null>(null)
@@ -175,6 +179,10 @@ export function EditeurCours(props: Props) {
         insertionAffichee={pret !== null}
         insertionDesactivee={!emplacementsActifs(etat)}
         onSelectionner={props.onSelectionner}
+        onGlisser={props.onGlisserVers === undefined || !insertionPossible(etat) ? undefined : (idPage, emplacement) => {
+          setBoutonOuvrant(null)
+          props.onGlisserVers?.(idPage, emplacement)
+        }}
         onInserer={(emplacement, bouton) => {
           // Déplacement : le focus reviendra au bouton « Déplacer », toujours affiché.
           if (deplacementEnCours) return props.onDeplacerVers(emplacement)
@@ -185,7 +193,6 @@ export function EditeurCours(props: Props) {
       {pret?.insertion.nom === 'CHOIX_CONTENU' && (
         <DialogueChoixContenu
           quiz={pret.quiz}
-          idQuizPropose={pret.insertion.idQuizPropose}
           idClassementPropose={pret.insertion.idClassementPropose}
           chargerClassements={props.onConfirmerClassement === undefined ? undefined : props.chargerClassements}
           onSessionExpiree={props.onSessionExpiree ?? aucuneAction}
@@ -194,6 +201,7 @@ export function EditeurCours(props: Props) {
           onAnnuler={props.onAnnulerChoix}
         />
       )}
+      {props.dialogueDepart}
       {pret?.insertion.nom === 'CONFIRMATION_SUPPRESSION' && props.onConfirmerSuppression && (
         <DialogueSuppressionQuestion
           titreQuiz={pret.insertion.page.titreQuiz ?? ''}

@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { installerFauxDialogue } from '../../../test/fauxNavigateur.ts'
 import { questionARelier, questionQcm } from '../../../test/fabriques.ts'
 import type { CibleImageSeance } from '../api/imagesSeance.ts'
 import type { Lien, Question, ReponseSaisie } from '../domain/question.ts'
@@ -121,9 +122,33 @@ describe('E8 : affichage', () => {
     expect(screen.getByRole('button', { name: '1. Image de l\'élément 1 à gauche' })).toBeInTheDocument()
   })
 
+  it('« Agrandir » ouvre l\'image en grand sans choisir la réponse, et un clic revient à la question (QUIZZARD-189)', async () => {
+    installerFauxDialogue()
+    // Le navigateur émet « close » à la fermeture ; le faux dialogue de jsdom, pas toujours.
+    vi.spyOn(HTMLDialogElement.prototype, 'close').mockImplementation(function (this: HTMLDialogElement) {
+      this.removeAttribute('open')
+      fireEvent(this, new Event('close'))
+    })
+    const onChangerSaisie = vi.fn()
+    afficher(questionQcm({
+      propositions: [
+        { idProposition: 41, libelle: 'LDAP', image: { largeur: 600, hauteur: 400 } },
+        { idProposition: 42, libelle: 'SMTP' },
+      ],
+    }), { onChangerSaisie })
+    await userEvent.click(screen.getByRole('button', { name: 'Agrandir : Image de la réponse A' }))
+    const grand = screen.getByRole('dialog', { name: 'Image de la réponse A' })
+    expect(grand.querySelector('img')).toHaveAttribute('src', adresse({ genre: 'PROPOSITION', idProposition: 41 }))
+    await userEvent.click(screen.getByRole('button', { name: 'Fermer l\'image' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(onChangerSaisie).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Agrandir : Image de la réponse B' })).toBeNull()
+  })
+
   it('aucune image si le champ est absent', () => {
     afficher(questionQcm())
-    expect(document.querySelector('img')).toBeNull()
+    // Seule image de l'écran : le logo de l'IUT.
+    expect(screen.getAllByRole('img').map((image) => image.getAttribute('alt'))).toEqual(['IUT de Montreuil'])
   })
 
   it('QCM sans choixMultiple : boutons radio (un seul choix)', () => {
