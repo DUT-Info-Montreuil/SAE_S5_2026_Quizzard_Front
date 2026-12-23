@@ -39,8 +39,14 @@ export const LIBELLES_RESULTATS = {
   reussi: 'de réussite',
   nonReussi: 'non réussi',
   colSeances: 'Séances',
-  sansSeance: (titres: readonly string[]) => `Sans séance terminée : ${titres.join(', ')}.`,
-  aucuneSeanceClassement: 'Aucune séance terminée pour ces quiz.',
+  sansSeance: (titres: readonly string[]) => `Sans séance jouée : ${titres.join(', ')}.`,
+  aucuneSeanceClassement: 'Aucune séance jouée pour ces quiz.',
+  // Séance terminée qui a eu au moins un participant : la seule que le classement compte.
+  seancesJouees: 'Séances jouées',
+  // Points d'un étudiant (QUIZZARD-225)
+  detailEtudiant: (pseudonyme: string) => `Points de ${pseudonyme} par séance`,
+  chargementDetail: 'Chargement du détail…',
+  detailIndisponible: 'Le détail de cet étudiant n\'est pas disponible. Ouvrez une séance pour voir ses points.',
   aucunParticipantClassement: 'Aucun participant dans ce classement.',
   // États
   chargementSeances: 'Chargement des séances…',

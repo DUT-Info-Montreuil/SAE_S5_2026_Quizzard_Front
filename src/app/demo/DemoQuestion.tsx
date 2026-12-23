@@ -30,6 +30,9 @@ function preparerDemo() {
     async lireMonRang() {
       return { position: 0, rang: null, nombreParticipants: 24, evolution: 0, points: 0, scoreTotal: 0 }
     },
+    async consulterSession() {
+      return { resultat: 'ECHEC_RESEAU' }
+    },
     async lireEtat() {
       const ouverte = question !== null && Date.now() < question.echeance
       const etat = convertirResynchronisation({ question: ouverte ? question : null, dejaRepondu: repondu })

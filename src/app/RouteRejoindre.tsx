@@ -1,4 +1,4 @@
-import { Navigate, useNavigate, useParams } from 'react-router'
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { lireJeton } from '../features/seance/application/jetonParticipant.ts'
 import { PageRejoindre } from '../features/seance/presentation/PageRejoindre.tsx'
 
@@ -13,7 +13,14 @@ const routeQuestion = (codeAcces: string) => `/rejoindre/${encodeURIComponent(co
 export function RouteRejoindre() {
   const { codeAcces = '' } = useParams()
   const navigate = useNavigate()
+  const { state } = useLocation() as { state: { sessionExpiree?: boolean } | null }
   if (lireJeton(codeAcces) !== null) return <Navigate to={routeQuestion(codeAcces)} replace />
 
-  return <PageRejoindre codeAcces={codeAcces} onRejoint={() => navigate(routeQuestion(codeAcces), { replace: true })} />
+  return (
+    <PageRejoindre
+      codeAcces={codeAcces}
+      sessionExpiree={state?.sessionExpiree === true}
+      onRejoint={() => navigate(routeQuestion(codeAcces), { replace: true })}
+    />
+  )
 }

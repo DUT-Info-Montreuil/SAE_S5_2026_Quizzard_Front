@@ -12,21 +12,23 @@ import { EcranQuestion } from './EcranQuestion.tsx'
 import { EcranResultat } from './EcranResultat.tsx'
 import './ecranEtudiant.css'
 
-interface PageQuestionProps extends OptionsRepondreQuestion {
-  /** Retour vers E7 « Rejoindre » (session expirée). */
+interface PageQuestionProps extends Omit<OptionsRepondreQuestion, 'onSessionExpiree'> {
+  /** Retour vers E7 « Rejoindre » : automatique quand la session expire (QUIZZARD-226). */
   onRejoindre: () => void
 }
 
 /** Route de l'étudiant pendant une séance : E8 « Question » ou E9 « Résultat », selon l'état de `useRepondreQuestion`. */
 export function PageQuestion({ onRejoindre, ...options }: PageQuestionProps) {
-  const { etat, saisie, changerSaisie, tempsRestantMs, arriveeEnCours, valider, adresseImage } = useRepondreQuestion(options)
+  const { etat, saisie, changerSaisie, tempsRestantMs, arriveeEnCours, valider, adresseImage } = useRepondreQuestion({
+    ...options, onSessionExpiree: onRejoindre,
+  })
   const { ecran } = etat
   // Question close gardée après la clôture : sa bonne réponse et ses images sur E9 (QUIZZARD-157).
   const questionClose = etat.question ?? null
   // Lue une fois : elle est effacée du stockage à la fin de la séance.
   const [inscription] = useState(() => lireInscription(options.codeAcces))
   // Réponse enregistrée à la question encore affichée : E8 reste, en lecture seule, jusqu'à la clôture (QUIZZARD-188).
-  // Réponse inconnue de l'appareil (envoyée depuis un autre onglet) : E9 confirme, sans montrer une réponse vide.
+  // Réponse inconnue de l'appareil (envoyée depuis un autre appareil) : E9 confirme, sans montrer une réponse vide.
   const questionConfirmee = ecran.nom === 'CONFIRMEE' && questionClose?.idQuestion === ecran.idQuestion
     && saisie !== null && reponseComplete(questionClose, saisie)
     ? questionClose

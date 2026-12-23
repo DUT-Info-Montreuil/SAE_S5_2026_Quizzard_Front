@@ -7,10 +7,11 @@ import type { ApiResultatsClassement } from '../application/useResultatsClasseme
 import { formaterScore } from '../domain/formats.ts'
 import { filtrerParticipants } from '../domain/resultat.ts'
 import { quizSansSeance } from '../domain/resultatsClassement.ts'
-import type { ClassementResultats, LigneClassement } from '../domain/resultatsClassement.ts'
+import type { ClassementResultats } from '../domain/resultatsClassement.ts'
 import { BlocErreur } from './BlocErreur.tsx'
 import { LIBELLES_RESULTATS as L } from './libellesResultats.ts'
 import './resultats.css'
+import { TableauParticipantsClassement } from './TableauParticipantsClassement.tsx'
 import { TableauSeances } from './TableauSeances.tsx'
 
 interface Props {
@@ -28,7 +29,7 @@ function Cartes({ classement, nbSeances }: { classement: ClassementResultats, nb
   const cartes = [
     { titre: L.participants, valeur: classement.nombreParticipants },
     { titre: L.quizRelies, valeur: classement.nbQuiz },
-    ...(nbSeances === null ? [] : [{ titre: L.seancesTitre, valeur: nbSeances }]),
+    ...(nbSeances === null ? [] : [{ titre: L.seancesJouees, valeur: nbSeances }]),
     ...(classement.lignes.length === 0 ? [] : [{ titre: L.meilleurScore, valeur: classement.lignes[0].scoreTotal }]),
   ]
   return (
@@ -43,44 +44,11 @@ function Cartes({ classement, nbSeances }: { classement: ClassementResultats, nb
   )
 }
 
-/** Participants, comme dans E10 : nombre de séances à la place des points par question, que le serveur ne donne pas. */
-function Participants({ lignes, total }: { lignes: readonly LigneClassement[], total: number }) {
-  return (
-    <div className="resultats-participants">
-      {lignes.length !== total && <p className="resultats-participants-compte" role="status">{L.etudiantsAffiches(lignes.length, total)}</p>}
-      <div className="resultats-participants-zone" tabIndex={0} role="region" aria-label={L.parParticipant}>
-        <table>
-          <caption className="visuellement-cache">{L.parParticipant}</caption>
-          <thead>
-            <tr>
-              <th scope="col" className="col-rang">{L.colRang}</th>
-              <th scope="col" className="col-pseudo">{L.colPseudo}</th>
-              <th scope="col" className="col-points">{L.colSeances}</th>
-              <th scope="col" className="col-total">{L.colTotal}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {/* Deux personnes peuvent porter le même pseudonyme : clé par position. */}
-            {lignes.map((l, i) => (
-              <tr key={i}>
-                <th scope="row" className="col-rang">{l.rang}</th>
-                <td className="col-pseudo">{l.pseudonyme}</td>
-                <td className="col-points">{l.nombreSeances}</td>
-                <td className="col-total">{formaterScore(l.scoreTotal)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {lignes.length === 0 && <p className="resultats-vide">{total === 0 ? L.aucunParticipantClassement : L.aucunEtudiant}</p>}
-      </div>
-    </div>
-  )
-}
-
 /**
  * E10Bis « Résultats d'un classement » (QUIZZARD-223), sur le modèle de E10 (maquette, figure 38) : en-tête avec
  * « Étudiant… » et le choix du classement, titre et résumé, cartes, une ligne par séance au lieu d'une ligne par question,
- * tableau des participants. Pseudonymes seulement : la route du classement ne donne aucune identité.
+ * tableau des participants, qui ouvre les points d'un étudiant par séance et par question (QUIZZARD-225). Pseudonymes
+ * seulement : la route du classement ne donne aucune identité.
  */
 export function EcranResultatsClassement({ idClassement, api, onNonConnecte, onChoisir }: Props) {
   const r = useResultatsClassement(idClassement, api, onNonConnecte)
@@ -135,11 +103,17 @@ export function EcranResultatsClassement({ idClassement, api, onNonConnecte, onC
             <Cartes classement={classement} nbSeances={seances?.length ?? null} />
             {r.seances.phase === 'CHARGEMENT' && <p role="status">{L.chargementSeances}</p>}
             {r.seances.phase === 'ERREUR' && <BlocErreur erreur={r.seances.erreur} onReessayer={r.rechargerSeances} />}
-            {seances !== null && seances.length > 0 && <TableauSeances seances={seances} syntheses={r.syntheses} />}
+            {seances !== null && seances.length > 0 && <TableauSeances seances={seances} resultats={r.resultats} />}
             {seances?.length === 0
               ? <p className="resultats-vide">{L.aucuneSeanceClassement}</p>
               : sansSeance.length > 0 && <p className="resultats-resume">{L.sansSeance(sansSeance.map((q) => q.titre))}</p>}
-            <Participants lignes={filtrerParticipants(classement.lignes, etudiant)} total={classement.lignes.length} />
+            <TableauParticipantsClassement
+              lignes={filtrerParticipants(classement.lignes, etudiant)}
+              total={classement.lignes.length}
+              seances={seances}
+              enChargement={r.seances.phase === 'CHARGEMENT'}
+              resultats={r.resultats}
+            />
           </section>
         )}
       </main>

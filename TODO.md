@@ -101,6 +101,9 @@ En place (plan [`docs/plans/UC8-rejoindre-quiz.md`](docs/plans/UC8-rejoindre-qui
   suppression automatique n'est pas encore codée côté back). Liée aussi depuis E1 (UC1) ; à lier depuis la connexion
   LDAP d'un étudiant (UC15) ; la page tutoie, comme les écrans étudiant.
 
+- QUIZZARD-80 : faire valider par l'équipe `localStorage` et la durée de 24 h (le plan UC8 avait retenu `sessionStorage`).
+  Appareil partagé : l'étudiant suivant qui ouvre le même lien pendant la séance reprend la place du précédent.
+
 ## UC10 « Créer un classement » (E4)
 
 En place, aligné sur le contrat du back (`docs/API.md` du back, §3.6). Reste :

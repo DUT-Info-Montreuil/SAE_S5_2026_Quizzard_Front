@@ -1,8 +1,8 @@
 // E10Bis « Résultats d'un classement » (QUIZZARD-223) :
 // - le classement (résumé, participants) est lu d'abord ; son échec remplace l'écran ;
 // - puis les séances terminées de ses quiz, une lecture par cours ; leur échec laisse le tableau des participants ;
-// - puis les moyennes de chaque séance, dans ses résultats (`GET /api/sessions/{idSession}/resultats`) : une séance
-//   illisible garde un tiret, sans bloquer le reste.
+// - puis les résultats de chaque séance (`GET /api/sessions/{idSession}/resultats`) : moyennes, et points de chaque
+//   participant par question (QUIZZARD-225) ; une séance illisible garde un tiret, sans bloquer le reste.
 // Le classement et la liste des classements viennent de l'assemblage (`app`) : `resultat` ne connaît pas `classement`.
 
 import { useEffect, useEffectEvent, useState } from 'react'
@@ -12,7 +12,7 @@ import { lireErreurResultat } from '../domain/erreursResultat.ts'
 import type { ErreurResultat } from '../domain/erreursResultat.ts'
 import { seancesDuClassement } from '../domain/resultatsClassement.ts'
 import type {
-  ClassementChoisissable, ClassementResultats, SeanceDuClassement, SynthesesParSeance,
+  ClassementChoisissable, ClassementResultats, ResultatsParSeance, SeanceDuClassement,
 } from '../domain/resultatsClassement.ts'
 
 export interface ApiResultatsClassement {
@@ -31,7 +31,7 @@ export type Lecture<T> =
 export function useResultatsClassement(idClassement: number, api: ApiResultatsClassement, onNonConnecte: () => void) {
   const [classement, setClassement] = useState<Lecture<ClassementResultats>>({ phase: 'CHARGEMENT' })
   const [seances, setSeances] = useState<Lecture<SeanceDuClassement[]>>({ phase: 'CHARGEMENT' })
-  const [syntheses, setSyntheses] = useState<SynthesesParSeance>({})
+  const [resultats, setResultats] = useState<ResultatsParSeance>({})
   const [classements, setClassements] = useState<ClassementChoisissable[]>([])
   const [essaiClassement, setEssaiClassement] = useState(0)
   const [essaiSeances, setEssaiSeances] = useState(0)
@@ -82,10 +82,12 @@ export function useResultatsClassement(idClassement: number, api: ApiResultatsCl
         setSeances({ phase: 'PRETE', donnees })
         for (const { idSession } of donnees) {
           api.lireResultats(idSession, signal).then(
-            ({ synthese }) => {
-              if (!signal.aborted) setSyntheses((s) => ({ ...s, [idSession]: synthese }))
+            (lus) => {
+              if (!signal.aborted) setResultats((r) => ({ ...r, [idSession]: lus }))
             },
-            () => undefined,
+            () => {
+              if (!signal.aborted) setResultats((r) => ({ ...r, [idSession]: null }))
+            },
           )
         }
       },
@@ -100,7 +102,7 @@ export function useResultatsClassement(idClassement: number, api: ApiResultatsCl
   return {
     classement,
     seances,
-    syntheses,
+    resultats,
     classements,
     rechargerClassement: () => {
       setClassement({ phase: 'CHARGEMENT' })

@@ -201,7 +201,7 @@ Bloquants trouvés à la relecture de B1 à B8, reproduits par un test avant cor
 | # | Question | Choix provisoire |
 |---|---|---|
 | U1 | `ERREUR_SERVEUR` est-il corrigeable ? | Oui, s'il reste du temps |
-| U2 | `JETON_INVALIDE` : afficher E9 (UC9) ou revenir à E7 (`docs/API.md` du front) ? | E9 + suppression du jeton |
+| U2 | `JETON_INVALIDE` : afficher E9 (UC9) ou revenir à E7 (`docs/API.md` du front) ? | E9 + suppression du jeton. **Tranché par QUIZZARD-226** : retour à E7 avec le message (dossier UC12) |
 | U3 | Libellés exacts de E9 (temps écoulé sans réponse, attente) : absents de la spec | Aucun, à fournir |
 | U4 | Comment tester sans back et sans E7 ? | À décider |
 | U5 | Message d'une panne réseau sans réponse HTTP | Aucun, à fournir |

@@ -348,6 +348,27 @@ body:has(.ecran-resultats) { margin: 0; background: var(--couleur-fond); }
   & .resultats-participants thead .col-identite,
   & .resultats-participants thead .col-pseudo { z-index: 3; }
 
+  /* E10Bis (QUIZZARD-225) : le pseudo ouvre les points de l'étudiant, une ligne par séance */
+  & .etudiant-bouton {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  & .etudiant-bouton:hover { text-decoration: underline; }
+  & .resultats-participants .etudiant-detail { padding-left: calc(var(--largeur-rang) + 14px); background: var(--couleur-structure-claire); white-space: normal; }
+  & .etudiant-seances { display: grid; gap: var(--espace-petit); margin: 0; padding: 0; list-style: none; }
+  & .etudiant-seances li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+  & .etudiant-seances .seance-lien { font-weight: 600; }
+  & .etudiant-seances .etudiant-total { margin-left: auto; font-weight: 700; }
+
   & .etiquette-non-verifiee {
     display: inline-flex;
     align-items: center;

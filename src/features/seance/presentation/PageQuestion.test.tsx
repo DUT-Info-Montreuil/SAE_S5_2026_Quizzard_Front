@@ -44,14 +44,14 @@ function fauxBack(delaiMs = 300) {
 const envois = (faux: ReturnType<typeof fauxBack>) =>
   faux.mock.calls.filter(([url, options]) => String(url).endsWith('/reponses') && options?.method === 'POST')
 
-function monter(scenario: EvenementFactice[]) {
+function monter(scenario: EvenementFactice[], onRejoindre = () => {}) {
   render(
     <StrictMode>
       <PageQuestion
         codeAcces={CODE}
         jetonParticipant="jeton"
         creerClient={() => creerClientFactice(scenario)}
-        onRejoindre={() => {}}
+        onRejoindre={onRejoindre}
       />
     </StrictMode>,
   )
@@ -187,6 +187,34 @@ describe('PageQuestion', () => {
       await avancer(2000)
       expect(lectures(faux)).toBe(2)
       expect(screen.getByText(/\+\s?820/)).toBeInTheDocument()
+    })
+  })
+
+  describe('jeton refusé (QUIZZARD-226)', () => {
+    const RANG = { position: 2, rang: 3, nombreParticipants: 24, evolution: 0, points: 0, scoreTotal: 820 }
+    /** Rang connu à la connexion, puis jeton refusé ; la séance est relue avec `etat`. */
+    const monterAvecRang = async (etat: string) => {
+      vi.stubGlobal('fetch', vi.fn<typeof fetch>(async (url) => {
+        const chemin = String(url)
+        if (chemin.endsWith('/etat')) return new Response(JSON.stringify({ question: null }), { status: 200 })
+        if (chemin.endsWith('/classement/moi')) return new Response(JSON.stringify(RANG), { status: 200 })
+        return new Response(JSON.stringify({ titreCours: 'C', titreQuiz: 'Q', estNotee: false, etat }), { status: 200 })
+      }))
+      const onRejoindre = vi.fn()
+      monter([{ delaiMs: 1000, type: 'refus', message: 'JETON_INVALIDE' }], onRejoindre)
+      await avancer(2000)
+      return onRejoindre
+    }
+
+    it('séance terminée (téléphone en veille à la fin) : E9 garde le dernier rang, pas de retour à E7', async () => {
+      const onRejoindre = await monterAvecRang('CLOTUREE')
+      expect(screen.getByText('Le quiz est terminé.')).toBeInTheDocument()
+      expect(screen.getByText(/820/)).toBeInTheDocument()
+      expect(onRejoindre).not.toHaveBeenCalled()
+    })
+
+    it('séance toujours en cours : retour à E7', async () => {
+      expect(await monterAvecRang('EN_COURS')).toHaveBeenCalledOnce()
     })
   })
 

@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { formaterDateCourte, formaterTaux, formaterTemps } from '../domain/formats.ts'
-import type { SeanceDuClassement, SynthesesParSeance } from '../domain/resultatsClassement.ts'
+import type { ResultatsParSeance, SeanceDuClassement } from '../domain/resultatsClassement.ts'
 import { LIBELLES_RESULTATS as L } from './libellesResultats.ts'
 
 /** Barre du taux de réussite moyen, dessinée comme la répartition d'une question ; jamais la couleur seule (légende). */
@@ -27,9 +27,9 @@ function BarreReussite({ taux }: { taux: number | null }) {
  * E10Bis : une ligne par séance, à la place des lignes par question de E10 (mêmes styles) : quiz (ouvre la séance dans
  * E10), cours et date, réussite moyenne et temps moyen donnés par le serveur. Valeur absente ou pas encore lue : tiret.
  */
-export function TableauSeances({ seances, syntheses }: {
+export function TableauSeances({ seances, resultats }: {
   seances: readonly SeanceDuClassement[]
-  syntheses: SynthesesParSeance
+  resultats: ResultatsParSeance
 }) {
   return (
     <div className="resultats-tableau-questions">
@@ -51,7 +51,7 @@ export function TableauSeances({ seances, syntheses }: {
         </thead>
         <tbody>
           {seances.map((s, i) => {
-            const synthese = syntheses[s.idSession]
+            const synthese = resultats[s.idSession]?.synthese
             return (
               <tr key={s.idSession}>
                 <th scope="row" className="question-cellule">
