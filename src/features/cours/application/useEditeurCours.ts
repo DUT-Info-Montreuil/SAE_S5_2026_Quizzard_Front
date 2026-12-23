@@ -74,7 +74,6 @@ const ouvrirAvecPdfJs = async (donnees: ArrayBuffer) =>
 /** Ce que la requête d'insertion (quiz ou classement) reçoit du hook. */
 interface ContexteInsertion {
   idVersion: number
-  emplacement: Emplacement
   repereTexte: string | undefined
   signal: AbortSignal
 }
@@ -83,9 +82,11 @@ export interface EditeurCoursConnecte {
   etat: EtatEditeur
   rendrePage: DocumentPdf['rendrePage']
   onSelectionner(selection: Selection): void
+  /** « Question » du menu d'ajout (QUIZZARD-228) : insérée tout de suite ; `idQuiz` null : nouveau quiz. */
+  onInsererQuestion(emplacement: Emplacement, idQuiz: number | null): void
+  /** « Classement » du menu d'ajout : ouvre le dialogue de choix du classement. */
   onOuvrirChoix(emplacement: Emplacement): void
   onAnnulerChoix(): void
-  onConfirmer(idQuiz: number | null): void
   /** UC11 : insérer le classement choisi dans le dialogue. */
   onConfirmerClassement(idClassement: number): void
   /** 401 sur la liste des classements du dialogue : retour à l'écran de connexion. */
@@ -166,15 +167,18 @@ export function useEditeurCours(idCours: number, options: OptionsEditeurCours = 
   }, [])
 
   /**
-   * Insertion d'un quiz ou d'un classement (`debut` : CONFIRMER ou CONFIRMER_CLASSEMENT). `envoyerRequete` renvoie
+   * Insertion d'un quiz ou d'un classement (`debut` : INSERER_QUESTION ou CONFIRMER_CLASSEMENT). `envoyerRequete` renvoie
    * l'action du reducer (201 ou refus), ou `null` quand le serveur n'a pas répondu : les pages sont alors relues (la page
    * a peut-être été créée), jamais de renvoi.
    */
-  async function inserer(debut: ActionEditeur, envoyerRequete: (contexte: ContexteInsertion) => Promise<ActionEditeur | null>) {
+  async function inserer(
+    debut: ActionEditeur,
+    emplacement: Emplacement,
+    envoyerRequete: (contexte: ContexteInsertion) => Promise<ActionEditeur | null>,
+  ) {
     const pdf = documentPdf.current
-    if (insertionEnCours.current || pdf === null || etat.nom !== 'PRET' || etat.insertion.nom !== 'CHOIX_CONTENU') return
+    if (insertionEnCours.current || pdf === null || etat.nom !== 'PRET') return
     insertionEnCours.current = true
-    const { emplacement } = etat.insertion
     const { idVersion } = etat.cours.version
     const controleur = new AbortController()
     annulationInsertion.current = controleur
@@ -184,7 +188,7 @@ export function useEditeurCours(idCours: number, options: OptionsEditeurCours = 
     try {
       const repereTexte = await extraireRepere(pdf, emplacement.numeroPage)
       if (signal.aborted) return
-      const action = await envoyerRequete({ idVersion, emplacement, repereTexte, signal })
+      const action = await envoyerRequete({ idVersion, repereTexte, signal })
       if (action !== null) {
         envoyer(action)
       } else {
@@ -202,8 +206,9 @@ export function useEditeurCours(idCours: number, options: OptionsEditeurCours = 
     }
   }
 
-  function confirmer(idQuiz: number | null) {
-    void inserer({ type: 'CONFIRMER', idQuiz }, async ({ idVersion, emplacement, repereTexte, signal }) => {
+  function insererQuestion(emplacement: Emplacement, idQuiz: number | null) {
+    if (!insertionPossible(etat)) return
+    void inserer({ type: 'INSERER_QUESTION', emplacement, idQuiz }, emplacement, async ({ idVersion, repereTexte, signal }) => {
       const resultat = await api.insererPageQuiz(idCours, { idVersion, emplacement, idQuiz, repereTexte }, signal)
       if (resultat.resultat === 'REUSSIE') return { type: 'INSERTION_REUSSIE', reponse: resultat.reponse }
       return resultat.resultat === 'REFUSEE' ? { type: 'INSERTION_REFUSEE', erreur: resultat.erreur } : null
@@ -211,7 +216,9 @@ export function useEditeurCours(idCours: number, options: OptionsEditeurCours = 
   }
 
   function confirmerClassement(idClassement: number) {
-    void inserer({ type: 'CONFIRMER_CLASSEMENT', idClassement }, async ({ idVersion, emplacement, repereTexte, signal }) => {
+    if (etat.nom !== 'PRET' || etat.insertion.nom !== 'CHOIX_CLASSEMENT') return
+    const { emplacement } = etat.insertion
+    void inserer({ type: 'CONFIRMER_CLASSEMENT', idClassement }, emplacement, async ({ idVersion, repereTexte, signal }) => {
       const resultat = await api.insererPageClassement(idCours, { idVersion, emplacement, idClassement, repereTexte }, signal)
       if (resultat.resultat === 'REUSSIE') return { type: 'INSERTION_CLASSEMENT_REUSSIE', reponse: resultat.reponse }
       return resultat.resultat === 'REFUSEE' ? { type: 'INSERTION_REFUSEE', erreur: resultat.erreur } : null
@@ -299,9 +306,9 @@ export function useEditeurCours(idCours: number, options: OptionsEditeurCours = 
     etat,
     rendrePage,
     onSelectionner: (selection) => envoyer({ type: 'SELECTIONNER', selection }),
+    onInsererQuestion: insererQuestion,
     onOuvrirChoix: (emplacement) => envoyer({ type: 'OUVRIR_CHOIX', emplacement }),
     onAnnulerChoix: () => envoyer({ type: 'ANNULER_CHOIX' }),
-    onConfirmer: confirmer,
     onConfirmerClassement: confirmerClassement,
     onSessionExpiree: () => envoyer({ type: 'SESSION_EXPIREE' }),
     // Ignoré par le reducer pendant l'envoi (D12) ; sinon l'effet de chargement relit tout (D14).

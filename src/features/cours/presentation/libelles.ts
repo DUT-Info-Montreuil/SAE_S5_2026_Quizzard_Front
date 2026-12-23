@@ -12,7 +12,7 @@ export const LIBELLES = {
   page: (numeroPage: number) => `Page ${numeroPage}`,
   pageQuiz: 'Page de quiz',
   pageClassement: 'Page de classement',
-  // Bouton « + » (élément 3) : quiz ou classement, d'où un libellé générique (QUIZZARD-155), aussi titre du dialogue.
+  // Bouton « + » (élément 3) : question ou classement, d'où un libellé générique (QUIZZARD-155), aussi nom du menu.
   insererPage: 'Insérer une page',
   insererAvant: (numeroPage: number) => `Insérer une page avant la page ${numeroPage}`,
   insererApres: (numeroPage: number) => `Insérer une page après la page ${numeroPage}`,
@@ -20,9 +20,11 @@ export const LIBELLES = {
   // Poignée d'une page insérée (QUIZZARD-185).
   glisser: 'Glisser pour déplacer',
   insertionEnCours: 'Insertion en cours…',
-  choixQuizTitre: 'Choisir le quiz',
-  choixQuizLegende: 'Quiz de la nouvelle page',
-  nouveauQuiz: 'Nouveau quiz',
+  // Menu du « + » (QUIZZARD-228).
+  // TODO(UC3): libellés provisoires, à valider avec l'équipe ; l'UC3 prévoit encore de choisir le quiz.
+  ajouterQuestion: 'Question',
+  ajouterClassement: 'Classement',
+  ajouterQuestionNouveauQuiz: 'Question dans un nouveau quiz',
   inserer: 'Insérer',
   annuler: 'Annuler',
   apercu: 'Aperçu de la page',
@@ -47,11 +49,11 @@ export const LIBELLES = {
   // Détail d'une page de classement dans la bande des pages (maquette : « Classement · cumulé »).
   classement: 'Classement',
 
-  // UC11 « Intégrer le classement au cours » : dialogue d'insertion à deux sections (quiz ou classement), retrait d'une
-  // page de classement. « Aucun classement » est le texte du dossier (étapes fonctionnelles, N4) ; les autres libellés
+  // UC11 « Intégrer le classement au cours » : dialogue de choix du classement, retrait d'une page de
+  // classement. « Aucun classement » est le texte du dossier (étapes fonctionnelles, N4) ; les autres libellés
   // sont absents de la spec.
   // TODO(UC11): libellés provisoires, à valider avec l'auteur de l'UC11 (plan UC11, question U1).
-  typePageLegende: 'Type de page',
+  choixClassementTitre: 'Choisir le classement',
   classementsLegende: 'Classement de la nouvelle page',
   classementsChargement: 'Chargement des classements…',
   aucunClassement: 'Aucun classement',

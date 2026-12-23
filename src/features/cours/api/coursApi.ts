@@ -56,7 +56,7 @@ export function lireFichierPdf(idCours: number, idVersion: number, signal?: Abor
 export interface DemandeInsertion {
   idVersion: number
   emplacement: Emplacement
-  /** `null` : « Nouveau quiz », la requête part sans `idQuiz`. */
+  /** `null` : nouveau quiz, la requête part sans `idQuiz`. */
   idQuiz: number | null
   /** `undefined` (ou vide) : la requête part sans `repereTexte`. */
   repereTexte: string | undefined

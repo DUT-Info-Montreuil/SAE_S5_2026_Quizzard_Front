@@ -1,5 +1,5 @@
-// Écran E3 et UC11 « Intégrer le classement au cours » : dialogue d'insertion à deux types de page, liste des classements
-// lue à l'ouverture (plan UC11, D3 et D7), page de classement dans la bande et l'aperçu, retrait (D9 et D10).
+// Écran E3 et UC11 « Intégrer le classement au cours » : dialogue de choix du classement, liste des classements lue à
+// l'ouverture (plan UC11, D7), page de classement dans la bande et l'aperçu, retrait (D9 et D10).
 // L'état vient du reducer du domaine ; faux rendu de pages, aucun PDF.js.
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -35,14 +35,14 @@ const suite = (...actions: ActionEditeur[]): EtatEditeur => actions.reduce(redui
 const choix = (...avant: ActionEditeur[]) => suite(CHARGE, ...avant, { type: 'OUVRIR_CHOIX', emplacement: EMPLACEMENT })
 const envoiClassement = () => reduireEditeur(choix(), { type: 'CONFIRMER_CLASSEMENT', idClassement: 1 })
 
-function afficher(etat: EtatEditeur, chargerClassements?: ChargeurClassements) {
+function afficher(etat: EtatEditeur, chargerClassements: ChargeurClassements = chargeur()) {
   const props = {
     etat,
     rendrePage: fauxRendrePage(),
     onSelectionner: vi.fn(),
     onOuvrirChoix: vi.fn(),
     onAnnulerChoix: vi.fn(),
-    onConfirmer: vi.fn(),
+    onInsererQuestion: vi.fn(),
     onConfirmerClassement: vi.fn(),
     onSessionExpiree: vi.fn(),
     onRecharger: vi.fn(),
@@ -61,7 +61,6 @@ const dialogue = () => screen.getByRole('dialog', { hidden: true })
 const dans = () => within(dialogue())
 const radio = (nom: string) => dans().getByRole('radio', { name: nom, hidden: true })
 const bouton = (nom: string) => dans().getByRole('button', { name: nom, hidden: true })
-const choisirTypeClassement = () => userEvent.click(radio('Page de classement'))
 
 /** Chargeur qui répond tout de suite avec `classements`. */
 const chargeur = (classements: ClassementResume[] = CLASSEMENTS) =>
@@ -71,46 +70,12 @@ beforeEach(() => {
   installerFauxNavigateur()
 })
 
-describe('dialogue sans chargeur de classements : UC3 inchangée', () => {
-  it('aucun choix du type de page, titre et quiz comme avant', () => {
+describe('dialogue de choix du classement (QUIZZARD-228)', () => {
+  it('classements seulement : ni type de page, ni quiz', async () => {
     afficher(choix())
-    expect(dans().queryByRole('radio', { name: 'Page de classement', hidden: true })).toBeNull()
-    expect(dialogue()).toHaveTextContent('Choisir le quiz')
-    expect(radio('Nouveau quiz')).toBeChecked()
-  })
-
-  it('« Insérer » → onConfirmer(idQuiz), jamais onConfirmerClassement', async () => {
-    const { onConfirmer, onConfirmerClassement } = afficher(choix())
-    await userEvent.click(radio('Quiz 1'))
-    await userEvent.click(bouton('Insérer'))
-    expect(onConfirmer).toHaveBeenCalledExactlyOnceWith(40)
-    expect(onConfirmerClassement).not.toHaveBeenCalled()
-  })
-})
-
-describe('dialogue avec classements : choix du type de page (plan UC11, D3)', () => {
-  it('le quiz reste le choix par défaut : « Page de quiz » cochée, « Nouveau quiz » présélectionné avec le focus', () => {
-    afficher(choix(), chargeur())
-    expect(dialogue()).toHaveTextContent('Insérer une page')
-    expect(radio('Page de quiz')).toBeChecked()
-    expect(radio('Page de classement')).not.toBeChecked()
-    expect(radio('Nouveau quiz')).toBeChecked()
-    expect(radio('Nouveau quiz')).toHaveFocus()
-  })
-
-  it('« Insérer » avec un quiz : onConfirmer(idQuiz), comme pour l\'UC3', async () => {
-    const { onConfirmer, onConfirmerClassement } = afficher(choix(), chargeur())
-    await userEvent.click(radio('Quiz 1'))
-    await userEvent.click(bouton('Insérer'))
-    expect(onConfirmer).toHaveBeenCalledExactlyOnceWith(40)
-    expect(onConfirmerClassement).not.toHaveBeenCalled()
-  })
-
-  it('« Nouveau quiz » reste proposé', async () => {
-    const { onConfirmer } = afficher(choix(), chargeur())
-    await userEvent.click(radio('Nouveau quiz'))
-    await userEvent.click(bouton('Insérer'))
-    expect(onConfirmer).toHaveBeenCalledExactlyOnceWith(null)
+    expect(dialogue()).toHaveAccessibleName('Choisir le classement')
+    await dans().findByRole('radio', { name: 'Classement du semestre', hidden: true })
+    expect(dans().getAllByRole('radio', { hidden: true })).toHaveLength(2)
   })
 
   it('la liste est lue à l\'ouverture du dialogue, pas au chargement de l\'éditeur (D7)', async () => {
@@ -133,7 +98,6 @@ describe('liste des classements du dialogue (plan UC11, D7)', () => {
     afficher(choix(), vi.fn<ChargeurClassements>(() => new Promise((resoudre) => {
       fin = resoudre
     })))
-    await choisirTypeClassement()
     expect(dans().getByRole('status')).toHaveTextContent('Chargement des classements…')
     expect(bouton('Insérer')).toBeDisabled()
     await act(async () => fin(CLASSEMENTS))
@@ -142,7 +106,6 @@ describe('liste des classements du dialogue (plan UC11, D7)', () => {
 
   it('classements de l\'enseignant listés ; aucun choisi au départ : « Insérer » inactif', async () => {
     const { onConfirmerClassement } = afficher(choix(), chargeur())
-    await choisirTypeClassement()
     expect(await dans().findByRole('radio', { name: 'Classement du semestre', hidden: true })).not.toBeChecked()
     expect(radio('Cumul des quiz 1 et 2')).not.toBeChecked()
     expect(bouton('Insérer')).toBeDisabled()
@@ -151,18 +114,16 @@ describe('liste des classements du dialogue (plan UC11, D7)', () => {
   })
 
   it('choisir un classement active « Insérer » → onConfirmerClassement(idClassement)', async () => {
-    const { onConfirmer, onConfirmerClassement } = afficher(choix(), chargeur())
-    await choisirTypeClassement()
+    const { onInsererQuestion, onConfirmerClassement } = afficher(choix(), chargeur())
     await userEvent.click(await dans().findByRole('radio', { name: 'Cumul des quiz 1 et 2', hidden: true }))
     expect(bouton('Insérer')).toBeEnabled()
     await userEvent.click(bouton('Insérer'))
     expect(onConfirmerClassement).toHaveBeenCalledExactlyOnceWith(2)
-    expect(onConfirmer).not.toHaveBeenCalled()
+    expect(onInsererQuestion).not.toHaveBeenCalled()
   })
 
   it('au clavier : flèche vers le classement suivant, puis Entrée', async () => {
     const { onConfirmerClassement } = afficher(choix(), chargeur())
-    await choisirTypeClassement()
     const premier = await dans().findByRole('radio', { name: 'Classement du semestre', hidden: true })
     premier.focus()
     await userEvent.keyboard('{ArrowDown}')
@@ -185,7 +146,6 @@ describe('liste des classements du dialogue (plan UC11, D7)', () => {
       { type: 'OUVRIR_CHOIX', emplacement: EMPLACEMENT },
     )
     afficher(apres, chargeur())
-    await choisirTypeClassement()
     expect(await dans().findByRole('radio', { name: 'Cumul des quiz 1 et 2', hidden: true })).toBeChecked()
     expect(bouton('Insérer')).toBeEnabled()
   })
@@ -202,14 +162,12 @@ describe('liste des classements du dialogue (plan UC11, D7)', () => {
       { type: 'OUVRIR_CHOIX', emplacement: EMPLACEMENT },
     )
     afficher(apres, chargeur())
-    await choisirTypeClassement()
     expect(await dans().findByRole('radio', { name: 'Classement du semestre', hidden: true })).not.toBeChecked()
     expect(bouton('Insérer')).toBeDisabled()
   })
 
   it('liste vide : « Aucun classement » et renvoi vers « Mes classements » (E4) ; « Insérer » inactif', async () => {
     afficher(choix(), chargeur([]))
-    await choisirTypeClassement()
     expect(await dans().findByText('Aucun classement')).toBeInTheDocument()
     expect(dans().getByRole('link', { name: 'Mes classements', hidden: true })).toHaveAttribute('href', '/classements')
     expect(bouton('Insérer')).toBeDisabled()
@@ -220,7 +178,6 @@ describe('liste des classements du dialogue (plan UC11, D7)', () => {
       .mockRejectedValueOnce(new ErreurHttp(500, { error: 'Erreur du serveur.', request_id: 'req-42' }))
       .mockResolvedValueOnce(CLASSEMENTS)
     afficher(choix(), charger)
-    await choisirTypeClassement()
     const alerte = await dans().findByRole('alert', { hidden: true })
     expect(alerte).toHaveTextContent('Erreur du serveur.')
     expect(alerte).toHaveTextContent('req-42')
@@ -235,7 +192,6 @@ describe('liste des classements du dialogue (plan UC11, D7)', () => {
     afficher(choix(), vi.fn<ChargeurClassements>(async () => {
       throw new TypeError('Failed to fetch')
     }))
-    await choisirTypeClassement()
     expect(await dans().findByRole('alert', { hidden: true })).toHaveTextContent('Impossible de charger les classements.')
   })
 
@@ -247,12 +203,8 @@ describe('liste des classements du dialogue (plan UC11, D7)', () => {
     expect(dans().queryByRole('alert', { hidden: true })).toBeNull()
   })
 
-  it('« Annuler » et Échap → onAnnulerChoix ; revenir à « Page de quiz » rend le choix du quiz', async () => {
+  it('« Annuler » et Échap → onAnnulerChoix', async () => {
     const { onAnnulerChoix } = afficher(choix(), chargeur())
-    await userEvent.click(radio('Quiz 1'))
-    await choisirTypeClassement()
-    await userEvent.click(radio('Page de quiz'))
-    expect(radio('Quiz 1')).toBeChecked()
     fireEvent(dialogue(), new Event('cancel', { cancelable: true }))
     await userEvent.click(bouton('Annuler'))
     expect(onAnnulerChoix).toHaveBeenCalledTimes(2)

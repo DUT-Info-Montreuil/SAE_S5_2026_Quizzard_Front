@@ -24,7 +24,12 @@ interface Props {
   onSelectionner(selection: Selection): void
   /** Page insérée déposée dans un espace (QUIZZARD-185) ; absent : glisser-déposer impossible pour l'instant. */
   onGlisser?(idPage: number, emplacement: Emplacement): void
-  /** `bouton` : bouton cliqué, qui reprend le focus à la fermeture du dialogue. */
+  /**
+   * Menu d'ajout du « + » (QUIZZARD-228), rendu par l'écran : emplacement où il est ouvert, `null` s'il est fermé.
+   * Absent pendant un déplacement : le « + » choisit alors directement le nouvel emplacement.
+   */
+  menuOuvertEn?: Emplacement | null
+  /** `bouton` : bouton cliqué, près duquel le menu s'ouvre et qui reprend le focus. */
   onInserer(emplacement: Emplacement, bouton: HTMLButtonElement): void
 }
 
@@ -76,6 +81,11 @@ export function ListePages(props: Props) {
 
   function boutonInsertion(i: number) {
     const emplacement = emplacements[i]
+    const { menuOuvertEn } = props
+    const menu = menuOuvertEn === undefined ? {} : {
+      'aria-haspopup': 'menu',
+      'aria-expanded': menuOuvertEn?.numeroPage === emplacement.numeroPage && menuOuvertEn.ordre === emplacement.ordre,
+    } as const
     return (
       <button
         type="button"
@@ -83,6 +93,7 @@ export function ListePages(props: Props) {
         data-cible={glissement?.cible === i || undefined}
         aria-label={libelleInsertion(i)}
         title={LIBELLES.insererPage}
+        {...menu}
         disabled={insertionDesactivee}
         onClick={(evenement) => props.onInserer(emplacement, evenement.currentTarget)}
       >

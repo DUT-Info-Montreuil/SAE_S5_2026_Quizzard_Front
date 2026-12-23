@@ -45,7 +45,7 @@ export interface ClassementResume {
 }
 
 /**
- * Contenu de la page à insérer : un quiz (`idQuiz` null : « Nouveau quiz », requête sans `idQuiz`) ou un classement
+ * Contenu de la page à insérer : une question (`idQuiz` null : nouveau quiz, requête sans `idQuiz`) ou un classement
  * existant (UC10).
  */
 export type ContenuPage =

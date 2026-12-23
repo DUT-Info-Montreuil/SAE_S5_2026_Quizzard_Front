@@ -11,7 +11,7 @@ import type {
   ClassementResume, Cours, Emplacement, PageClassementInseree, PageInseree, PageQuizInseree, QuizResume,
 } from '../../features/cours/domain/cours.ts'
 import { ErreurHttp } from '../../shared/http/ErreurHttp.ts'
-import { ETAT_INITIAL, reduireEditeur } from '../../features/cours/domain/machineEditeur.ts'
+import { ETAT_INITIAL, insertionPossible, reduireEditeur } from '../../features/cours/domain/machineEditeur.ts'
 import type { ActionEditeur, EtatEditeur } from '../../features/cours/domain/machineEditeur.ts'
 import { emplacementDeplacement } from '../../features/cours/domain/numerotation.ts'
 import { EditeurCours } from '../../features/cours/presentation/EditeurCours.tsx'
@@ -27,14 +27,14 @@ const COURS: Cours = {
   version: { idVersion: 3, numero: 3, nbPages: NB_PAGES },
 }
 const PAGES: PageInseree[] = [
-  { idPage: 1, numeroPage: 2, ordre: 0, type: 'QUIZ', titreQuiz: 'Quiz 1' },
+  { idPage: 1, numeroPage: 2, ordre: 0, type: 'QUIZ', titreQuiz: 'Quiz 1', idQuiz: 1 },
   { idPage: 2, numeroPage: 6, ordre: 0, type: 'CLASSEMENT', titreQuiz: null, idClassement: 1, nomClassement: 'Classement du semestre' },
 ]
 const CLASSEMENTS: ClassementResume[] = [
   { idClassement: 1, nom: 'Classement du semestre' },
   { idClassement: 2, nom: 'Cumul des quiz 1 et 2' },
 ]
-const QUIZ: QuizResume[] = [{ idQuiz: 1, titre: 'Quiz 1' }, { idQuiz: 2, titre: 'Quiz 2' }]
+const QUIZ: QuizResume[] = [{ idQuiz: 1, titre: 'Quiz 1' }]
 
 const charge = (cours: Cours, pages = PAGES, quiz = QUIZ): ActionEditeur =>
   ({ type: 'CHARGE', cours, nbPages: NB_PAGES, pages, quiz })
@@ -43,8 +43,7 @@ const derouler = (...actions: ActionEditeur[]) => actions.reduce(reduireEditeur,
 const pret = () => derouler(charge(COURS))
 const envoi = () => derouler(
   charge(COURS),
-  { type: 'OUVRIR_CHOIX', emplacement: { numeroPage: 4, ordre: 0 } },
-  { type: 'CONFIRMER', idQuiz: 1 },
+  { type: 'INSERER_QUESTION', emplacement: { numeroPage: 4, ordre: 0 }, idQuiz: 1 },
 )
 const refus = (statut: number, code?: string) => reduireEditeur(envoi(), {
   type: 'INSERTION_REFUSEE',
@@ -94,7 +93,7 @@ const ETATS: Record<string, () => EtatEditeur> = {
   'Erreur QUIZ_INTROUVABLE': () => refus(404, 'QUIZ_INTROUVABLE'),
   'Erreur QUIZ_EN_SEANCE': () => refus(409, 'QUIZ_EN_SEANCE'),
   'Erreur ERREUR_SERVEUR': () => refus(500, 'ERREUR_SERVEUR'),
-  'Choix de la page (quiz ou classement)': () => derouler(
+  'Choix du classement': () => derouler(
     charge(COURS),
     { type: 'OUVRIR_CHOIX', emplacement: { numeroPage: 4, ordre: 0 } },
   ),
@@ -168,10 +167,10 @@ export default function DemoEditeur() {
     signal.addEventListener('abort', () => window.clearTimeout(minuterie))
   })
 
-  function confirmer(idQuiz: number | null) {
-    if (etat.nom !== 'PRET' || etat.insertion.nom !== 'CHOIX_CONTENU') return
-    const { numeroPage, ordre } = etat.insertion.emplacement
-    envoyer({ type: 'CONFIRMER', idQuiz })
+  function insererQuestion(emplacement: Emplacement, idQuiz: number | null) {
+    if (!insertionPossible(etat)) return
+    const { numeroPage, ordre } = emplacement
+    envoyer({ type: 'INSERER_QUESTION', emplacement, idQuiz })
     const s = serveur.current
     const idPage = s.prochainId++
     const quizCree = idQuiz === null
@@ -180,7 +179,7 @@ export default function DemoEditeur() {
     // Décalage fait par le faux back, comme le vrai : le front ne recalcule rien (plan UC3, D9).
     s.pages = [
       ...s.pages.map((p) => p.numeroPage === numeroPage && p.ordre >= ordre ? { ...p, ordre: p.ordre + 1 } : p),
-      { idPage, numeroPage, ordre, type: 'QUIZ', titreQuiz: quiz.titre },
+      { idPage, numeroPage, ordre, type: 'QUIZ', titreQuiz: quiz.titre, idQuiz: quiz.idQuiz },
     ]
     if (quizCree) s.quiz = [...s.quiz, quiz]
     const reponse: PageQuizInseree = {
@@ -190,7 +189,7 @@ export default function DemoEditeur() {
   }
 
   function confirmerClassement(idClassement: number) {
-    if (etat.nom !== 'PRET' || etat.insertion.nom !== 'CHOIX_CONTENU') return
+    if (etat.nom !== 'PRET' || etat.insertion.nom !== 'CHOIX_CLASSEMENT') return
     const { numeroPage, ordre } = etat.insertion.emplacement
     const classement = CLASSEMENTS.find((c) => c.idClassement === idClassement)
     if (!classement) return
@@ -261,9 +260,9 @@ export default function DemoEditeur() {
         retour={<LienRetourMesCours />}
         rendrePage={rendreFaussePage}
         onSelectionner={(selection) => envoyer({ type: 'SELECTIONNER', selection })}
+        onInsererQuestion={insererQuestion}
         onOuvrirChoix={(emplacement) => envoyer({ type: 'OUVRIR_CHOIX', emplacement })}
         onAnnulerChoix={() => envoyer({ type: 'ANNULER_CHOIX' })}
-        onConfirmer={confirmer}
         onConfirmerClassement={confirmerClassement}
         chargerClassements={chargerClassements}
         onSessionExpiree={() => envoyer({ type: 'SESSION_EXPIREE' })}

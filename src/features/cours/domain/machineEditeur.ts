@@ -12,25 +12,26 @@
 //
 //   PRET, insertion :
 //   AUCUNE            ──SELECTIONNER────────────────────────────▶ AUCUNE (sélection changée)
-//   AUCUNE            ──OUVRIR_CHOIX (insertion non bloquée)────▶ CHOIX_CONTENU (« Nouveau quiz » proposé, QUIZZARD-184 ;
-//                                                                  classement proposé : celui de la dernière insertion)
-//   CHOIX_CONTENU     ──ANNULER_CHOIX (« Annuler » ou Échap)────▶ AUCUNE
-//   CHOIX_CONTENU     ──CONFIRMER (idQuiz, ou null : nouveau)───▶ ENVOI (contenu = quiz ; message effacé, boutons
+//   AUCUNE            ──INSERER_QUESTION (emplacement, idQuiz ou null : nouveau ; menu du « + », QUIZZARD-228, non
+//                                         bloquée)──────────────▶ ENVOI (contenu = quiz ; message effacé, boutons
 //                                                                  désactivés)
-//   CHOIX_CONTENU     ──CONFIRMER_CLASSEMENT (idClassement)─────▶ ENVOI (contenu = classement, UC11)
+//   AUCUNE            ──OUVRIR_CHOIX (insertion non bloquée)────▶ CHOIX_CLASSEMENT (classement proposé : celui de la
+//                                                                  dernière insertion)
+//   CHOIX_CLASSEMENT  ──ANNULER_CHOIX (« Annuler » ou Échap)────▶ AUCUNE
+//   CHOIX_CLASSEMENT  ──CONFIRMER_CLASSEMENT (idClassement)─────▶ ENVOI (contenu = classement, UC11)
 //   ENVOI             ──INSERTION_REUSSIE (201, quiz)───────────▶ AUCUNE : pages = réponse.pages, quiz ajouté si
 //                                                                  quizCree, sélection = nouvelle page
 //   ENVOI             ──INSERTION_CLASSEMENT_REUSSIE (201)──────▶ AUCUNE : pages = réponse.pages, sélection = nouvelle
 //                                                                  page, classement mémorisé (UC11)
 //   ENVOI             ──INSERTION_REFUSEE (401)─────────────────▶ CONNEXION
-//   CHOIX_CONTENU     ──SESSION_EXPIREE (401 de la liste des classements, UC11)──▶ CONNEXION
+//   CHOIX_CLASSEMENT  ──SESSION_EXPIREE (401 de la liste des classements, UC11)──▶ CONNEXION
 //   ENVOI             ──INSERTION_REFUSEE (VERSION_PERIMEE, EMPLACEMENT_INVALIDE)──▶ AUCUNE + message +
 //                                                                  « Recharger », insertion bloquée
 //   ENVOI             ──INSERTION_REFUSEE (autre)───────────────▶ AUCUNE + message (+ « Recharger » si §4)
 //   ENVOI             ──ECHEC_RESEAU_INSERTION──────────────────▶ AUCUNE + message provisoire + « Recharger » ;
 //                                                                  pages = pages relues par le hook, si la relecture
 //                                                                  a réussi (la page a peut-être été créée)
-//   ENVOI             : OUVRIR_CHOIX, CONFIRMER, RECHARGER, SELECTIONNER ignorés (une seule insertion à la fois, D12)
+//   ENVOI             : OUVRIR_CHOIX, INSERER_QUESTION, RECHARGER, SELECTIONNER ignorés (une seule insertion à la fois, D12)
 //
 //   PRET, retrait et déplacement d'une page insérée, de quiz ou de classement (boutons de l'aperçu, demande du back du
 //   26/11/2026 ; UC11, plan D10) :
@@ -55,7 +56,7 @@
 //   SUPPRESSION       ──SUPPRESSION_REUSSIE (204, pages relues)──▶ comme RETRAIT_REUSSI : la question est archivée et
 //                                                                  sa page retirée par le back ; le quiz reste listé
 //
-//   CHOIX_CONTENU | CONFIRMATION_RETRAIT | CONFIRMATION_SUPPRESSION | CHOIX_DEPLACEMENT ──ANNULER_CHOIX──▶ AUCUNE
+//   CHOIX_CLASSEMENT | CONFIRMATION_RETRAIT | CONFIRMATION_SUPPRESSION | CHOIX_DEPLACEMENT ──ANNULER_CHOIX──▶ AUCUNE
 //   RETRAIT | DEPLACEMENT | SUPPRESSION ──MODIFICATION_REFUSEE──▶ comme INSERTION_REFUSEE (lireErreurModification) ;
 //                                                                  pages relues jointes (404 QUESTION_INTROUVABLE) :
 //                                                                  liste remplacée, sélection sur la page du PDF si la
@@ -64,7 +65,7 @@
 //   RETRAIT | DEPLACEMENT | SUPPRESSION : RECHARGER et SELECTIONNER ignorés, comme pendant ENVOI
 //
 // « Erreur d'insertion » : PRET, insertion AUCUNE, `erreur` non nulle (bandeau). Elle s'efface à la tentative
-// suivante (CONFIRMER) ou au rechargement.
+// suivante (INSERER_QUESTION, CONFIRMER_CLASSEMENT…) ou au rechargement.
 
 import type {
   ContenuPage, Cours, Emplacement, PageClassementInseree, PageInseree, PageQuizInseree, QuizResume,
@@ -97,13 +98,13 @@ export interface DonneesEditeur {
 }
 
 /**
- * Opération en cours sur les pages : insertion d'un quiz (`idQuiz` null : « Nouveau quiz », requête sans `idQuiz`) ou
+ * Opération en cours sur les pages : insertion d'une question (`idQuiz` null : nouveau quiz, requête sans `idQuiz`) ou
  * d'un classement (UC11), retrait ou déplacement d'une page insérée. Une seule à la fois (D12).
  */
 export type Insertion =
   | { nom: 'AUCUNE' }
   /** `idClassementPropose` : dernier classement inséré, appliqué par le dialogue s'il figure dans la liste lue. */
-  | { nom: 'CHOIX_CONTENU', emplacement: Emplacement, idClassementPropose: number | null }
+  | { nom: 'CHOIX_CLASSEMENT', emplacement: Emplacement, idClassementPropose: number | null }
   | { nom: 'ENVOI', emplacement: Emplacement, contenu: ContenuPage }
   | { nom: 'CONFIRMATION_RETRAIT', page: PageInseree }
   | { nom: 'RETRAIT', page: PageInseree }
@@ -133,9 +134,11 @@ export type ActionEditeur =
   | { type: 'ECHEC_CHARGEMENT', erreur: ErreurRecue | null }
   | { type: 'RECHARGER' }
   | { type: 'SELECTIONNER', selection: Selection }
+  /** Question ajoutée sans dialogue (QUIZZARD-228) ; `idQuiz` : `quizDeLaQuestion`, ou `null` pour un nouveau quiz. */
+  | { type: 'INSERER_QUESTION', emplacement: Emplacement, idQuiz: number | null }
+  /** Dialogue de choix du classement (UC11). */
   | { type: 'OUVRIR_CHOIX', emplacement: Emplacement }
   | { type: 'ANNULER_CHOIX' }
-  | { type: 'CONFIRMER', idQuiz: number | null }
   /** UC11 : insérer un classement existant à l'emplacement choisi. */
   | { type: 'CONFIRMER_CLASSEMENT', idClassement: number }
   | { type: 'INSERTION_REUSSIE', reponse: PageQuizInseree }
@@ -225,12 +228,23 @@ export function reduireEditeur(etat: EtatEditeur, action: ActionEditeur): EtatEd
       if (etat.nom === 'LECTURE_SEULE') return { ...etat, selection: action.selection }
       if (etat.nom === 'PRET' && etat.insertion.nom === 'AUCUNE') return { ...etat, selection: action.selection }
       return etat
+    case 'INSERER_QUESTION':
+      if (etat.nom !== 'PRET' || !insertionPossible(etat)) return etat
+      return {
+        ...etat,
+        insertion: {
+          nom: 'ENVOI',
+          emplacement: action.emplacement,
+          contenu: { genre: 'QUIZ', idQuiz: action.idQuiz },
+        },
+        erreur: null,
+      }
     case 'OUVRIR_CHOIX':
       if (etat.nom !== 'PRET' || !insertionPossible(etat)) return etat
       return {
         ...etat,
         insertion: {
-          nom: 'CHOIX_CONTENU',
+          nom: 'CHOIX_CLASSEMENT',
           emplacement: action.emplacement,
           idClassementPropose: etat.idDernierClassement,
         },
@@ -238,23 +252,12 @@ export function reduireEditeur(etat: EtatEditeur, action: ActionEditeur): EtatEd
     case 'ANNULER_CHOIX': {
       if (etat.nom !== 'PRET') return etat
       const { nom } = etat.insertion
-      if (nom !== 'CHOIX_CONTENU' && nom !== 'CONFIRMATION_RETRAIT' && nom !== 'CONFIRMATION_SUPPRESSION'
+      if (nom !== 'CHOIX_CLASSEMENT' && nom !== 'CONFIRMATION_RETRAIT' && nom !== 'CONFIRMATION_SUPPRESSION'
         && nom !== 'CHOIX_DEPLACEMENT') return etat
       return { ...etat, insertion: { nom: 'AUCUNE' } }
     }
-    case 'CONFIRMER':
-      if (etat.nom !== 'PRET' || etat.insertion.nom !== 'CHOIX_CONTENU') return etat
-      return {
-        ...etat,
-        insertion: {
-          nom: 'ENVOI',
-          emplacement: etat.insertion.emplacement,
-          contenu: { genre: 'QUIZ', idQuiz: action.idQuiz },
-        },
-        erreur: null,
-      }
     case 'CONFIRMER_CLASSEMENT':
-      if (etat.nom !== 'PRET' || etat.insertion.nom !== 'CHOIX_CONTENU') return etat
+      if (etat.nom !== 'PRET' || etat.insertion.nom !== 'CHOIX_CLASSEMENT') return etat
       return {
         ...etat,
         insertion: {
@@ -293,7 +296,7 @@ export function reduireEditeur(etat: EtatEditeur, action: ActionEditeur): EtatEd
     }
     case 'SESSION_EXPIREE':
       // Seul le dialogue ouvert lit la liste des classements : un 401 tardif (dialogue fermé) est sans objet.
-      return etat.nom === 'PRET' && etat.insertion.nom === 'CHOIX_CONTENU' ? { nom: 'CONNEXION' } : etat
+      return etat.nom === 'PRET' && etat.insertion.nom === 'CHOIX_CLASSEMENT' ? { nom: 'CONNEXION' } : etat
     case 'INSERTION_REFUSEE': {
       if (etat.nom !== 'PRET' || etat.insertion.nom !== 'ENVOI') return etat
       const erreur = lireErreurInsertion(action.erreur, etat.insertion.contenu.genre)

@@ -1,31 +1,34 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { ChargeurClassements } from '../application/useListeClassements.ts'
-import type { Emplacement } from '../domain/cours.ts'
+import type { Emplacement, PageInseree } from '../domain/cours.ts'
 import type { ErreurEditeur } from '../domain/erreursEditeur.ts'
 import { ERREURS_INSERTION } from '../domain/erreursEditeur.ts'
 import { emplacementsActifs, insertionPossible, pageQuestionSelectionnee } from '../domain/machineEditeur.ts'
 import type { EtatEditeur, Selection } from '../domain/machineEditeur.ts'
+import { quizDeLaQuestion } from '../domain/quizQuestion.ts'
 import { DUREE_POP_IN_MS, PopIn, ZonePopIns } from '../../../shared/ui/PopIn.tsx'
 import { ApercuPage } from './ApercuPage.tsx'
 import { BandeauErreur } from './BandeauErreur.tsx'
-import { DialogueChoixContenu } from './DialogueChoixContenu.tsx'
+import { DialogueChoixClassement } from './DialogueChoixClassement.tsx'
 import { DialogueConfirmationRetrait } from './DialogueConfirmationRetrait.tsx'
 import { DialogueSuppressionQuestion } from './DialogueSuppressionQuestion.tsx'
 import './EditeurCours.css'
 import { EnteteEditeur } from './EnteteEditeur.tsx'
 import { LIBELLES } from './libelles.ts'
 import { ListePages } from './ListePages.tsx'
+import { MenuAjout } from './MenuAjout.tsx'
 import type { RendrePage } from './RenduPdf.tsx'
 
 interface Props {
   etat: EtatEditeur
   rendrePage: RendrePage
   onSelectionner(selection: Selection): void
+  /** « Question » du menu d'ajout (QUIZZARD-228) : insérée tout de suite ; `idQuiz` null : nouveau quiz. */
+  onInsererQuestion(emplacement: Emplacement, idQuiz: number | null): void
+  /** « Classement » du menu d'ajout : ouvre le dialogue de choix du classement. */
   onOuvrirChoix(emplacement: Emplacement): void
   onAnnulerChoix(): void
-  /** `idQuiz` null : « Nouveau quiz ». */
-  onConfirmer(idQuiz: number | null): void
   /** UC11 : insérer le classement choisi dans le dialogue. Inutile sans `chargerClassements`. */
   onConfirmerClassement?(idClassement: number): void
   /** 401 sur la liste des classements du dialogue : retour à l'écran de connexion. */
@@ -61,8 +64,8 @@ interface Props {
   actionsEntete?: ReactNode
   dialogueDepart?: ReactNode
   /**
-   * Lecture des classements de l'enseignant (UC11) : le dialogue propose alors aussi une page de classement. Fournie par
-   * l'assemblage (`app`), `cours` ne connaît pas `classement` (CLAUDE.md, règle 1). Absente : quiz seulement (UC3).
+   * Lecture des classements de l'enseignant (UC11) : le menu d'ajout propose alors aussi un classement. Fournie par
+   * l'assemblage (`app`), `cours` ne connaît pas `classement` (CLAUDE.md, règle 1). Absente : questions seulement (UC3).
    */
   chargerClassements?: ChargeurClassements
   barreQuiz?: ReactNode
@@ -73,6 +76,13 @@ interface Props {
 }
 
 const aucuneAction = () => undefined
+
+/** Menu d'ajout ouvert (QUIZZARD-228). `pages` : liste affichée à l'ouverture ; si elle change (rechargement), le menu tombe. */
+interface MenuOuvert {
+  emplacement: Emplacement
+  bouton: HTMLButtonElement
+  pages: readonly PageInseree[]
+}
 
 /**
  * Écran E3 « Éditeur cours + quiz », périmètre UC3 (éléments 1 à 4) et UC11 (pages de classement) : composant de
@@ -85,6 +95,7 @@ export function EditeurCours(props: Props) {
   // termine (annulée, réussie ou refusée), une fois les boutons réactivés ; pendant l'envoi il est désactivé et ne
   // peut pas le recevoir. Disparu (page retirée) : le focus n'est pas déplacé.
   const [boutonOuvrant, setBoutonOuvrant] = useState<HTMLElement | null>(null)
+  const [menuOuvert, setMenuOuvert] = useState<MenuOuvert | null>(null)
   // Erreur fermée (× ou délai) : masquée jusqu'à la suivante, qui est un nouvel objet.
   const [erreurFermee, setErreurFermee] = useState<ErreurEditeur | null>(null)
   const nomInsertion = etat.nom === 'PRET' ? etat.insertion.nom : null
@@ -109,6 +120,16 @@ export function EditeurCours(props: Props) {
   const envoi = pret?.insertion.nom === 'ENVOI'
   const erreurAffichee = pret?.erreur && pret.erreur !== erreurFermee ? pret.erreur : null
   const deplacementEnCours = pret?.insertion.nom === 'CHOIX_DEPLACEMENT'
+  const menu = pret && insertionPossible(pret) && menuOuvert?.pages === pret.pages ? menuOuvert : null
+  const quizQuestion = pret && menu ? quizDeLaQuestion(menu.emplacement, pret.pages, pret.quiz) : null
+  const { chargerClassements, onConfirmerClassement } = props
+
+  /** Entrée du menu choisie : il se ferme, et le « + » reprendra le focus à la fin de l'insertion. */
+  function choisir(ouvert: MenuOuvert, action: (emplacement: Emplacement) => void) {
+    setMenuOuvert(null)
+    setBoutonOuvrant(ouvert.bouton)
+    action(ouvert.emplacement)
+  }
 
   return (
     <div className="editeur-cours">
@@ -183,21 +204,31 @@ export function EditeurCours(props: Props) {
           setBoutonOuvrant(null)
           props.onGlisserVers?.(idPage, emplacement)
         }}
+        menuOuvertEn={deplacementEnCours ? undefined : menu?.emplacement ?? null}
         onInserer={(emplacement, bouton) => {
           // Déplacement : le focus reviendra au bouton « Déplacer », toujours affiché.
           if (deplacementEnCours) return props.onDeplacerVers(emplacement)
-          setBoutonOuvrant(bouton)
-          props.onOuvrirChoix(emplacement)
+          setMenuOuvert(menu?.bouton === bouton ? null : { emplacement, bouton, pages: etat.pages })
         }}
       />
-      {pret?.insertion.nom === 'CHOIX_CONTENU' && (
-        <DialogueChoixContenu
-          quiz={pret.quiz}
+      {menu && (
+        <MenuAjout
+          key={`${menu.emplacement.numeroPage}-${menu.emplacement.ordre}`}
+          bouton={menu.bouton}
+          onQuestion={() => choisir(menu, (emplacement) => props.onInsererQuestion(emplacement, quizQuestion))}
+          onClassement={chargerClassements && onConfirmerClassement ? () => choisir(menu, props.onOuvrirChoix) : undefined}
+          onQuestionNouveauQuiz={quizQuestion === null
+            ? undefined
+            : () => choisir(menu, (emplacement) => props.onInsererQuestion(emplacement, null))}
+          onFermer={() => setMenuOuvert(null)}
+        />
+      )}
+      {pret?.insertion.nom === 'CHOIX_CLASSEMENT' && chargerClassements && onConfirmerClassement && (
+        <DialogueChoixClassement
           idClassementPropose={pret.insertion.idClassementPropose}
-          chargerClassements={props.onConfirmerClassement === undefined ? undefined : props.chargerClassements}
+          chargerClassements={chargerClassements}
           onSessionExpiree={props.onSessionExpiree ?? aucuneAction}
-          onConfirmer={props.onConfirmer}
-          onConfirmerClassement={props.onConfirmerClassement ?? aucuneAction}
+          onConfirmer={onConfirmerClassement}
           onAnnuler={props.onAnnulerChoix}
         />
       )}

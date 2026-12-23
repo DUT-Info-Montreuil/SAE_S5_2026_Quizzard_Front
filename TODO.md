@@ -45,7 +45,7 @@ B8) : insertion d'une page de classement depuis E3, retrait et déplacement, éc
   (`cumule` toujours faux, K7).
 - Arrivée de la séance sur une page de classement (K5) : E6 s'ouvre à la main depuis E5 ; la présentation du cours en
   séance (PDF projeté entre les questions) et les écrans intermédiaires (UC14) n'existent pas encore.
-- Faire valider les libellés provisoires (U1 : dialogue, « Afficher le classement », E6), le message d'un corps invalide
+- Faire valider les libellés provisoires (U1 : dialogue « Choisir le classement », « Afficher le classement », E6), le message d'un corps invalide
   propre à l'UC11 (U3) et le maintien du retrait et du déplacement d'une page de classement (Q2).
 - Vérifier l'animation de E6 sur le vidéoprojecteur de la salle (lisibilité à 24 px, 300 participants).
 
@@ -195,6 +195,9 @@ Contenu des questions branché sur la route réelle (UC4, voir la section suivan
 - Brancher sur le back : réappliquer les quiz (UC6).
 - « Supprimer la question » (QUIZZARD-143) : faire valider le titre et le texte de la confirmation et le libellé
   « Supprimer » (provisoires, `cours/presentation/libelles.ts`) ; tester contre le back (`develop`).
+- Menu du « + » (QUIZZARD-228) : faire valider les libellés « Question », « Classement » et « Question dans un nouveau
+  quiz » (provisoires, `cours/presentation/libelles.ts`). L'équipe doit mettre à jour l'UC3, qui prévoit encore de choisir
+  le quiz.
 - Écrans intermédiaires réordonnables (QUIZZARD-160) : faire valider le libellé de la poignée (provisoire) et le choix
   « les délais restent aux positions ».
 - Numérotation (QUIZZARD-155) : la bande suit les pages du PDF, mais le message `QUIZ_INCOMPLET` du back (« … (page 6) »)

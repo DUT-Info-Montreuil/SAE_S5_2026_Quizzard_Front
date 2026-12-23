@@ -243,9 +243,17 @@ endroit, ou Échap, ne change rien. Même route que « Déplacer », qui reste l
 **Numérotation (QUIZZARD-155)** : « Page n » est le numéro de la page du PDF, comme sur la maquette ; une page insérée n'a
 pas de numéro et ne décale pas les suivantes. Cela remplace la formule de l'UC3.
 
-**UC11 (en place)** : le « + » (« Insérer une page ») ouvre un dialogue qui commence par le type de page (« Page de quiz »
-par défaut, ou « Page de classement »). Pour un quiz : « Nouveau quiz » en premier et toujours présélectionné
-(QUIZZARD-184), puis les quiz du cours. Pour un classement : liste des classements de l'enseignant lue à l'ouverture (chargement,
+**Ajout d'une page (QUIZZARD-228)** : le « + » (« Insérer une page ») ouvre un petit menu (`MenuAjout`), au-dessus du bouton
+et hors de la bande, qui le couperait en défilant. « Question » s'ajoute **tout de suite**, sans dialogue, dans le quiz de la page
+de quiz qui précède l'emplacement, sinon de celle qui suit (`quizDeLaQuestion`) ; sans quiz dans le cours, un quiz est
+créé. « Classement » ouvre le dialogue de choix. « Question dans un nouveau quiz », en second plan, crée un autre quiz (autre
+séance, quiz noté) ; elle est cachée tant que le cours n'a pas de quiz. Raison : pour le back, une séance correspond à un
+quiz ; des questions réparties dans plusieurs quiz obligent les étudiants à se reconnecter. Remplace QUIZZARD-184 et
+s'écarte volontairement de l'UC3, qui fait choisir le quiz. Clavier : flèches, Début, Fin, Entrée ; Échap ou Tab ferme ; un
+clic à l'extérieur ou un défilement ferme aussi ; le focus revient au « + ». Libellés **provisoires**
+(`cours/presentation/libelles.ts`).
+
+**UC11 (en place)** : « Classement » du menu du « + » ouvre un dialogue avec les classements de l'enseignant, lus à l'ouverture (chargement,
 erreur avec « Réessayer », « Aucun classement » avec renvoi vers « Mes classements », « Insérer » inactif tant qu'aucun
 n'est choisi). La page de classement s'affiche dans la bande et l'aperçu avec le nom du classement (icône trophée,
 couleur ambre et texte, jamais la couleur seule) ; « Retirer » et « Déplacer » valent pour les deux types.

@@ -1,6 +1,6 @@
 // Parcours de l'éditeur E3 (plan UC3, §6, D9, D10, D12, D14, D15 ; UC3, diagramme d'activité, étapes 3, 4, 19 et 21).
 // Fausse API (aucun serveur) et faux document PDF (PDF.js ne tourne pas sous jsdom).
-import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react'
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ErreurHttp } from '../../../shared/http/ErreurHttp.ts'
@@ -11,7 +11,7 @@ import { useEditeurCours } from './useEditeurCours.ts'
 import type { ApiEditeurCours, EditeurCoursConnecte } from './useEditeurCours.ts'
 
 const COURS: Cours = { idCours: 7, titre: 'Réseaux', archive: false, version: { idVersion: 3, numero: 2, nbPages: 12 } }
-const PAGES: PageInseree[] = [{ idPage: 1, numeroPage: 2, ordre: 0, type: 'QUIZ', titreQuiz: 'Quiz 1' }]
+const PAGES: PageInseree[] = [{ idPage: 1, numeroPage: 2, ordre: 0, type: 'QUIZ', titreQuiz: 'Quiz 1', idQuiz: 40 }]
 const QUIZ = [{ idQuiz: 40, titre: 'Quiz 1' }]
 const EMPLACEMENT = { numeroPage: 4, ordre: 0 }
 
@@ -68,10 +68,9 @@ async function attendrePret(editeur: () => EditeurCoursConnecte) {
   await waitFor(() => expect(editeur().etat.nom).toBe('PRET'))
 }
 
-/** Ouvre le dialogue puis confirme ; attend la fin de l'envoi. */
+/** Ajoute une question ; attend la fin de l'envoi. */
 async function inserer(editeur: () => EditeurCoursConnecte, idQuiz: number | null = 40) {
-  act(() => editeur().onOuvrirChoix(EMPLACEMENT))
-  act(() => editeur().onConfirmer(idQuiz))
+  act(() => editeur().onInsererQuestion(EMPLACEMENT, idQuiz))
   await waitFor(() => {
     const etat = editeur().etat
     expect(etat.nom !== 'PRET' || etat.insertion.nom === 'AUCUNE').toBe(true)
@@ -151,14 +150,13 @@ describe('insertion', () => {
     )
   })
 
-  it('double confirmation avant le rendu suivant : une seule requête (verrou synchrone, D12)', async () => {
+  it('double ajout avant le rendu suivant : une seule requête (verrou synchrone, D12)', async () => {
     const { api, editeur } = monter()
     await attendrePret(editeur)
-    act(() => editeur().onOuvrirChoix(EMPLACEMENT))
     act(() => {
-      const { onConfirmer } = editeur()
-      onConfirmer(40)
-      onConfirmer(40)
+      const { onInsererQuestion } = editeur()
+      onInsererQuestion(EMPLACEMENT, 40)
+      onInsererQuestion(EMPLACEMENT, null)
     })
     await waitFor(() => expect(donnees(editeur).insertion.nom).toBe('AUCUNE'))
     expect(api.insererPageQuiz).toHaveBeenCalledOnce()
@@ -206,7 +204,7 @@ describe('parcours dans l\'écran E3', () => {
     return <EditeurCours {...editeur} />
   }
 
-  it('double clic sur « Insérer » : une seule requête ; boutons désactivés pendant l\'envoi ; nouvelle page sélectionnée', async () => {
+  it('double clic sur « Question » : une seule requête, dans le quiz du cours, sans dialogue (QUIZZARD-228) ; boutons désactivés pendant l\'envoi ; nouvelle page sélectionnée', async () => {
     let terminer: () => void = () => undefined
     const api = fausseApi({
       insererPageQuiz: vi.fn<ApiEditeurCours['insererPageQuiz']>(() => new Promise((fin) => {
@@ -216,16 +214,22 @@ describe('parcours dans l\'écran E3', () => {
     render(<Ecran api={api} document={fauxDocumentPdf(12)} />)
     const boutons = await screen.findAllByRole('button', { name: /^Insérer une page/ })
     await userEvent.click(boutons[0])
-    const dialogue = screen.getByRole('dialog', { hidden: true })
-    await userEvent.dblClick(within(dialogue).getByRole('button', { name: 'Insérer', hidden: true }))
+    const question = screen.getByRole('menuitem', { name: 'Question' })
+    await userEvent.dblClick(question)
+    expect(screen.queryByRole('dialog', { hidden: true })).toBeNull()
 
     await waitFor(() => expect(api.insererPageQuiz).toHaveBeenCalledOnce())
     for (const b of screen.getAllByRole('button', { name: /^Insérer une page/ })) expect(b).toBeDisabled()
 
     await act(async () => terminer())
-    expect(api.insererPageQuiz).toHaveBeenCalledOnce()
+    expect(api.insererPageQuiz).toHaveBeenCalledExactlyOnceWith(
+      7, expect.objectContaining({ emplacement: { numeroPage: 0, ordre: 0 }, idQuiz: 40 }), expect.any(AbortSignal),
+    )
     expect(screen.getByRole('region', { name: 'Aperçu de la page' })).toHaveTextContent('Question à paramétrer')
-    for (const b of screen.getAllByRole('button', { name: /^Insérer une page/ })) expect(b).toBeEnabled()
+    const apres = screen.getAllByRole('button', { name: /^Insérer une page/ })
+    for (const b of apres) expect(b).toBeEnabled()
+    // Le « + » d'origine reprend le focus une fois l'insertion finie.
+    expect(apres).toContain(document.activeElement)
   })
 })
 
@@ -317,10 +321,10 @@ describe('insertion d\'un classement (UC11)', () => {
     await attendrePret(editeur)
     act(() => editeur().onOuvrirChoix(EMPLACEMENT))
     act(() => {
-      const { onConfirmerClassement, onConfirmer } = editeur()
+      const { onConfirmerClassement, onInsererQuestion } = editeur()
       onConfirmerClassement(5)
       onConfirmerClassement(5)
-      onConfirmer(40)
+      onInsererQuestion(EMPLACEMENT, 40)
     })
     await waitFor(() => expect(donnees(editeur).insertion.nom).toBe('AUCUNE'))
     expect(api.insererPageClassement).toHaveBeenCalledOnce()

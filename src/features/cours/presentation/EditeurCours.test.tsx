@@ -1,6 +1,6 @@
 // Écran E3 (éléments 1 à 4) : UC3, tableau des éléments de E3 ; plan UC3, D11, D12, D16 ; charte, §1 (couleur jamais
 // seule porteuse du sens). L'état vient du reducer du domaine ; faux rendu de pages, aucun PDF.js.
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ComponentProps, ReactNode } from 'react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -23,15 +23,14 @@ const CHARGE: ActionEditeur = {
   type: 'CHARGE',
   cours: cours(),
   nbPages: 3,
-  pages: [{ idPage: 1, numeroPage: 2, ordre: 0, type: 'QUIZ', titreQuiz: 'Quiz 1' }],
+  pages: [{ idPage: 1, numeroPage: 2, ordre: 0, type: 'QUIZ', titreQuiz: 'Quiz 1', idQuiz: 40 }],
   quiz: [{ idQuiz: 40, titre: 'Quiz 1' }, { idQuiz: 41, titre: 'Quiz 2' }],
 }
 const EMPLACEMENT = { numeroPage: 3, ordre: 0 }
 
 const suite = (...actions: ActionEditeur[]): EtatEditeur => actions.reduce(reduireEditeur, ETAT_INITIAL)
 const pret = () => suite(CHARGE)
-const choix = (charge: ActionEditeur = CHARGE) => suite(charge, { type: 'OUVRIR_CHOIX', emplacement: EMPLACEMENT })
-const envoi = () => reduireEditeur(choix(), { type: 'CONFIRMER', idQuiz: 40 })
+const envoi = () => suite(CHARGE, { type: 'INSERER_QUESTION', emplacement: EMPLACEMENT, idQuiz: 40 })
 
 function afficher(etat: EtatEditeur, retour?: ReactNode, autres: Partial<ComponentProps<typeof EditeurCours>> = {}) {
   const props = {
@@ -39,9 +38,9 @@ function afficher(etat: EtatEditeur, retour?: ReactNode, autres: Partial<Compone
     retour,
     rendrePage: fauxRendrePage(),
     onSelectionner: vi.fn(),
+    onInsererQuestion: vi.fn(),
     onOuvrirChoix: vi.fn(),
     onAnnulerChoix: vi.fn(),
-    onConfirmer: vi.fn(),
     onRecharger: vi.fn(),
     onDemanderRetrait: vi.fn(),
     onConfirmerRetrait: vi.fn(),
@@ -54,6 +53,9 @@ function afficher(etat: EtatEditeur, retour?: ReactNode, autres: Partial<Compone
 
 const boutonsInsertion = () => screen.queryAllByRole('button', { name: /^Insérer une page/ })
 const liste = () => screen.getByRole('region', { name: 'Pages du cours' })
+const menu = () => screen.queryByRole('menu')
+const entree = (nom: string) => screen.getByRole('menuitem', { name: nom })
+const entrees = () => screen.getAllByRole('menuitem').map((e) => e.textContent)
 
 let observateurs: ReturnType<typeof installerFauxNavigateur>
 beforeEach(() => {
@@ -155,13 +157,13 @@ describe('élément 3 : « Insérer une page »', () => {
     ])
   })
 
-  it('clic : onOuvrirChoix avec l\'emplacement de cet espace (après la page 3 = fin du PDF)', async () => {
-    const { onOuvrirChoix } = afficher(pret())
-    const boutons = boutonsInsertion()
-    await userEvent.click(boutons[0])
-    await userEvent.click(boutons[3])
-    await userEvent.click(boutons[4])
-    expect(onOuvrirChoix.mock.calls.map(([e]) => e)).toEqual([
+  it('clic : le menu s\'ouvre, rien n\'est inséré ; « Question » part avec l\'emplacement de cet espace', async () => {
+    const { onInsererQuestion } = afficher(pret())
+    for (const i of [0, 3, 4]) {
+      await userEvent.click(boutonsInsertion()[i])
+      await userEvent.click(entree('Question'))
+    }
+    expect(onInsererQuestion.mock.calls.map(([e]) => e)).toEqual([
       { numeroPage: 0, ordre: 0 },
       { numeroPage: 2, ordre: 1 },
       { numeroPage: 3, ordre: 0 },
@@ -169,12 +171,12 @@ describe('élément 3 : « Insérer une page »', () => {
   })
 
   it('pendant l\'insertion (ENVOI) : tous désactivés, aucun clic ne remonte', async () => {
-    const { onOuvrirChoix } = afficher(envoi())
+    afficher(envoi())
     const boutons = boutonsInsertion()
     expect(boutons).toHaveLength(5)
     for (const b of boutons) expect(b).toBeDisabled()
     await userEvent.click(boutons[0])
-    expect(onOuvrirChoix).not.toHaveBeenCalled()
+    expect(menu()).toBeNull()
   })
 
   it('insertion bloquée (VERSION_PERIMEE) : tous désactivés', () => {
@@ -192,65 +194,131 @@ describe('élément 3 : « Insérer une page »', () => {
   })
 })
 
-describe('dialogue de choix du quiz (D11)', () => {
-  const dialogue = () => screen.getByRole('dialog', { hidden: true })
+describe('menu d\'ajout du « + » (QUIZZARD-228)', () => {
+  const avecClassements = () => ({ chargerClassements: vi.fn(async () => []), onConfirmerClassement: vi.fn() })
+  const ouvrir = (i = 4) => userEvent.click(boutonsInsertion()[i])
 
-  it('« Nouveau quiz » présélectionné et proposé en premier, quiz existants disponibles (QUIZZARD-184)', () => {
-    afficher(choix())
-    const options = within(dialogue()).getAllByRole('radio', { hidden: true })
-    expect(options.map((o) => o.closest('label')?.textContent)).toEqual(['Nouveau quiz', 'Quiz 1', 'Quiz 2'])
-    expect(options[0]).toBeChecked()
+  it('« Question », « Classement », puis « Question dans un nouveau quiz » ; le « + » garde son nom et annonce le menu', async () => {
+    afficher(pret(), undefined, avecClassements())
+    const plus = screen.getByRole('button', { name: 'Insérer une page après la page 3' })
+    expect(plus).toHaveAttribute('aria-haspopup', 'menu')
+    expect(plus).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(plus)
+    expect(menu()).toHaveAccessibleName('Insérer une page')
+    expect(entrees()).toEqual(['Question', 'Classement', 'Question dans un nouveau quiz'])
+    expect(boutonsInsertion().map((b) => b.getAttribute('aria-expanded'))).toEqual(['false', 'false', 'false', 'false', 'true'])
+    // Hors de la bande, dont le défilement le couperait.
+    expect(liste()).not.toContainElement(menu())
   })
 
-  it('aucun quiz dans le cours : « Nouveau quiz » présélectionné', () => {
-    afficher(choix({ ...CHARGE, quiz: [] } as ActionEditeur))
-    expect(within(dialogue()).getByRole('radio', { name: 'Nouveau quiz', hidden: true })).toBeChecked()
+  it('« Question » : insérée tout de suite dans le quiz du cours, sans dialogue ; menu fermé', async () => {
+    const { onInsererQuestion, onOuvrirChoix } = afficher(pret(), undefined, avecClassements())
+    await ouvrir()
+    await userEvent.click(entree('Question'))
+    expect(onInsererQuestion).toHaveBeenCalledExactlyOnceWith(EMPLACEMENT, 40)
+    expect(onOuvrirChoix).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog', { hidden: true })).toBeNull()
+    expect(menu()).toBeNull()
   })
 
-  it('« Nouveau quiz » aussi après une insertion dans un quiz existant (QUIZZARD-184)', () => {
-    const reponse: PageQuizInseree = {
-      idPage: 2,
-      idQuiz: 41,
-      titreQuiz: 'Quiz 2',
-      quizCree: false,
-      idQuestion: 90,
-      numeroPage: 3,
-      ordre: 0,
-      pages: [{ idPage: 1, numeroPage: 2, ordre: 0, type: 'QUIZ', titreQuiz: 'Quiz 1' }, { idPage: 2, numeroPage: 3, ordre: 0, type: 'QUIZ', titreQuiz: 'Quiz 1' }],
+  it('plusieurs quiz : celui de la page de quiz qui précède l\'emplacement', async () => {
+    const pages = [
+      { idPage: 1, numeroPage: 1, ordre: 0, type: 'QUIZ', titreQuiz: 'Quiz 1', idQuiz: 40 },
+      { idPage: 2, numeroPage: 3, ordre: 0, type: 'QUIZ', titreQuiz: 'Quiz 2', idQuiz: 41 },
+    ]
+    const { onInsererQuestion } = afficher(suite({ ...CHARGE, pages } as ActionEditeur))
+    for (const nom of ['avant la page 1', 'après la page 2', 'après « Quiz 2 »']) {
+      await userEvent.click(screen.getByRole('button', { name: `Insérer une page ${nom}` }))
+      await userEvent.click(entree('Question'))
     }
-    const apres = reduireEditeur(reduireEditeur(choix(), { type: 'CONFIRMER', idQuiz: 41 }), {
-      type: 'INSERTION_REUSSIE',
-      reponse,
-    })
-    afficher(reduireEditeur(apres, { type: 'OUVRIR_CHOIX', emplacement: EMPLACEMENT }))
-    expect(within(dialogue()).getByRole('radio', { name: 'Nouveau quiz', hidden: true })).toBeChecked()
+    expect(onInsererQuestion.mock.calls.map(([, idQuiz]) => idQuiz)).toEqual([40, 40, 41])
   })
 
-  it('au clavier : flèches vers « Quiz 2 », Tab jusqu\'à « Insérer », Entrée → onConfirmer(41)', async () => {
-    const { onConfirmer } = afficher(choix())
-    expect(within(dialogue()).getByRole('radio', { name: 'Nouveau quiz', hidden: true })).toHaveFocus()
-    await userEvent.keyboard('{ArrowDown}{ArrowDown}')
-    expect(within(dialogue()).getByRole('radio', { name: 'Quiz 2', hidden: true })).toBeChecked()
-    const inserer = within(dialogue()).getByRole('button', { name: 'Insérer', hidden: true })
-    for (let i = 0; i < 5 && document.activeElement !== inserer; i++) await userEvent.tab()
-    expect(inserer).toHaveFocus()
+  it('« Question dans un nouveau quiz » : idQuiz null', async () => {
+    const { onInsererQuestion } = afficher(pret())
+    await ouvrir()
+    await userEvent.click(entree('Question dans un nouveau quiz'))
+    expect(onInsererQuestion).toHaveBeenCalledExactlyOnceWith(EMPLACEMENT, null)
+  })
+
+  it('aucun quiz dans le cours : « Question » en crée un, « Question dans un nouveau quiz » n\'est pas proposé', async () => {
+    const { onInsererQuestion } = afficher(suite({ ...CHARGE, pages: [], quiz: [] } as ActionEditeur), undefined, avecClassements())
+    await userEvent.click(boutonsInsertion()[3])
+    expect(entrees()).toEqual(['Question', 'Classement'])
+    await userEvent.click(entree('Question'))
+    expect(onInsererQuestion).toHaveBeenCalledExactlyOnceWith(EMPLACEMENT, null)
+  })
+
+  it('« Classement » : ouvre le choix du classement ; absent sans chargeur de classements', async () => {
+    const { onOuvrirChoix, onInsererQuestion } = afficher(pret(), undefined, avecClassements())
+    await ouvrir()
+    await userEvent.click(entree('Classement'))
+    expect(onOuvrirChoix).toHaveBeenCalledExactlyOnceWith(EMPLACEMENT)
+    expect(onInsererQuestion).not.toHaveBeenCalled()
+    cleanup()
+    afficher(pret())
+    await ouvrir()
+    expect(entrees()).toEqual(['Question', 'Question dans un nouveau quiz'])
+  })
+
+  it('au clavier : Entrée ouvre sur la première entrée, flèches, Début et Fin, Entrée choisit', async () => {
+    const { onInsererQuestion } = afficher(pret(), undefined, avecClassements())
+    boutonsInsertion()[4].focus()
     await userEvent.keyboard('{Enter}')
-    expect(onConfirmer).toHaveBeenCalledExactlyOnceWith(41)
+    expect(entree('Question')).toHaveFocus()
+    await userEvent.keyboard('{ArrowDown}')
+    expect(entree('Classement')).toHaveFocus()
+    await userEvent.keyboard('{End}{ArrowDown}')
+    expect(entree('Question')).toHaveFocus()
+    await userEvent.keyboard('{ArrowUp}')
+    expect(entree('Question dans un nouveau quiz')).toHaveFocus()
+    await userEvent.keyboard('{Home}{Enter}')
+    expect(onInsererQuestion).toHaveBeenCalledExactlyOnceWith(EMPLACEMENT, 40)
   })
 
-  it('sans rien changer : « Insérer » crée un nouveau quiz → onConfirmer(null)', async () => {
-    const { onConfirmer } = afficher(choix())
-    expect(within(dialogue()).getByRole('radio', { name: 'Nouveau quiz', hidden: true })).toBeChecked()
-    await userEvent.click(within(dialogue()).getByRole('button', { name: 'Insérer', hidden: true }))
-    expect(onConfirmer).toHaveBeenCalledExactlyOnceWith(null)
+  it('Échap : fermé, focus rendu au « + » ; Tab : fermé, focus sur l\'élément suivant', async () => {
+    const { onInsererQuestion } = afficher(pret())
+    await ouvrir(1)
+    await userEvent.keyboard('{Escape}')
+    expect(menu()).toBeNull()
+    expect(boutonsInsertion()[1]).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.tab()
+    expect(menu()).toBeNull()
+    expect(within(liste()).getByRole('button', { name: 'Page 2' })).toHaveFocus()
+    expect(onInsererQuestion).not.toHaveBeenCalled()
   })
 
-  it('Échap (événement cancel du dialogue) ou « Annuler » → onAnnulerChoix', async () => {
-    const { onAnnulerChoix } = afficher(choix())
-    // jsdom ne traduit pas Échap en `cancel` : l'événement natif est envoyé directement.
-    fireEvent(dialogue(), new Event('cancel', { cancelable: true }))
-    await userEvent.click(within(dialogue()).getByRole('button', { name: 'Annuler', hidden: true }))
-    expect(onAnnulerChoix).toHaveBeenCalledTimes(2)
+  it('clic à l\'extérieur : fermé, focus rendu au « + » ; second clic sur le « + » : fermé ; autre « + » : déplacé', async () => {
+    afficher(pret())
+    await ouvrir(1)
+    await userEvent.click(document.body)
+    expect(menu()).toBeNull()
+    await waitFor(() => expect(boutonsInsertion()[1]).toHaveFocus())
+    await ouvrir(1)
+    await ouvrir(1)
+    expect(menu()).toBeNull()
+    await ouvrir(1)
+    await ouvrir(2)
+    expect(screen.getAllByRole('menu')).toHaveLength(1)
+    expect(boutonsInsertion()[2]).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('défilement de la bande : fermé (il ne suivrait pas le « + ») ; autre zone : gardé', async () => {
+    afficher(pret())
+    await ouvrir(1)
+    fireEvent.scroll(screen.getByRole('region', { name: 'Aperçu de la page' }))
+    expect(menu()).toBeInTheDocument()
+    fireEvent.scroll(liste())
+    expect(menu()).toBeNull()
+  })
+
+  it('cours rechargé pendant que le menu est ouvert : il ne réapparaît pas', async () => {
+    const { vue, ...props } = afficher(pret())
+    await ouvrir(1)
+    vue.rerender(<EditeurCours {...props} etat={ETAT_INITIAL} />)
+    vue.rerender(<EditeurCours {...props} etat={suite({ ...CHARGE, pages: [] } as ActionEditeur)} />)
+    expect(menu()).toBeNull()
   })
 })
 
@@ -359,12 +427,15 @@ describe('retrait et déplacement d\'une page de quiz', () => {
 
   it('déplacement : boutons « Insérer une page » actifs → onDeplacerVers ; « Annuler » pour sortir', async () => {
     const etat = reduireEditeur(suite(CHARGE, SELECTION_QUIZ), { type: 'DEMANDER_DEPLACEMENT' })
-    const { onDeplacerVers, onOuvrirChoix, onAnnulerChoix } = afficher(etat)
-    for (const b of boutonsInsertion()) expect(b).toBeEnabled()
+    const { onDeplacerVers, onAnnulerChoix } = afficher(etat)
+    for (const b of boutonsInsertion()) {
+      expect(b).toBeEnabled()
+      expect(b).not.toHaveAttribute('aria-haspopup')
+    }
     expect(within(apercu()).getByRole('button', { name: 'Retirer' })).toBeDisabled()
     await userEvent.click(boutonsInsertion()[4])
     expect(onDeplacerVers).toHaveBeenCalledWith(EMPLACEMENT)
-    expect(onOuvrirChoix).not.toHaveBeenCalled()
+    expect(menu()).toBeNull()
     await userEvent.click(within(apercu()).getByRole('button', { name: 'Annuler' }))
     expect(onAnnulerChoix).toHaveBeenCalledOnce()
   })
