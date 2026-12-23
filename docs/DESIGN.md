@@ -508,13 +508,19 @@ résultats » (E4).
 
 - En-tête : « ← Mes classements », « Résultats du classement », filtre « Étudiant… » et sélecteur de classement. Titre : nom
   du classement ; résumé : quiz, cours, participants, simple ou cumulé.
-- Quatre cartes : participants, quiz reliés, séances terminées, meilleur score.
+- Quatre cartes : participants, quiz reliés, séances jouées, meilleur score.
 - Une ligne par séance (au lieu d'une ligne par question), de la plus ancienne à la plus récente : quiz (ouvre la séance dans
   E10), cours, date, noté ou non, participants, puis barre de réussite, réussite moyenne et temps moyen donnés par le serveur
-  (tiret si la séance n'a pas pu être lue). Les quiz sans séance terminée sont cités dessous.
-- Participants : rang, pseudonyme, nombre de séances, total ; ex aequo au même rang. Pseudonymes seulement.
-- États : chargement, erreur avec « Réessayer » (celle des séances laisse le tableau affiché), aucune séance terminée.
-- Pas encore possible sans le back : points par quiz ou par séance, identité des étudiants, export CSV.
+  (tiret si la séance n'a pas pu être lue). Une séance terminée sans participant n'est pas listée : le classement ne la
+  compte pas. Les quiz sans séance jouée sont cités dessous.
+- Participants : rang, pseudonyme, nombre de séances, total ; ex aequo au même rang. Pseudonymes seulement. Une ligne par
+  personne, scores additionnés : reconnue par le back à son identifiant LDAP (quiz noté) ou à son pseudonyme, sans tenir
+  compte des majuscules (quiz non noté).
+- Un clic sur un pseudonyme ouvre ses points par séance et par question (QUIZZARD-225). Si la personne ne peut pas être
+  retrouvée à coup sûr dans les séances (homonymes, séance illisible), un message remplace le détail.
+- États : chargement, erreur avec « Réessayer » (celle des séances laisse le tableau affiché), aucune séance jouée.
+- Pas encore possible sans le back : réponses choisies par un étudiant (seuls ses points sont donnés, comme dans E10),
+  identité des étudiants, export CSV.
 
 ### E11 – Correction des réponses libres (enseignant, ordinateur) · UC16
 
