@@ -26,7 +26,7 @@ describe('Lancer la présentation', () => {
       return lancee()
     })
     const { onSeance } = await cliquerLancer()
-    expect(onSeance).toHaveBeenCalledExactlyOnceWith(7)
+    expect(onSeance).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ idSession: 7 }))
     expect(corps).toEqual([{ autoriserIdentiteNonVerifiee: false }])
   })
 
@@ -103,7 +103,7 @@ describe('Lancer la présentation', () => {
     expect(decision.closest('.zone-pop-ins')).not.toBeNull()
     expect(within(decision).getByRole('button', { name: 'La reprendre' })).toBeVisible()
     await userEvent.click(screen.getByRole('button', { name: 'La reprendre' }))
-    expect(onSeance).toHaveBeenCalledExactlyOnceWith(5)
+    expect(onSeance).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ idSession: 5 }))
     expect(requetes).toEqual([LANCER, 'GET /api/sessions/ouverte'])
   })
 
@@ -116,7 +116,7 @@ describe('Lancer la présentation', () => {
     })
     const { onSeance } = await cliquerLancer()
     await userEvent.click(await screen.findByRole('button', { name: 'La terminer et lancer ce quiz' }))
-    expect(onSeance).toHaveBeenCalledExactlyOnceWith(7)
+    expect(onSeance).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ idSession: 7 }))
     expect(requetes).toEqual([LANCER, 'GET /api/sessions/ouverte', 'POST /api/sessions/5/cloture', LANCER])
   })
 
@@ -131,7 +131,7 @@ describe('Lancer la présentation', () => {
     expect(requetes).toHaveLength(1)
     await userEvent.click(screen.getByRole('button', { name: 'Lancer la présentation' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Autoriser' }))
-    expect(onSeance).toHaveBeenCalledExactlyOnceWith(7)
+    expect(onSeance).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ idSession: 7 }))
   })
 
   it('sans quiz dans le cours : désactivé, avec une aide', () => {

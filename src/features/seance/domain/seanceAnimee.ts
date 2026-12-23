@@ -55,9 +55,12 @@ export interface Correction {
   repartition: NombreParProposition[]
 }
 
-/** Séance créée par le lancement (201) ; E5 relit ensuite l'état complet. */
+/** Séance créée par le lancement (201) ou reprise ; l'écran projeté relit ensuite l'état complet. */
 export interface SeanceLancee {
   idSession: number
+  /** Quiz et mode de la séance, pour choisir l'écran projeté (E13 ou E5, QUIZZARD-181) ; absents : E5. */
+  idQuiz?: number
+  modeNote?: boolean
 }
 
 /** État complet lu par REST (`GET /api/sessions/{idSession}` et réponses des commandes). */
@@ -312,6 +315,16 @@ export function reduireSeance(etat: SeanceEnDirect | null, action: ActionSeance)
 
 export function estTerminee(seance: Pick<EtatSeance, 'statut'>): boolean {
   return seance.statut === 'CLOTUREE'
+}
+
+/**
+ * Vrai si `…/questions/suivante` ouvrirait bien la question `rang` (QUIZZARD-181) : la commande ouvre toujours la
+ * prochaine question non posée et termine la séance après la dernière.
+ */
+export function peutLancerQuestion(
+  seance: Pick<EtatSeance, 'statut' | 'position' | 'nbQuestions' | 'questionOuverte'>, rang: number,
+): boolean {
+  return !estTerminee(seance) && !seance.questionOuverte && rang === seance.position + 1 && rang <= seance.nbQuestions
 }
 
 /** Commande « question suivante » : démarre la première question, passe à la suivante, ou termine après la dernière. */

@@ -100,7 +100,18 @@ describe('EcranEditeurCours, élément 11 « Lancer la présentation » (UC7)', 
     return <p>séance : {pathname} depuis {(state as { retour: string }).retour}</p>
   }
 
-  it('lance le quiz de la page sélectionnée puis ouvre E5', async () => {
+  // Séance lancée pour le quiz 41 du cours (QUIZZARD-181) : E13 si non noté et en passage manuel, sinon E5.
+  function Presentation() {
+    return <p>présentation : {useLocation().pathname}</p>
+  }
+
+  it.each([
+    ['non noté, passage manuel : présentation du cours', { idQuiz: 41, modeNote: false }, 'MANUEL', 'présentation : /cours/7/presentation/9'],
+    ['non noté, passage automatique : E5', { idQuiz: 41, modeNote: false }, 'AUTO', 'séance : /seances/9 depuis /cours/7/editeur'],
+    ['noté : E5', { idQuiz: 41, modeNote: true }, 'MANUEL', 'séance : /seances/9 depuis /cours/7/editeur'],
+    ['quiz d\'un autre cours : E5', { idQuiz: 99, modeNote: false }, 'MANUEL', 'séance : /seances/9 depuis /cours/7/editeur'],
+    ['déroulé illisible : E5', { idQuiz: 41, modeNote: false }, null, 'séance : /seances/9 depuis /cours/7/editeur'],
+  ] as const)('lance le quiz de la page sélectionnée ; %s', async (_, seance, passage, attendu) => {
     installerFauxNavigateur()
     const cours: Cours = { idCours: 7, titre: 'Réseaux', archive: false, version: { idVersion: 3, numero: 2, nbPages: 4 } }
     const pages: PageInseree[] = [
@@ -119,18 +130,26 @@ describe('EcranEditeurCours, élément 11 « Lancer la présentation » (UC7)', 
       archiverQuestion: vi.fn(),
     }
     const faux = vi.fn<typeof fetch>(async (url) => new Response(
-      String(url).endsWith('/api/auth/csrf') ? '{}' : JSON.stringify({ idSession: 9 }),
+      String(url).endsWith('/api/auth/csrf') ? '{}' : JSON.stringify({ idSession: 9, ...seance }),
       { status: String(url).endsWith('/api/auth/csrf') ? 404 : 201, headers: { 'Content-Type': 'application/json' } },
     ))
     vi.stubGlobal('fetch', faux)
+    const apiDeroule: ApiDeroule = {
+      lireDeroule: async () => {
+        if (passage === null) throw new Error('illisible')
+        return { deroule: { ...DEROULE_EDITE_PAR_DEFAUT, passage }, modifiable: true, modeModifie: false }
+      },
+      enregistrerDeroule: vi.fn(),
+    }
     render(
       <RouteurDeTest initialEntries={['/cours/7/editeur']}>
         <Routes>
           <Route
             path="/cours/:idCours/editeur"
-            element={<EcranEditeurCours idCours={7} options={{ api, ouvrirPdf: async () => fauxDocumentPdf(4) }} />}
+            element={<EcranEditeurCours idCours={7} options={{ api, ouvrirPdf: async () => fauxDocumentPdf(4) }} apiDeroule={apiDeroule} />}
           />
           <Route path="/seances/:idSession" element={<Seance />} />
+          <Route path="/cours/:idCours/presentation/:idSession" element={<Presentation />} />
         </Routes>
       </RouteurDeTest>,
     )
@@ -142,7 +161,7 @@ describe('EcranEditeurCours, élément 11 « Lancer la présentation » (UC7)', 
     expect(screen.queryByRole('combobox')).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Lancer la présentation' }))
 
-    expect(await screen.findByText('séance : /seances/9 depuis /cours/7/editeur')).toBeInTheDocument()
+    expect(await screen.findByText(attendu)).toBeInTheDocument()
     const lancement = faux.mock.calls.find(([url]) => String(url).endsWith('/sessions'))
     expect(new URL(String(lancement?.[0])).pathname).toBe('/api/quiz/41/sessions')
   })

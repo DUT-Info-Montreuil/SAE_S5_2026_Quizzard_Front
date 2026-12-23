@@ -198,7 +198,7 @@ AFFICHE ──« Page suivante du cours »──▶ retour sur E5
 | K2 | ~~`201` avec `pages` ; `idClassement` et `nomClassement` dans `GET …/pages`~~ **Réglé** | — |
 | K3 | ~~`CLASSEMENT_INTROUVABLE` (404)~~ **Réglé** (dossier, §4.14.1). Classement sans quiz : non précisé | Le reste par `error` du back |
 | K4 | ~~`repereTexte` pour une page de classement~~ **Réglé** : attendu, 300 caractères au plus | Envoyé (D4) |
-| K5 | Comment la séance arrive-t-elle sur une page de classement ? `position_courante` ne compte que les pages de quiz ; le classement vient-il d'un écran intermédiaire (`…/ecran`, UC14) ou d'une page du cours ? Le front n'a pas non plus de présentation du cours (PDF projeté) | E6 ouvert à la main depuis E5 (D11) |
+| K5 | Comment la séance arrive-t-elle sur une page de classement ? `position_courante` ne compte que les pages de quiz ; le classement vient-il d'un écran intermédiaire (`…/ecran`, UC14) ou d'une page du cours ? Le front n'a pas non plus de présentation du cours (PDF projeté) | E6 ouvert à la main depuis E5 (D11) ; depuis QUIZZARD-181, aussi depuis une page de classement de E13 |
 | K6 | ~~Corps du message `…/classement`~~ **Réglé pour la route** : `position` est envoyé. Reste : diffuser le message (le back l'annonce « pas encore diffusé ») et y mettre `titre` (le `ClassementMessage` du dossier de l'UC12 n'en liste pas) | Relecture REST à chaque message `…/etat` ; titre affiché repris (D12) |
 | K7 | Une page de classement porte un `idClassement` (cumulé, plusieurs quiz) : pendant une séance, E6 lit-il `GET /api/sessions/{idSession}/classement` (la séance) ou `GET /api/classements/{idClassement}` (le cumul) ? Le back répond `cumule = false` « jusqu'à l'UC10 » | `…/sessions/{id}/classement` ; le titre dit « cumulé » si `cumule` |
 

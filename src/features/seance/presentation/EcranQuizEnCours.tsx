@@ -1,15 +1,18 @@
 import { useState } from 'react'
 import { Icone } from '../../../shared/ui/Icone.tsx'
 import { LogoIut } from '../../../shared/ui/LogoIut.tsx'
-import { PopIn, ZonePopIns } from '../../../shared/ui/PopIn.tsx'
 import { useSeanceEnDirect } from '../application/useSeanceEnDirect.ts'
 import type { OptionsSeanceEnDirect } from '../application/useSeanceEnDirect.ts'
 import { estTerminee, etapeSuivante } from '../domain/seanceAnimee.ts'
 import type { EtapeSuivante } from '../domain/seanceAnimee.ts'
+import { ConfirmationFin } from './ConfirmationFin.tsx'
 import { DecompteProjete } from './DecompteProjete.tsx'
 import { EcranIntermediaire, PassageAutomatique } from './EcranIntermediaire.tsx'
 import './ecranEnseignant.css'
+import { EcranMessageSeance } from './EcranMessageSeance.tsx'
+import { ErreurCommande } from './ErreurCommande.tsx'
 import { LIBELLES_ANIMATION as L } from './libellesAnimation.ts'
+import { NombreConnectes } from './NombreConnectes.tsx'
 import { QuestionProjetee } from './QuestionProjetee.tsx'
 import { ZoneAcces } from './ZoneAcces.tsx'
 
@@ -20,6 +23,11 @@ interface EcranQuizEnCoursProps extends OptionsSeanceEnDirect {
    * `classement`. Absent : pas de bouton. Proposé dès qu'une question a été posée.
    */
   onAfficherClassement?: () => void
+  /**
+   * QUIZZARD-181 : question lancée depuis la présentation du cours (E13). « Retour au cours » remplace « Question
+   * suivante » : les autres questions se lancent depuis leur page. Absent : le quiz s'enchaîne ici.
+   */
+  onRetourCours?: () => void
 }
 
 const LIBELLE_SUIVANT: Record<EtapeSuivante, string> = {
@@ -35,28 +43,15 @@ const LIBELLE_SUIVANT: Record<EtapeSuivante, string> = {
  * QUIZZARD-178) ; l'accès se réduit au lien, faute de place (on peut rejoindre à tout moment).
  * Aucune identité d'étudiant (CLAUDE.md, règle 6) : seulement des nombres.
  */
-export function EcranQuizEnCours({ onQuitter, onAfficherClassement, ...options }: EcranQuizEnCoursProps) {
+export function EcranQuizEnCours({ onQuitter, onAfficherClassement, onRetourCours, ...options }: EcranQuizEnCoursProps) {
   const {
     direct, affichage, refus, erreur, fermerErreur, connexionPerdue, commandeEnCours, questionSuivante, cloreQuestion, terminer, adresseImage,
   } = useSeanceEnDirect(options)
   const [confirmeFin, setConfirmeFin] = useState(false)
 
-  const bandeau = connexionPerdue && <p className="bandeau-projete" role="alert">{L.connexionPerdue}</p>
-
-  if (refus !== null) {
+  if (refus !== null || direct === null || estTerminee(direct.seance)) {
     return (
-      <main className="ecran-projete ecran-projete-message">
-        <div className="alerte-projetee" role="alert"><p>{refus.message}</p></div>
-        <button type="button" className="bouton-projete" onClick={onQuitter}>{L.retourEditeur}</button>
-      </main>
-    )
-  }
-  if (direct === null) {
-    return (
-      <main className="ecran-projete ecran-projete-message">
-        {bandeau}
-        <p role="status">{L.chargement}</p>
-      </main>
+      <EcranMessageSeance refus={refus} seance={direct?.seance ?? null} connexionPerdue={connexionPerdue} onQuitter={onQuitter} />
     )
   }
 
@@ -67,16 +62,6 @@ export function EcranQuizEnCours({ onQuitter, onAfficherClassement, ...options }
   const prochainPassage = close ? direct.prochainPassage ?? null : null
   const classement = direct.classement ?? null
 
-  if (estTerminee(seance)) {
-    return (
-      <main className="ecran-projete ecran-projete-message">
-        <h1 className="ecran-projete-titre">{seance.titre}</h1>
-        <p role="status">{L.seanceTerminee}</p>
-        <button type="button" className="bouton-projete" onClick={onQuitter}>{L.retourEditeur}</button>
-      </main>
-    )
-  }
-
   const attente = seance.question === null
   const acces = seance.lienAcces === null
     ? null
@@ -84,7 +69,7 @@ export function EcranQuizEnCours({ onQuitter, onAfficherClassement, ...options }
 
   return (
     <main className="ecran-projete" data-attente={attente}>
-      {bandeau}
+      {connexionPerdue && <p className="bandeau-projete" role="alert">{L.connexionPerdue}</p>}
       <header className="ecran-projete-entete">
         <LogoIut />
         <h1 className="ecran-projete-quiz">
@@ -96,10 +81,7 @@ export function EcranQuizEnCours({ onQuitter, onAfficherClassement, ...options }
             </>
           )}
         </h1>
-        <p className="ecran-projete-connectes" role="status">
-          <Icone nom="personnes" taille={20} />
-          <span><strong>{seance.connectes}</strong> {L.connectes(seance.connectes)}</span>
-        </p>
+        <NombreConnectes nombre={seance.connectes} />
         {seance.question !== null && prochainPassage === null && (
           <p className="ecran-projete-recues">
             {L.reponsesRecues} : {seance.repartition?.total ?? 0} / {seance.connectes}
@@ -131,37 +113,17 @@ export function EcranQuizEnCours({ onQuitter, onAfficherClassement, ...options }
         )}
       </div>
 
-      {/* Pop-in hors du flux : l'erreur d'une commande ne décale plus l'écran projeté (QUIZZARD-64). Avec une
-          référence (erreur 5xx), elle reste affichée le temps de la noter. */}
-      {erreur !== null && (
-        <ZonePopIns>
-          <PopIn ton="erreur" onFermer={fermerErreur} dureeMs={erreur.requestId === null ? undefined : null}>
-            <p>{erreur.message}</p>
-            {erreur.requestId !== null && <p className="alerte-reference">{L.reference} {erreur.requestId}</p>}
-          </PopIn>
-        </ZonePopIns>
-      )}
+      <ErreurCommande erreur={erreur} onFermer={fermerErreur} />
 
       {confirmeFin ? (
-        <div className="alerte-projetee" role="alertdialog" aria-labelledby="titre-fin-seance">
-          <p id="titre-fin-seance">{L.confirmerFin}</p>
-          <div className="boutons-projetes">
-            <button
-              type="button"
-              className="bouton-projete bouton-projete-action"
-              disabled={commandeEnCours}
-              onClick={() => {
-                setConfirmeFin(false)
-                void terminer()
-              }}
-            >
-              {L.confirmerFinBouton}
-            </button>
-            <button type="button" className="bouton-projete bouton-projete-discret" autoFocus onClick={() => setConfirmeFin(false)}>
-              {L.annuler}
-            </button>
-          </div>
-        </div>
+        <ConfirmationFin
+          desactive={commandeEnCours}
+          onConfirmer={() => {
+            setConfirmeFin(false)
+            void terminer()
+          }}
+          onAnnuler={() => setConfirmeFin(false)}
+        />
       ) : (
         <footer className="ecran-projete-pied">
           <div className="boutons-projetes">
@@ -182,9 +144,9 @@ export function EcranQuizEnCours({ onQuitter, onAfficherClassement, ...options }
               type="button"
               className="bouton-projete bouton-projete-action"
               disabled={commandeEnCours || seance.questionOuverte}
-              onClick={questionSuivante}
+              onClick={onRetourCours ?? questionSuivante}
             >
-              {LIBELLE_SUIVANT[etapeSuivante(seance)]} <Icone nom="ouvrir" />
+              {onRetourCours === undefined ? LIBELLE_SUIVANT[etapeSuivante(seance)] : L.retourCours} <Icone nom="ouvrir" />
             </button>
             <button
               type="button"

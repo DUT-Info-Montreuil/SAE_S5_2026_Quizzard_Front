@@ -92,7 +92,7 @@ foncée ; le choix final se vérifie avec un outil de contraste avant la validat
 
 ## 2. Supports
 
-### 2.1 Écran projeté (E5, E6)
+### 2.1 Écran projeté (E5, E6, E13)
 
 - Texte d'au moins **24 px**, **28 px et plus** pour les réponses ; lisible depuis le fond de la salle.
 - Contraste d'au moins 4,5:1 pour le texte courant.
@@ -147,7 +147,7 @@ foncée ; le choix final se vérifie avec un outil de contraste avant la validat
 
 ## 5. Écrans
 
-Douze écrans : six pour l'enseignant, un pour l'administrateur, deux projetés en salle, trois pour l'étudiant. Les chemins sont une proposition
+Treize écrans : six pour l'enseignant, un pour l'administrateur, trois projetés en salle (E5, E6, E13), trois pour l'étudiant. Les chemins sont une proposition
 (voir [ARCHITECTURE.md](ARCHITECTURE.md) §4) ; les numéros d'éléments renvoient aux tableaux du cahier des charges
 (§5.2). Les routes du back utilisées sont détaillées dans [API.md](API.md). Maquettes : `docs/maquettes/`.
 
@@ -173,7 +173,8 @@ Chaque écran a été comparé à sa maquette (figures 28 à 40, à la taille de
 | E5 | Pourcentage après le nombre d'étudiants par réponse | QUIZZARD-173 |
 | E5 | Question close : lien d'accès gardé sans QR code | On peut rejoindre à tout moment ; la place manque pour le QR code |
 | E5, E8 | Lettre D en bleu nuit sur l'orange ; réponses fausses moins estompées sur E5 | Contraste (§1.2) |
-| E6 | « Retour au quiz » au lieu de « Page suivante du cours » | QUIZZARD-187 |
+| E6 | « Retour au quiz » au lieu de « Page suivante du cours » quand E6 est ouvert depuis E5 | QUIZZARD-187 et 181 |
+| E13 | « Clore le quiz » au lieu de « Terminer la séance » ; pas de rappel « Visible seulement sur votre écran » ni de « Quiz non noté » | Même bouton que E5 ; pages sur les téléphones hors périmètre ; E13 ne sert qu'aux quiz non notés |
 | E6 | Évolution aussi sur le podium | Élément 3 du tableau §5.2.6 |
 | E7 | « Entrer dans le quiz » au lieu de « Rejoindre » ; compteur de caractères | Libellé du tableau §5.2.7 (E7-3) |
 | E7 | Formulaire du compte IUT absent | UC15 |
@@ -384,6 +385,8 @@ dans sa ligne de l'histogramme, image d'un élément à relier dans sa colonne e
 - Compteur de connectés, mis à jour à chaque entrée.
 - Histogramme des réponses reçues, mis à jour en moins de 1 s.
 - Boutons « Clore maintenant » (arrête les réponses) et « Question suivante ».
+- Question lancée depuis E13 (QUIZZARD-181) : « Retour au cours » remplace « Question suivante », actif une fois la question
+  close, et mène à la page suivante du cours.
 - Après la clôture : bonne réponse, nombre d'étudiants par réponse et classement, selon la configuration ; passage automatique si l'option est active.
 
 ### E6 – Classement (écran projeté) · UC11, UC12
@@ -403,7 +406,8 @@ première clôture : « Le classement s'affichera après la première question. 
 - Podium animé des trois premiers : pseudonyme, score.
 - Évolution : symbole et nombre de places gagnées ou perdues.
 - Suite du classement : rang, pseudonyme, score ; défilement au-delà de 8 participants.
-- « Retour au quiz » : revient à E5 (« Page suivante du cours » dans le cahier, renommé par QUIZZARD-187).
+- « Retour au quiz » : revient à E5 (QUIZZARD-187) ; « Page suivante du cours » quand E6 est ouvert depuis une page de
+  classement de E13 : reprend la présentation (QUIZZARD-181).
 
 ### E7 – Rejoindre (étudiant, smartphone ou ordinateur) · UC8, UC15
 
@@ -593,6 +597,28 @@ disparaît ou passe « Archivé », puis les deux listes sont relues. La jauge (
 Routes du back **proposées, à valider** ; libellés absents de la spec (fenêtre de confirmation, messages d'erreur et de
 succès, listes vides) dans `administration/presentation/libellesAdministration.ts` et
 `domain/erreursAdministration.ts` **(à valider)**. Démo : `/demo/administration` (développement).
+
+### E13 – Présentation du cours (écran projeté) · QUIZZARD-181
+
+En place sur `/cours/:idCours/presentation/:idSession` (`app/EcranPresentationCours.tsx`), d'après les maquettes du ticket ;
+absent du cahier des charges et du dossier de conception **(à valider)**. Ouvert par « Lancer » pour un quiz non noté en
+passage manuel ; un quiz noté ou en passage automatique garde E5. Libellés : `cours/presentation/libellesPresentation.ts`
+**(provisoires)**.
+
+- En-tête : titre du cours, « Page 2 / 5 » (ou « Question 1 / 2 », « Classement »), nombre de connectés en direct.
+- Page du PDF en grand, entière et nette, selon la place disponible.
+- QR code et lien dès la première page, en colonne à droite, avec le nombre de questions à poser. Un lien long réduit le QR
+  code (128 px au moins).
+- Page de quiz : rien ne démarre seul et l'énoncé n'est pas montré. « Lancer la question » ouvre E5. Sinon, un message :
+  question déjà posée ; question d'un autre quiz, non lançable dans cette séance ; question précédente non posée, avec un
+  bouton pour y aller.
+- Page de classement : « Afficher le classement » ouvre E6.
+- Bande des repères : pages, Q1, Q2, trophée ; « Q » en pointillés pour une question d'un autre quiz. Cliquable ; seul le
+  repère courant prend le focus.
+- « Précédent » et « Suivant », flèches gauche et droite, Page préc. et Page suiv. (télécommandes).
+- « Clore le quiz », avec confirmation : la présentation se termine aussi. La séance n'est jamais terminée toute seule après
+  la dernière question, pour finir le cours.
+- PDF illisible : message, « Réessayer » et « Continuer sans le cours » (E5).
 
 ### États communs
 
