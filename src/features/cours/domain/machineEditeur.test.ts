@@ -53,7 +53,7 @@ const suite = (...actions: ActionEditeur[]): EtatEditeur => actions.reduce(redui
 
 const pret = () => suite(CHARGE)
 const choix = () => suite(CHARGE, { type: 'OUVRIR_CHOIX', emplacement: EMPLACEMENT })
-const envoi = (idQuiz: number | null = 40) => reduireEditeur(choix(), { type: 'CONFIRMER', idQuiz })
+const envoi = (idQuiz: number | null = 40) => suite(CHARGE, { type: 'INSERER_QUESTION', emplacement: EMPLACEMENT, idQuiz })
 const envoiClassement = (idClassement = 5) => reduireEditeur(choix(), { type: 'CONFIRMER_CLASSEMENT', idClassement })
 const PAGE_QUIZ = { idPage: 1, numeroPage: 2, ordre: 0, type: 'QUIZ', titreQuiz: 'Quiz 1' } as const
 const quizChoisi = () => suite(CHARGE, { type: 'SELECTIONNER', selection: { genre: 'PAGE_INSEREE', idPage: 1, titreQuiz: 'Quiz 1' } })
@@ -135,31 +135,28 @@ describe('insertion', () => {
     })
   })
 
-  it('AUCUNE ──OUVRIR_CHOIX──▶ CHOIX_CONTENU', () => {
-    expect(enPret(choix()).insertion).toEqual({ nom: 'CHOIX_CONTENU', emplacement: EMPLACEMENT, idClassementPropose: null })
+  it('AUCUNE ──OUVRIR_CHOIX──▶ CHOIX_CLASSEMENT', () => {
+    expect(enPret(choix()).insertion).toEqual({ nom: 'CHOIX_CLASSEMENT', emplacement: EMPLACEMENT, idClassementPropose: null })
     expect(insertionPossible(choix())).toBe(false)
   })
 
-  it('CHOIX_CONTENU ──ANNULER_CHOIX──▶ AUCUNE', () => {
+  it('CHOIX_CLASSEMENT ──ANNULER_CHOIX──▶ AUCUNE', () => {
     expect(enPret(reduireEditeur(choix(), { type: 'ANNULER_CHOIX' })).insertion).toEqual({ nom: 'AUCUNE' })
   })
 
-  it('CHOIX_CONTENU ──CONFIRMER──▶ ENVOI, message effacé ; null = nouveau quiz', () => {
+  it('AUCUNE ──INSERER_QUESTION──▶ ENVOI sans dialogue, message effacé ; null = nouveau quiz (QUIZZARD-228)', () => {
     const avecErreur = reduireEditeur(envoi(), { type: 'INSERTION_REFUSEE', erreur: { statut: 409, code: 'QUIZ_EN_SEANCE', error: null } })
-    const relance = reduireEditeur(reduireEditeur(avecErreur, { type: 'OUVRIR_CHOIX', emplacement: EMPLACEMENT }), {
-      type: 'CONFIRMER',
-      idQuiz: null,
-    })
+    const relance = reduireEditeur(avecErreur, { type: 'INSERER_QUESTION', emplacement: EMPLACEMENT, idQuiz: null })
     expect(enPret(relance).insertion).toEqual({ nom: 'ENVOI', emplacement: EMPLACEMENT, contenu: { genre: 'QUIZ', idQuiz: null } })
     expect(enPret(relance).erreur).toBeNull()
   })
 
-  it('ENVOI : une seule insertion à la fois (OUVRIR_CHOIX, CONFIRMER, RECHARGER, SELECTIONNER ignorés)', () => {
+  it('ENVOI : une seule insertion à la fois (OUVRIR_CHOIX, INSERER_QUESTION, RECHARGER, SELECTIONNER ignorés)', () => {
     const etat = envoi()
     expect(insertionPossible(etat)).toBe(false)
     const ignorees: ActionEditeur[] = [
       { type: 'OUVRIR_CHOIX', emplacement: { numeroPage: 0, ordre: 0 } },
-      { type: 'CONFIRMER', idQuiz: 41 },
+      { type: 'INSERER_QUESTION', emplacement: EMPLACEMENT, idQuiz: 41 },
       { type: 'ANNULER_CHOIX' },
       { type: 'RECHARGER' },
       { type: 'SELECTIONNER', selection: { genre: 'PAGE_PDF', numeroPage: 2 } },
@@ -198,6 +195,7 @@ describe('insertion', () => {
     expect(etat.erreur?.action).toBe('RECHARGER')
     expect(etat.bloquee).toBe(true)
     expect(reduireEditeur(etat, { type: 'OUVRIR_CHOIX', emplacement: EMPLACEMENT })).toBe(etat)
+    expect(reduireEditeur(etat, { type: 'INSERER_QUESTION', emplacement: EMPLACEMENT, idQuiz: 40 })).toBe(etat)
     expect(reduireEditeur(etat, { type: 'RECHARGER' })).toEqual(ETAT_INITIAL)
   })
 
@@ -232,10 +230,10 @@ describe('insertion', () => {
     expect(reduireEditeur(etat, { type: 'INSERTION_REFUSEE', erreur: { statut: 500, error: null } })).toBe(etat)
     expect(reduireEditeur(etat, { type: 'ECHEC_RESEAU_INSERTION', pages: [] })).toBe(etat)
     expect(reduireEditeur(etat, { type: 'ANNULER_CHOIX' })).toBe(etat)
-    expect(reduireEditeur(etat, { type: 'CONFIRMER', idQuiz: 40 })).toBe(etat)
+    expect(reduireEditeur(etat, { type: 'CONFIRMER_CLASSEMENT', idClassement: 5 })).toBe(etat)
   })
 
-  it('CHOIX_CONTENU : SELECTIONNER ignoré (dialogue ouvert)', () => {
+  it('CHOIX_CLASSEMENT : SELECTIONNER ignoré (dialogue ouvert)', () => {
     const etat = choix()
     expect(reduireEditeur(etat, { type: 'SELECTIONNER', selection: { genre: 'PAGE_PDF', numeroPage: 2 } })).toBe(etat)
   })
@@ -269,7 +267,7 @@ describe('aucune autre transition que celles du §6 (B6)', () => {
     { type: 'SELECTIONNER', selection: SELECTION },
     { type: 'OUVRIR_CHOIX', emplacement: EMPLACEMENT },
     { type: 'ANNULER_CHOIX' },
-    { type: 'CONFIRMER', idQuiz: 40 },
+    { type: 'INSERER_QUESTION', emplacement: EMPLACEMENT, idQuiz: 40 },
     { type: 'CONFIRMER_CLASSEMENT', idClassement: 5 },
     { type: 'INSERTION_REUSSIE', reponse: REPONSE },
     { type: 'INSERTION_CLASSEMENT_REUSSIE', reponse: REPONSE_CLASSEMENT },
@@ -299,9 +297,9 @@ describe('aucune autre transition que celles du §6 (B6)', () => {
     ['ERREUR_CHARGEMENT', () => suite({ type: 'ECHEC_CHARGEMENT', erreur: null }), ['RECHARGER']],
     ['CONNEXION', () => suite({ type: 'ECHEC_CHARGEMENT', erreur: { statut: 401, error: null } }), []],
     ['LECTURE_SEULE', () => suite({ ...CHARGE, cours: cours(true) } as ActionEditeur), ['RECHARGER', 'SELECTIONNER']],
-    ['PRET / AUCUNE', pret, ['RECHARGER', 'SELECTIONNER', 'OUVRIR_CHOIX']],
+    ['PRET / AUCUNE', pret, ['RECHARGER', 'SELECTIONNER', 'INSERER_QUESTION', 'OUVRIR_CHOIX']],
     ['PRET / AUCUNE, insertion bloquée', bloque, ['RECHARGER', 'SELECTIONNER']],
-    ['PRET / CHOIX_CONTENU', choix, ['RECHARGER', 'ANNULER_CHOIX', 'CONFIRMER', 'CONFIRMER_CLASSEMENT', 'SESSION_EXPIREE']],
+    ['PRET / CHOIX_CLASSEMENT', choix, ['RECHARGER', 'ANNULER_CHOIX', 'CONFIRMER_CLASSEMENT', 'SESSION_EXPIREE']],
     [
       'PRET / ENVOI',
       () => envoi(),
@@ -310,7 +308,7 @@ describe('aucune autre transition que celles du §6 (B6)', () => {
     [
       'PRET / AUCUNE, page de quiz sélectionnée',
       quizChoisi,
-      ['RECHARGER', 'SELECTIONNER', 'OUVRIR_CHOIX', 'DEMANDER_RETRAIT', 'DEMANDER_DEPLACEMENT'],
+      ['RECHARGER', 'SELECTIONNER', 'INSERER_QUESTION', 'OUVRIR_CHOIX', 'DEMANDER_RETRAIT', 'DEMANDER_DEPLACEMENT'],
     ],
     ['PRET / CONFIRMATION_RETRAIT', confirmationRetrait, ['RECHARGER', 'ANNULER_CHOIX', 'CONFIRMER_RETRAIT']],
     ['PRET / RETRAIT', retrait, ['RETRAIT_REUSSI', 'MODIFICATION_REFUSEE', 'ECHEC_RESEAU_MODIFICATION']],
@@ -319,7 +317,10 @@ describe('aucune autre transition que celles du §6 (B6)', () => {
     [
       'PRET / AUCUNE, page de quiz avec sa question sélectionnée',
       questionChoisie,
-      ['RECHARGER', 'SELECTIONNER', 'OUVRIR_CHOIX', 'DEMANDER_RETRAIT', 'DEMANDER_DEPLACEMENT', 'DEMANDER_SUPPRESSION'],
+      [
+        'RECHARGER', 'SELECTIONNER', 'INSERER_QUESTION', 'OUVRIR_CHOIX', 'DEMANDER_RETRAIT', 'DEMANDER_DEPLACEMENT',
+        'DEMANDER_SUPPRESSION',
+      ],
     ],
     ['PRET / CONFIRMATION_SUPPRESSION', confirmationSuppression, ['RECHARGER', 'ANNULER_CHOIX', 'CONFIRMER_SUPPRESSION']],
     ['PRET / SUPPRESSION', suppression, ['SUPPRESSION_REUSSIE', 'MODIFICATION_REFUSEE', 'ECHEC_RESEAU_MODIFICATION']],
@@ -396,10 +397,10 @@ describe('déplacement d\'une page de quiz', () => {
 
 describe('insertion d\'un classement (UC11)', () => {
   it('OUVRIR_CHOIX : aucun classement proposé avant une première insertion', () => {
-    expect(enPret(choix()).insertion).toMatchObject({ nom: 'CHOIX_CONTENU', idClassementPropose: null })
+    expect(enPret(choix()).insertion).toMatchObject({ nom: 'CHOIX_CLASSEMENT', idClassementPropose: null })
   })
 
-  it('CHOIX_CONTENU ──CONFIRMER_CLASSEMENT──▶ ENVOI (contenu = classement), message effacé', () => {
+  it('CHOIX_CLASSEMENT ──CONFIRMER_CLASSEMENT──▶ ENVOI (contenu = classement), message effacé', () => {
     const etat = enPret(envoiClassement(5))
     expect(etat.insertion).toEqual({ nom: 'ENVOI', emplacement: EMPLACEMENT, contenu: { genre: 'CLASSEMENT', idClassement: 5 } })
     expect(etat.erreur).toBeNull()
@@ -411,7 +412,7 @@ describe('insertion d\'un classement (UC11)', () => {
     for (const action of [
       { type: 'OUVRIR_CHOIX', emplacement: EMPLACEMENT },
       { type: 'CONFIRMER_CLASSEMENT', idClassement: 6 },
-      { type: 'CONFIRMER', idQuiz: 40 },
+      { type: 'INSERER_QUESTION', emplacement: EMPLACEMENT, idQuiz: 40 },
       { type: 'RECHARGER' },
     ] as ActionEditeur[]) expect(reduireEditeur(etat, action)).toBe(etat)
   })

@@ -42,8 +42,8 @@ motifs, déroulé, image) : **emplacement prévu seulement** ; paramétrage de l
 | D8 | **Miniatures** rendues quand elles approchent de la zone visible (`IntersectionObserver` natif, marge de 200 px) ; hors de cette zone ou hors du DOM, rendu annulé et canvas retiré et vidé (mémoire bornée pour un gros PDF) ; données de chaque page libérées après rendu ou lecture du texte (`page.cleanup()`) ; **aperçu** rendu à la demande, à la largeur de sa zone. Nombre de pages : `nbPages` de la version (celui que le back valide pour l'emplacement), pas `numPages` du PDF (demande du back, 26/11/2026). |
 | D9 | **Numérotation, emplacements, repère** : fonctions pures de `cours/domain` (§5). Le front ne recalcule jamais les décalages : après un `201`, la liste des pages insérées est **remplacée** par `pages` de la réponse. *Remplacé par QUIZZARD-155 pour la numérotation : numéro de la page du PDF, rien pour une page insérée.* |
 | D10 | **Repère de texte** : texte de la page `numeroPage` (page 1 si `numeroPage` vaut 0) par `getTextContent()`, espaces normalisés, 300 derniers caractères (300 premiers pour 0), absent si vide. Coupe sans casser une paire de substitution UTF-16 (limite du back en unités UTF-16). Si l'extraction échoue : insertion **sans** repère. |
-| D11 | *Présélection remplacée par QUIZZARD-184 : « Nouveau quiz », proposé en premier ; bouton renommé « Insérer une page » (QUIZZARD-155).* **Choix du quiz** (proposition du 25/11/2026, à valider avec l'auteur de l'UC3, U1) : clic sur « Insérer un quiz ici » → `<dialog>` natif avec boutons radio (quiz du cours, puis « Nouveau quiz ») et deux boutons « Insérer » / « Annuler ». Présélection : quiz de la dernière insertion faite dans l'éditeur, sinon premier quiz, sinon « Nouveau quiz ». « Nouveau quiz » envoie la requête **sans** `idQuiz`. |
-| D12 | **Une seule insertion à la fois** : de la confirmation à la réponse (extraction du repère comprise), tous les boutons « Insérer un quiz ici » et « Insérer » sont désactivés ; verrou synchrone (`useRef`) en plus de l'état, contre le double clic avant le rendu suivant. |
+| D11 | **Remplacée par QUIZZARD-228** (qui remplace aussi QUIZZARD-184) : le « + » (« Insérer une page », QUIZZARD-155) ouvre un menu. « Question » est insérée tout de suite, sans dialogue, dans le quiz de la page de quiz qui précède l'emplacement, sinon de celle qui suit ; sans quiz dans le cours, la requête part **sans** `idQuiz`. « Question dans un nouveau quiz » : toujours sans `idQuiz`, cachée sans quiz dans le cours. « Classement » : dialogue de l'UC11. Raison : pour le back, une séance correspond à un quiz, et plusieurs quiz obligent les étudiants à se reconnecter. Écart voulu avec l'UC3, à reporter dans le dossier par l'équipe. *Ancienne décision :* **choix du quiz** (proposition du 25/11/2026, à valider avec l'auteur de l'UC3, U1) : clic sur « Insérer un quiz ici » → `<dialog>` natif avec boutons radio (quiz du cours, puis « Nouveau quiz ») et deux boutons « Insérer » / « Annuler ». Présélection : quiz de la dernière insertion faite dans l'éditeur, sinon premier quiz, sinon « Nouveau quiz ». « Nouveau quiz » envoie la requête **sans** `idQuiz`. |
+| D12 | **Une seule insertion à la fois** : du choix (« Question » du menu, ou « Insérer » du dialogue) à la réponse (extraction du repère comprise), tous les boutons « Insérer un quiz ici » et « Insérer » sont désactivés ; verrou synchrone (`useRef`) en plus de l'état, contre le double clic avant le rendu suivant. |
 | D13 | **Message** : choisi par `code` (texte de l'UC3, jamais le `error` du back pour un code connu ; exemple : le back répond « Certaines valeurs sont invalides. » pour `REQUETE_INVALIDE`). Sans `code` connu : par statut (§4). |
 | D14 | **« Recharger »** : bouton affiché avec chaque message qui dit « rechargez l'éditeur » ; relit cours, dernière version, pages, quiz et PDF (état CHARGEMENT). |
 | D15 | Après un `201` : sélection de la nouvelle page, aperçu « Question à paramétrer » avec `titreQuiz` ; si `quizCree`, `{idQuiz, titreQuiz}` est ajouté à la liste des quiz de l'éditeur (pas de relecture). |
@@ -123,9 +123,7 @@ ERREUR_CHARGEMENT | PRET ──« Recharger »──▶ CHARGEMENT
 
 PRET, insertion :
 AUCUNE ──clic sur une miniature──▶ AUCUNE (sélection changée, aperçu rendu)
-AUCUNE ──« Insérer un quiz ici » (emplacement), insertion non bloquée──▶ CHOIX_QUIZ
-CHOIX_QUIZ ──« Annuler » ou Échap──▶ AUCUNE
-CHOIX_QUIZ ──« Insérer » (idQuiz ou nouveau quiz)──▶ ENVOI (boutons désactivés, message effacé)
+AUCUNE ──« Question » du menu du « + » (emplacement, idQuiz ou nouveau quiz ; QUIZZARD-228), insertion non bloquée──▶ ENVOI (boutons désactivés, message effacé)
 ENVOI : extraction du repère (échec → sans repère), puis POST
 ENVOI ──201──▶ AUCUNE : pages = réponse.pages, quiz ajouté si quizCree, sélection = nouvelle page (« Question à paramétrer »)
 ENVOI ──401──▶ redirection E1
@@ -235,7 +233,7 @@ ENVOI ──« Insérer un quiz ici » ou « Insérer »──▶ ignoré (D12)
 
 | # | Question | Choix provisoire |
 |---|---|---|
-| U1 | Interface du choix du quiz (D11) | Dialogue après le clic, à valider avec l'auteur de l'UC3 |
+| U1 | Interface du choix du quiz (D11) | **Tranchée** par QUIZZARD-228 : plus de choix, menu du « + » ; libellés du menu à valider |
 | U2 | Libellés absents de la spec (D18) | Provisoires, regroupés dans un fichier |
 | U3 | Message d'une panne réseau pendant l'insertion | Message `ERREUR_SERVEUR` + « Recharger » |
 | U4 | Messages d'erreur du chargement de l'éditeur (routes de lecture hors dossier) | `error` du back, sinon texte provisoire |

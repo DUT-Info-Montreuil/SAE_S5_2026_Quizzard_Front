@@ -55,14 +55,14 @@ function monter(api: ApiEditeurCours, chargerClassements?: Parameters<typeof Ecr
 }
 
 describe('EcranEditeurCours, classements (UC11)', () => {
-  it('insère un classement choisi dans le dialogue : repère de texte, page affichée et sélectionnée', async () => {
+  it('insère un classement choisi dans le dialogue, ouvert par le menu du « + » : repère de texte, page affichée et sélectionnée', async () => {
     const api = fausseApi()
     const charger = vi.fn(async () => [{ idClassement: 1, nom: 'Classement du semestre' }, { idClassement: 2, nom: 'Cumul des quiz 1 et 2' }])
     monter(api, charger)
     // « + » après la page 1 du PDF : emplacement (1, 0).
     await userEvent.click(await screen.findByRole('button', { name: 'Insérer une page après la page 1' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Classement' }))
     const dialogue = screen.getByRole('dialog', { hidden: true })
-    await userEvent.click(within(dialogue).getByRole('radio', { name: 'Page de classement', hidden: true }))
     await userEvent.click(await within(dialogue).findByRole('radio', { name: 'Cumul des quiz 1 et 2', hidden: true }))
     await userEvent.click(within(dialogue).getByRole('button', { name: 'Insérer', hidden: true }))
 
@@ -81,8 +81,8 @@ describe('EcranEditeurCours, classements (UC11)', () => {
   it('aucun classement : « Aucun classement » et lien vers « Mes classements » (E4)', async () => {
     monter(fausseApi(), async () => [])
     await userEvent.click(await screen.findByRole('button', { name: 'Insérer une page après la page 1' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Classement' }))
     const dialogue = screen.getByRole('dialog', { hidden: true })
-    await userEvent.click(within(dialogue).getByRole('radio', { name: 'Page de classement', hidden: true }))
     expect(await within(dialogue).findByText('Aucun classement')).toBeInTheDocument()
     await userEvent.click(within(dialogue).getByRole('link', { name: 'Mes classements', hidden: true }))
     expect(await screen.findByText('Mes classements (E4)')).toBeInTheDocument()
@@ -96,8 +96,8 @@ describe('EcranEditeurCours, classements (UC11)', () => {
     vi.stubGlobal('fetch', faux)
     monter(fausseApi())
     await userEvent.click(await screen.findByRole('button', { name: 'Insérer une page après la page 1' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Classement' }))
     const dialogue = screen.getByRole('dialog', { hidden: true })
-    await userEvent.click(within(dialogue).getByRole('radio', { name: 'Page de classement', hidden: true }))
     expect(await within(dialogue).findByRole('radio', { name: 'Semestre 5', hidden: true })).toBeInTheDocument()
     expect(faux.mock.calls.map(([url]) => new URL(String(url)).pathname)).toContain('/api/classements')
   })

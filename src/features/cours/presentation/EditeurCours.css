@@ -590,7 +590,58 @@ body:has(.editeur-cours) {
   transform: translateX(-50%);
 }
 
-/* Dialogue de choix du quiz */
+/* Menu du « + » (QUIZZARD-228) : placé par MenuAjout.tsx par rapport à la fenêtre, la bande qui défile ne le coupe pas */
+.menu-ajout {
+  position: fixed;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100vw - 2 * var(--espace-petit));
+  padding: var(--espace-petit);
+  border: var(--bordure);
+  border-radius: var(--rayon);
+  background: var(--couleur-carte);
+  box-shadow: 0 var(--arete) var(--espace) color-mix(in srgb, var(--couleur-texte) 25%, transparent);
+}
+
+.menu-ajout-entree {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-petit);
+  min-height: var(--hauteur-touche-min);
+  padding: 0 var(--espace);
+  border: 0;
+  border-radius: calc(var(--rayon) - var(--arete));
+  background: transparent;
+  color: var(--couleur-texte);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-ajout-entree:hover,
+.menu-ajout-entree:focus {
+  background: var(--couleur-structure-claire);
+}
+
+/* En second plan : la même action dans un autre quiz, donc une autre séance */
+.menu-ajout-secondaire {
+  position: relative;
+  margin-top: calc(2 * var(--espace-petit) + 2px);
+  color: var(--couleur-texte-doux);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.menu-ajout-secondaire::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--espace-petit) - 2px) 0 auto;
+  border-top: var(--bordure);
+}
+
+/* Dialogues de l'éditeur (choix du classement, confirmations) */
 .dialogue-quiz {
   width: min(100% - 2 * var(--espace), calc(var(--espace) * 28));
   padding: calc(var(--espace) * 1.5);
@@ -635,16 +686,7 @@ body:has(.editeur-cours) {
   background: var(--couleur-structure-claire);
 }
 
-/* UC11 : choix du type de page (deux options côte à côte) et états de la liste des classements */
-.dialogue-quiz-type {
-  flex-direction: row;
-  margin-bottom: var(--espace);
-}
-
-.dialogue-quiz-type .dialogue-quiz-option {
-  flex: 1;
-}
-
+/* UC11 : états de la liste des classements */
 .dialogue-quiz-message {
   display: flex;
   flex-direction: column;

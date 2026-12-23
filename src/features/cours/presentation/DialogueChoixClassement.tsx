@@ -1,0 +1,124 @@
+import { useEffect, useId, useRef, useState } from 'react'
+import { Link } from 'react-router'
+import { useListeClassements } from '../application/useListeClassements.ts'
+import type { ChargeurClassements, EtatListeClassements } from '../application/useListeClassements.ts'
+import { LIBELLES } from './libelles.ts'
+
+interface Props {
+  /** Dernier classement inséré : présélectionné s'il figure dans la liste lue (plan UC11, D7), sinon aucun. */
+  idClassementPropose: number | null
+  /**
+   * Lecture des classements de l'enseignant, fournie par l'assemblage (`app`) : `cours` ne connaît pas `classement`.
+   */
+  chargerClassements: ChargeurClassements
+  /** 401 sur la liste des classements : retour à l'écran de connexion. */
+  onSessionExpiree(): void
+  onConfirmer(idClassement: number): void
+  onAnnuler(): void
+}
+
+/**
+ * Choix du classement à insérer (plan UC11, D7), ouvert par « Classement » du menu d'ajout (QUIZZARD-228) : `<dialog>`
+ * modal natif, ouvert au montage et fermé au démontage. Les classements sont lus à l'ouverture. Le focus reste piégé dans
+ * le dialogue (modal natif) ; l'écran le rend au bouton d'origine. Échap = « Annuler ».
+ */
+export function DialogueChoixClassement({
+  idClassementPropose, chargerClassements, onSessionExpiree, onConfirmer, onAnnuler,
+}: Props) {
+  const dialogue = useRef<HTMLDialogElement>(null)
+  // `undefined` : l'enseignant n'a pas encore choisi ; le dernier classement inséré s'applique alors s'il existe.
+  const [choixClassement, setChoixClassement] = useState<number | undefined>(undefined)
+  const liste = useListeClassements(chargerClassements, onSessionExpiree)
+  const idTitre = useId()
+
+  const classements = liste.etat.nom === 'PRETE' ? liste.etat.classements : []
+  const classementChoisi = choixClassement
+    ?? (classements.some((c) => c.idClassement === idClassementPropose) ? idClassementPropose : null)
+
+  useEffect(() => {
+    const element = dialogue.current
+    if (!element) return
+    element.showModal()
+    return () => element.close()
+  }, [])
+
+  return (
+    <dialog
+      ref={dialogue}
+      className="dialogue-quiz"
+      aria-labelledby={idTitre}
+      // Échap : l'état de l'éditeur ferme le dialogue (ANNULER_CHOIX), pas le navigateur.
+      onCancel={(evenement) => {
+        evenement.preventDefault()
+        onAnnuler()
+      }}
+    >
+      <form
+        onSubmit={(evenement) => {
+          evenement.preventDefault()
+          if (classementChoisi !== null) onConfirmer(classementChoisi)
+        }}
+      >
+        <h2 id={idTitre} className="dialogue-quiz-titre">{LIBELLES.choixClassementTitre}</h2>
+        <SectionClassements
+          etat={liste.etat}
+          choisi={classementChoisi}
+          onChoisir={setChoixClassement}
+          onReessayer={liste.reessayer}
+        />
+        <div className="dialogue-quiz-actions">
+          <button type="button" className="bouton-secondaire" onClick={onAnnuler}>{LIBELLES.annuler}</button>
+          {/* Inactif tant qu'aucun classement n'est choisi (dossier, UC11, définition). */}
+          <button type="submit" className="bouton-action" disabled={classementChoisi === null}>{LIBELLES.inserer}</button>
+        </div>
+      </form>
+    </dialog>
+  )
+}
+
+interface PropsSection {
+  etat: EtatListeClassements
+  choisi: number | null
+  onChoisir(idClassement: number): void
+  onReessayer(): void
+}
+
+/** Classements de l'enseignant : chargement, erreur avec « Réessayer », liste vide avec renvoi vers E4, ou choix. */
+function SectionClassements({ etat, choisi, onChoisir, onReessayer }: PropsSection) {
+  if (etat.nom === 'CHARGEMENT') return <p className="dialogue-quiz-message" role="status">{LIBELLES.classementsChargement}</p>
+  if (etat.nom === 'ERREUR') {
+    return (
+      <div className="dialogue-quiz-message" role="alert">
+        <p>
+          {etat.message}
+          {etat.requestId && <span> {LIBELLES.identifiantRequete} {etat.requestId}</span>}
+        </p>
+        <button type="button" className="bouton-secondaire" onClick={onReessayer}>{LIBELLES.reessayer}</button>
+      </div>
+    )
+  }
+  if (etat.classements.length === 0) {
+    return (
+      <div className="dialogue-quiz-message">
+        <p role="status">{LIBELLES.aucunClassement}</p>
+        <p>{LIBELLES.aucunClassementAide} <Link to="/classements">{LIBELLES.mesClassements}</Link>.</p>
+      </div>
+    )
+  }
+  return (
+    <fieldset className="dialogue-quiz-choix">
+      <legend className="visuellement-cache">{LIBELLES.classementsLegende}</legend>
+      {etat.classements.map((c) => (
+        <label key={c.idClassement} className="dialogue-quiz-option">
+          <input
+            type="radio"
+            name="classement"
+            checked={choisi === c.idClassement}
+            onChange={() => onChoisir(c.idClassement)}
+          />
+          {c.nom}
+        </label>
+      ))}
+    </fieldset>
+  )
+}
