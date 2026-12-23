@@ -30,15 +30,15 @@ export function installerFauxIntersectionObserver() {
   }
 }
 
-/** Faux `ResizeObserver` : chaque élément observé mesure tout de suite 200 px de large. */
+/** Faux `ResizeObserver` : chaque élément observé mesure tout de suite 200 px de large et 100 px de haut. */
 export function installerFauxResizeObserver() {
   vi.stubGlobal('ResizeObserver', class {
-    private rappel: (entrees: { contentRect: { width: number } }[]) => void
-    constructor(rappel: (entrees: { contentRect: { width: number } }[]) => void) {
+    private rappel: (entrees: { contentRect: { width: number, height: number } }[]) => void
+    constructor(rappel: (entrees: { contentRect: { width: number, height: number } }[]) => void) {
       this.rappel = rappel
     }
     observe() {
-      this.rappel([{ contentRect: { width: 200 } }])
+      this.rappel([{ contentRect: { width: 200, height: 100 } }])
     }
     disconnect() {}
   })

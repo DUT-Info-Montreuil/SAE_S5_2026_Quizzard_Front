@@ -5,8 +5,10 @@ import { EcranClassement } from './EcranClassement.tsx'
 import { LIBELLES_CLASSEMENT as L } from './libellesClassement.ts'
 
 interface Props extends OptionsClassementEnDirect {
-  /** « Retour au quiz » : reprend la présentation (E5, tant que le cours n'est pas projeté en séance). */
+  /** Reprend la présentation : « Retour au quiz » (E5), ou « Page suivante du cours » (E13) avec `versCours`. */
   onPageSuivante: () => void
+  /** Classement ouvert depuis une page du cours (E13, QUIZZARD-181). */
+  versCours?: boolean
   /** Séance inaccessible : retour d'où l'on vient. */
   onQuitter: () => void
 }
@@ -15,7 +17,7 @@ interface Props extends OptionsClassementEnDirect {
  * E6 branché sur le back : lecture par REST, mises à jour par STOMP (plan UC11, D11 et D12). Séance inaccessible (403,
  * 404) : message du back et retour, comme E5.
  */
-export function EcranClassementEnDirect({ onPageSuivante, onQuitter, ...options }: Props) {
+export function EcranClassementEnDirect({ onPageSuivante, versCours, onQuitter, ...options }: Props) {
   const { classement, refus, connexionPerdue } = useClassementEnDirect(options)
 
   if (refus !== null) {
@@ -37,5 +39,9 @@ export function EcranClassementEnDirect({ onPageSuivante, onQuitter, ...options 
       </main>
     )
   }
-  return <EcranClassement classement={classement} connexionPerdue={connexionPerdue} onPageSuivante={onPageSuivante} />
+  return (
+    <EcranClassement
+      classement={classement} connexionPerdue={connexionPerdue} versCours={versCours} onPageSuivante={onPageSuivante}
+    />
+  )
 }

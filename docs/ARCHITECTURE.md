@@ -22,7 +22,7 @@ publics, sur trois supports :
 | Public | Support | Écrans |
 |---|---|---|
 | Enseignant | Ordinateur | E1 Connexion, E2 Mes cours, E3 Éditeur cours + quiz, E4 Classements, E10 Résultats, E11 Correction |
-| Salle (écran projeté) | Ordinateur de l'enseignant relié au vidéoprojecteur | E5 Quiz en cours, E6 Classement |
+| Salle (écran projeté) | Ordinateur de l'enseignant relié au vidéoprojecteur | E5 Quiz en cours, E6 Classement, E13 Présentation du cours |
 | Étudiant | Smartphone ou ordinateur personnel | E7 Rejoindre, E8 Question, E9 Résultat et classement |
 
 Choix venant de l'étude de faisabilité (option 1, développement sur mesure) : front **React**, rendu du PDF dans le
@@ -51,7 +51,7 @@ Contraintes du cahier des charges qui pèsent sur le front :
 | Gestion de l'état | Rien d'installé | Proposition : outils de React seuls, bibliothèque seulement si le besoin apparaît (§5) |
 | Client HTTP | Rien d'installé | Proposition : `fetch` du navigateur, enveloppé dans `shared/http` (§6) |
 | Client STOMP | En place | `@stomp/stompjs` 7, WebSocket natif, sans SockJS (§7) |
-| PDF.js | En place | `pdfjs-dist` 6, dans `shared/pdf` ; chargé seulement par la route de l'éditeur (§8) |
+| PDF.js | En place | `pdfjs-dist` 6, dans `shared/pdf` ; chargé seulement par les routes de l'éditeur et de la présentation du cours (§8) |
 | Tests | En place | Vitest (`jsdom`), React Testing Library, `user-event`, `jest-dom` ; `npm test` |
 | Image Docker du front | **À écrire** | Serveur de fichiers statiques à choisir (§11) |
 
@@ -141,8 +141,9 @@ routes sont absentes du build de production.
 | `/cours` | E2 Mes cours | Enseignant | Page d'accueil de l'enseignant ; **en place** (UC2) |
 | `/cours/:idCours/editeur` | E3 Éditeur cours + quiz | Enseignant | **En place** (UC3, éléments 1 à 4). Ouvre la dernière version ; sélection de page dans l'état ; hook `useEditeurCours` ; identifiant non entier → « Cours introuvable. » ; routes de lecture livrées par le back (cours, pages avec titre du quiz, PDF) ; retirer et déplacer une page de quiz ou de classement (`DELETE` / `PATCH /api/pages/{idPage}`) ; **UC4** : éléments 4 à 7, 10, 13 et 18, contenu des questions par `useContenusQuestions` (`quiz/application`), monté par `app/useQuestionsEditeur` : lecture de toutes les questions, brouillons gardés par question, enregistrement en un `PUT`, image téléversée aussitôt, complétude qui désactive « Lancer » ; **UC13** : barème et durée de chaque question (éléments 8 et 12) lus avec le contenu (`GET .../bareme`), enregistrés par le même bouton « Enregistrer » (`PUT .../bareme` après le contenu), détail « QCM · 30 s » de la bande des pages ; **UC11** : le « + » ouvre un dialogue qui propose aussi une page de classement (liste lue à l'ouverture par `app/EcranEditeurCours.tsx`, qui la tire de `classement/api` : `cours` n'importe pas `classement`) |
 | `/classements` | E4 Classements | Enseignant | **En place** (UC10) : hook `useMesClassements` |
-| `/seances/:idSession` | E5 Quiz en cours | Enseignant | **En place** (UC7), en `lazy` : ouvert par « Lancer la présentation » (E3, élément 11), état relu par `GET /api/sessions/{idSession}` (un rechargement reprend la séance) ; hook `useSeanceEnDirect`. Bouton « Afficher le classement » (UC11) vers E6. Écrans intermédiaires (UC14) : ceux choisis par l'enseignant seulement (`seance/domain/affichageCloture.ts`). Pages du cours à venir |
-| `/seances/:idSession/classement` | E6 Classement | Enseignant | **En place** (UC11), en `lazy` : ouvert depuis E5 (état de navigation `retour` conservé), « Retour au quiz » ramène à E5 tant que le cours n'est pas projeté en séance ; hook `useClassementEnDirect` (REST à l'ouverture, STOMP ensuite, relecture toutes les 2 s sans STOMP) ; animation FLIP en CSS et Web Animations, sans bibliothèque |
+| `/cours/:idCours/presentation/:idSession?etape=N` | E13 Présentation du cours | Enseignant | **En place** (QUIZZARD-181), en `lazy` : ouvert par « Lancer » pour un quiz non noté en passage manuel. L'adresse porte le cours (absent de l'état de séance) et `etape`, rang de la page dans l'ordre de l'éditeur : un rechargement garde la page ; sans `etape`, première page ou page qui suit la dernière question posée. Assemblage `app/EcranPresentationCours.tsx` : `usePresentationCours` (`cours`, porté par la route parente `app/PresentationEnSeance.tsx`, §8) et `useSeanceEnDirect` (`seance`) ; ordre et état des pages dans `cours/domain/presentationCours.ts`. Question ouverte → E5 ; quiz noté ou absent du cours → E5 sans le cours |
+| `/seances/:idSession` | E5 Quiz en cours | Enseignant | **En place** (UC7), en `lazy` : ouvert par « Lancer la présentation » (E3, élément 11), état relu par `GET /api/sessions/{idSession}` (un rechargement reprend la séance) ; hook `useSeanceEnDirect`. Bouton « Afficher le classement » (UC11) vers E6. Écrans intermédiaires (UC14) : ceux choisis par l'enseignant seulement (`seance/domain/affichageCloture.ts`). Avec `?cours=…&etape=…` (question lancée depuis E13, `app/adressesSeance.ts`) : cette question seulement, puis « Retour au cours » |
+| `/seances/:idSession/classement` | E6 Classement | Enseignant | **En place** (UC11), en `lazy` : ouvert depuis E5 (état de navigation `retour` conservé), « Retour au quiz » ramène à E5 ; ouvert depuis une page de classement de E13 (`?cours=…&etape=…`), « Page suivante du cours » reprend la présentation (QUIZZARD-181) ; hook `useClassementEnDirect` (REST à l'ouverture, STOMP ensuite, relecture toutes les 2 s sans STOMP) ; animation FLIP en CSS et Web Animations, sans bibliothèque |
 | `/rejoindre/:codeAcces` | E7 Rejoindre | Public | **En place** (UC8). Cible du lien et du QR code ; hook `useRejoindreQuiz`, écran `EcranRejoindre` |
 | `/rejoindre/:codeAcces/question` | E8 Question, E9 Résultat | Étudiant (jeton) | **En place** (UC9). E8 et E9 alternent selon les messages temps réel (E9-4) ; hook `useRepondreQuestion` |
 | `/classements/:idClassement/resultats` | E10Bis Résultats d'un classement | Enseignant | **En place** (QUIZZARD-223), en `lazy` : ouvert depuis E4 ; `app/RouteResultatsClassement.tsx` donne à `resultat` le classement lu par `classement` |
@@ -277,8 +278,9 @@ mesuré au §6). Le bouton Valider se désactive à 0 (E8-1), mais c'est le serv
 
 Retenu par l'étude de faisabilité (licence Apache 2.0), **installé** : `pdfjs-dist` 6, enveloppé dans
 `src/shared/pdf/documentPdf.ts` (ouverture depuis un `ArrayBuffer`, rendu d'une page dans un `<canvas>` annulable,
-texte brut d'une page, fermeture). Les types de PDF.js ne sortent pas de ce fichier. Il n'est importé que par la
-route de l'éditeur (`lazy`) et par un `import()` dynamique du hook `useEditeurCours` : absent du bundle étudiant.
+texte brut d'une page, fermeture). Les types de PDF.js ne sortent pas de ce fichier. Il n'est importé que par un
+`import()` dynamique des hooks `useEditeurCours` (E3) et `usePresentationCours` (E13), dont les routes sont en `lazy` :
+absent du bundle étudiant.
 
 - Le PDF n'est jamais servi en accès direct : PDF.js le charge par la route protégée (**faite** côté back ;
   `404` `FICHIER_INTROUVABLE` si le fichier a été supprimé) `GET /api/cours/{idCours}/versions/{idVersion}/fichier`, avec le cookie de session (enseignant) ou l'en-tête
@@ -290,8 +292,12 @@ route de l'éditeur (`lazy`) et par un `import()` dynamique du hook `useEditeurC
   (question U6 du plan UC3) : un PDF en écriture asiatique peut mal s'afficher.
 - Usages :
   - E3 : miniatures des pages du cours et aperçu de la page sélectionnée ;
-  - présentation projetée (`/seances/:idSession`) : page courante en grand, pages de quiz (E5) et de classement (E6)
-    intercalées selon l'ordre des pages insérées ;
+  - présentation projetée (E13, QUIZZARD-181) : page courante en grand, ajustée en largeur et en hauteur (`hauteurMax` de
+    `rendrePage`), pages de quiz (E5) et de classement (E6) intercalées selon l'ordre des pages insérées. Un seul
+    téléchargement et un seul document ouvert : la route parente de E13, E5 et E6 (`app/PresentationEnSeance.tsx`) porte
+    `usePresentationCours` et garde le PDF de l'un à l'autre. Il est fermé à la fin de la séance, en sortant de ces écrans,
+    et pour un autre cours ou une nouvelle version. Seul E13 le demande : E5 ou E6 seuls ne chargent pas PDF.js. Un
+    rechargement de la page le retélécharge ;
   - écrans étudiants : seulement si le mode « pages du cours aussi sur l'appareil des étudiants » est retenu
     (**point ouvert** du cahier des charges, §2.7 point 8).
 - Les pages de quiz et de classement ne sont pas dans le PDF : ce sont des composants React placés entre deux pages,

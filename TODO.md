@@ -43,11 +43,22 @@ B8) : insertion d'une page de classement depuis E3, retrait et déplacement, éc
   son bouton « Intégrer au cours » (élément 6) ouvrira E3 du cours choisi (plan UC11, D1 et Q1).
 - Back : diffuser `/topic/sessions/{codeAcces}/classement` avec `titre` (A9 de `docs/API.md`) ; classement cumulé
   (`cumule` toujours faux, K7).
-- Arrivée de la séance sur une page de classement (K5) : E6 s'ouvre à la main depuis E5 ; la présentation du cours en
-  séance (PDF projeté entre les questions) et les écrans intermédiaires (UC14) n'existent pas encore.
 - Faire valider les libellés provisoires (U1 : dialogue « Choisir le classement », « Afficher le classement », E6), le message d'un corps invalide
   propre à l'UC11 (U3) et le maintien du retrait et du déplacement d'une page de classement (Q2).
 - Vérifier l'animation de E6 sur le vidéoprojecteur de la salle (lisibilité à 24 px, 300 participants).
+
+## Présenter le cours en séance (E13, QUIZZARD-181)
+
+En place sur l'écran projeté, sans changement du back (plan
+[`docs/plans/QUIZZARD-181-presenter-cours.md`](docs/plans/QUIZZARD-181-presenter-cours.md)). Limites et reste à faire :
+
+- Pas de pages du cours sur les téléphones : il manque au back la page courante et le réglage « Cours en séance » par page.
+- Une connexion par quiz : une séance ne couvre qu'un quiz (QUIZZARD-227). Les questions d'un autre quiz du cours sont
+  signalées et ne se lancent pas.
+- Le PDF n'est téléchargé qu'une fois par présentation, mais un rechargement de la page le retélécharge (le back ne donne pas
+  d'`ETag`).
+- Faire valider les libellés provisoires (`cours/presentation/libellesPresentation.ts`, « Retour au cours ») et mettre à
+  jour le cahier des charges et le dossier de conception (E13, UC21, révision de l'UC7).
 
 ## Séances d'un cours (QUIZZARD-191) et E10Bis (QUIZZARD-223)
 

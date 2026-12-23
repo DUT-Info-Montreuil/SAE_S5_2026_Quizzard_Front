@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { correctionJson, etatJson, etatQuestionOuverteJson, questionJson } from '../../../test/fabriquesAnimation.ts'
 import { convertirMessageAnimation, lireEtatSeance } from '../api/lecturesAnimation.ts'
 import type { CanalAnimation } from '../api/destinationsAnimation.ts'
-import { barres, etapeSuivante, reduireSeance } from './seanceAnimee.ts'
+import { barres, etapeSuivante, peutLancerQuestion, reduireSeance } from './seanceAnimee.ts'
 import type { SeanceEnDirect } from './seanceAnimee.ts'
 
 const relu = (etat: SeanceEnDirect | null, json: unknown, recuA = 1000) =>
@@ -152,5 +152,23 @@ describe('écrans intermédiaires et passage automatique (UC14)', () => {
     expect(message(s, 'etat', { etat: 'EN_COURS', prochainPassage: 'bientôt' })?.prochainPassage).toBeNull()
     // Message sans le champ (back sans UC14) : sans effet.
     expect(message(s, 'etat', { etat: 'EN_COURS' })).toBe(s)
+  })
+})
+
+describe('lancer une question depuis le cours (QUIZZARD-181)', () => {
+  const seance = (position: number, remplacements: object = {}) =>
+    lireEtatSeance(etatJson({ statut: 'EN_COURS', position, nbQuestions: 2, ...remplacements }))!
+
+  it('seulement la prochaine question, jamais après la dernière (la commande terminerait la séance)', () => {
+    expect(peutLancerQuestion(seance(0, { statut: 'PREPAREE' }), 1)).toBe(true)
+    expect(peutLancerQuestion(seance(0), 2)).toBe(false)
+    expect(peutLancerQuestion(seance(1), 1)).toBe(false)
+    expect(peutLancerQuestion(seance(1), 2)).toBe(true)
+    expect(peutLancerQuestion(seance(2), 3)).toBe(false)
+  })
+
+  it('jamais pendant une question ouverte ni après la fin de la séance', () => {
+    expect(peutLancerQuestion(seance(1, { questionOuverte: true, question: questionJson() }), 2)).toBe(false)
+    expect(peutLancerQuestion(seance(1, { statut: 'CLOTUREE' }), 2)).toBe(false)
   })
 })

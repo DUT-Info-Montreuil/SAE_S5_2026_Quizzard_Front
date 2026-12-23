@@ -6,6 +6,7 @@ import type { OptionsEditeurCours } from '../features/cours/application/useEdite
 import type { ChargeurClassements } from '../features/cours/application/useListeClassements.ts'
 import type { EtatEditeur } from '../features/cours/domain/machineEditeur.ts'
 import { EditeurCours } from '../features/cours/presentation/EditeurCours.tsx'
+import { lireDeroule } from '../features/quiz/api/derouleApi.ts'
 import { useDeroule } from '../features/quiz/application/useDeroule.ts'
 import { useDureeQuiz } from '../features/quiz/application/useDureeQuiz.ts'
 import type { ApiDureeQuiz, DureeQuizConnectee } from '../features/quiz/application/useDureeQuiz.ts'
@@ -14,14 +15,14 @@ import { avecDerouleDeQuestion, CHAMP_DELAI_PASSAGE, champEcrans, derouleDeQuest
 import { BarreQuiz } from '../features/quiz/presentation/BarreQuiz.tsx'
 import { ChampDureeQuiz } from '../features/quiz/presentation/ChampDureeQuiz.tsx'
 import { PanneauDeroule } from '../features/quiz/presentation/PanneauDeroule.tsx'
+import type { SeanceLancee } from '../features/seance/domain/seanceAnimee.ts'
 import { BoutonLancerPresentation } from '../features/seance/presentation/BoutonLancerPresentation.tsx'
+import { estEcranProjete, routeEditeur, routePresentation, routeSeance } from './adressesSeance.ts'
 import { DialogueModificationsNonEnregistrees } from './DialogueModificationsNonEnregistrees.tsx'
 import { LienRetourMesCours } from './LienRetourMesCours.tsx'
+import { routeConnexion } from './retourConnexion.ts'
 import { useQuestionsEditeur } from './useQuestionsEditeur.tsx'
 import type { OptionsContenusEditeur } from './useQuestionsEditeur.tsx'
-
-const routeEditeur = (idCours: number) => `/cours/${idCours}/editeur`
-const routeConnexion = (retour: string) => `/connexion?retour=${encodeURIComponent(retour)}`
 
 /** Page de quiz sélectionnée (avec son quiz) ; `null` sinon. */
 function pageQuizDeLaSelection(etat: EtatEditeur) {
@@ -101,7 +102,8 @@ function zonesDeroule(
 
 /**
  * Éditeur E3 branché sur le back ; un 401 (état CONNEXION) mène à l'écran de connexion avec le retour (D5).
- * Élément 11 (UC7) : branché ici, la feature `cours` ne connaît pas la feature `seance`. Lancement ou reprise → E5.
+ * Élément 11 (UC7) : branché ici, la feature `cours` ne connaît pas la feature `seance`. Lancement ou reprise → E13, ou E5
+ * pour un quiz noté ou en passage automatique (QUIZZARD-181).
  * Éléments 4, 5, 6, 7, 10, 13 et 18 (UC4) : le contenu des questions, de la feature `quiz`, est branché de la même façon
  * (`useQuestionsEditeur`), avec le barème et la durée des questions (éléments 8 et 12, UC13) et le déroulé du quiz
  * (éléments 14 à 17, UC14).
@@ -152,10 +154,28 @@ export function EcranEditeurCours({
   const depart = useBlocker(({ currentLocation, nextLocation }) => modificationsNonEnregistrees
     && nextLocation.pathname !== currentLocation.pathname
     && nextLocation.pathname !== '/connexion'
-    && !nextLocation.pathname.startsWith('/seances/'))
+    && !estEcranProjete(nextLocation.pathname))
   const [lancementRetenu, setLancementRetenu] = useState<(() => void) | null>(null)
 
   if (etat.nom === 'CONNEXION') return <Navigate to={routeConnexion(retour)} replace />
+
+  /**
+   * Écran projeté d'une séance lancée ou reprise (QUIZZARD-181) : la présentation du cours (E13) pour un quiz de ce cours,
+   * non noté et en passage manuel ; sinon E5. En passage automatique, le back enchaîne seul les questions. Déroulé
+   * illisible : E5, qui sait animer tous les quiz.
+   */
+  const ouvrirSeance = async ({ idSession, idQuiz, modeNote }: SeanceLancee, idsQuiz: readonly number[]) => {
+    let avecCours = false
+    if (idQuiz !== undefined && modeNote === false && idsQuiz.includes(idQuiz)) {
+      try {
+        avecCours = (await (apiDeroule?.lireDeroule ?? lireDeroule)(idQuiz)).deroule.passage === 'MANUEL'
+      } catch {
+        // E5 relit la séance et affiche lui-même une panne ou une session expirée.
+      }
+    }
+    if (avecCours) void navigate(routePresentation(idCours, idSession))
+    else void navigate(routeSeance(idSession), { state: { retour } })
+  }
 
   // Cours archivé (lecture seule) : le back refuse le lancement (404), le bouton n'est pas proposé.
   const lancement = etat.nom === 'PRET' && (
@@ -166,7 +186,7 @@ export function EcranEditeurCours({
       // QUIZ_INCOMPLET du back fait foi (plan UC7, Q2 ; QUIZZARD-61).
       quizPret={questions.quizPret}
       avantLancement={modificationsNonEnregistrees ? (continuer) => setLancementRetenu(() => continuer) : undefined}
-      onSeance={(idSession) => navigate(`/seances/${idSession}`, { state: { retour } })}
+      onSeance={(seance) => void ouvrirSeance(seance, etat.quiz.map((q) => q.idQuiz))}
       onNonConnecte={() => navigate(routeConnexion(retour))}
     />
   )

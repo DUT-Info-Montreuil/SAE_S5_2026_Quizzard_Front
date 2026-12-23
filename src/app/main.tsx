@@ -45,12 +45,23 @@ const routeur = createBrowserRouter([
         path: '/classements/:idClassement/resultats',
         lazy: async () => ({ Component: (await import('./RouteResultatsClassement.tsx')).RouteResultatsClassement }),
       },
-      // E5 « Quiz en cours » (enseignant, projeté), en `lazy` comme l'éditeur.
-      { path: '/seances/:idSession', lazy: async () => ({ Component: (await import('./RouteSeance.tsx')).RouteSeance }) },
-      // E6 « Classement » (enseignant, projeté, UC11), en `lazy` comme E5.
+      // Écrans projetés E13, E5 et E6 : route parente qui garde le PDF du cours ouvert de l'un à l'autre (QUIZZARD-181).
       {
-        path: '/seances/:idSession/classement',
-        lazy: async () => ({ Component: (await import('./RouteClassement.tsx')).RouteClassement }),
+        lazy: async () => ({ Component: (await import('./PresentationEnSeance.tsx')).PresentationEnSeance }),
+        children: [
+          // E5 « Quiz en cours » (enseignant, projeté), en `lazy` comme l'éditeur.
+          { path: '/seances/:idSession', lazy: async () => ({ Component: (await import('./RouteSeance.tsx')).RouteSeance }) },
+          // E13 « Présentation du cours » (enseignant, projeté, QUIZZARD-181), en `lazy` comme E5, avec PDF.js.
+          {
+            path: '/cours/:idCours/presentation/:idSession',
+            lazy: async () => ({ Component: (await import('./RoutePresentation.tsx')).RoutePresentation }),
+          },
+          // E6 « Classement » (enseignant, projeté, UC11), en `lazy` comme E5.
+          {
+            path: '/seances/:idSession/classement',
+            lazy: async () => ({ Component: (await import('./RouteClassement.tsx')).RouteClassement }),
+          },
+        ],
       },
     ],
   },

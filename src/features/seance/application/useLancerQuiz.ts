@@ -5,11 +5,12 @@ import { ErreurHttp } from '../../../shared/http/ErreurHttp.ts'
 import { cloturerSeance, lancerQuiz, lireSeanceOuverte } from '../api/animationApi.ts'
 import { echecLancement } from '../domain/erreursLancement.ts'
 import type { EchecLancement } from '../domain/erreursLancement.ts'
+import type { SeanceLancee } from '../domain/seanceAnimee.ts'
 
 /** Routes utilisées par le lancement ; remplaçables pour les démos sans back. */
 export interface ApiLancement {
   lancerQuiz: typeof lancerQuiz
-  lireSeanceOuverte: () => Promise<{ seance: { idSession: number } }>
+  lireSeanceOuverte: () => Promise<{ seance: SeanceLancee }>
   cloturerSeance: (idSession: number) => Promise<unknown>
 }
 
@@ -19,8 +20,8 @@ export interface OptionsLancerQuiz {
   idQuiz: number
   /** `API_LANCEMENT` (back réel) par défaut ; une fausse API dans la démo `/demo/editeur`. */
   api?: ApiLancement
-  /** Séance lancée ou reprise : afficher E5. */
-  onSeance: (idSession: number) => void
+  /** Séance lancée ou reprise : afficher l'écran projeté (E13 ou E5, choisi par l'assemblage). */
+  onSeance: (seance: SeanceLancee) => void
   /** 401 : retour à l'écran de connexion. */
   onNonConnecte: () => void
 }
@@ -35,7 +36,7 @@ export function useLancerQuiz({ idQuiz, api = API_LANCEMENT, onSeance, onNonConn
   // Un double clic arrive avant le rendu qui désactive le bouton : le verrou est donc hors de l'état.
   const verrou = useRef(false)
 
-  async function tenter(action: () => Promise<number>) {
+  async function tenter(action: () => Promise<SeanceLancee>) {
     if (verrou.current) return
     verrou.current = true
     setEtat({ phase: 'EN_COURS' })
@@ -54,14 +55,13 @@ export function useLancerQuiz({ idQuiz, api = API_LANCEMENT, onSeance, onNonConn
     }
   }
 
-  const creer = async (autoriserIdentiteNonVerifiee: boolean) =>
-    (await api.lancerQuiz(idQuiz, autoriserIdentiteNonVerifiee)).idSession
+  const creer = (autoriserIdentiteNonVerifiee: boolean) => api.lancerQuiz(idQuiz, autoriserIdentiteNonVerifiee)
 
   return {
     etat,
     lancer: () => tenter(() => creer(false)),
     autoriserEtLancer: () => tenter(() => creer(true)),
-    reprendre: () => tenter(async () => (await api.lireSeanceOuverte()).seance.idSession),
+    reprendre: () => tenter(async () => (await api.lireSeanceOuverte()).seance),
     terminerEtLancer: () => tenter(async () => {
       try {
         await api.cloturerSeance((await api.lireSeanceOuverte()).seance.idSession)

@@ -11,7 +11,9 @@ interface Props {
   classement: ClassementAffiche
   /** Bandeau discret : le classement affiché peut ne plus être à jour (la relecture continue). */
   connexionPerdue?: boolean
-  /** « Retour au quiz » (E6-5) : reprend la présentation. */
+  /** Ouvert depuis une page du cours (E13) : « Page suivante du cours » au lieu de « Retour au quiz » (QUIZZARD-181). */
+  versCours?: boolean
+  /** « Retour au quiz » ou « Page suivante du cours » (E6-5) : reprend la présentation. */
   onPageSuivante(): void
 }
 
@@ -21,7 +23,7 @@ interface Props {
  * (E6-3), suite défilante (E6-4), « Retour au quiz » (E6-5). Pseudonymes et scores seulement : aucune identité
  * d'étudiant (CLAUDE.md, règle 6).
  */
-export function EcranClassement({ classement, connexionPerdue = false, onPageSuivante }: Props) {
+export function EcranClassement({ classement, connexionPerdue = false, versCours = false, onPageSuivante }: Props) {
   const { podium, suite } = separerPodium(classement.lignes)
   const vide = classement.lignes.length === 0
 
@@ -46,7 +48,7 @@ export function EcranClassement({ classement, connexionPerdue = false, onPageSui
           <LogoIut />
           <button type="button" className="classement-bouton" onClick={onPageSuivante}>
             <Icone nom="ouvrir" />
-            {L.retourQuiz}
+            {versCours ? L.pageSuivante : L.retourQuiz}
           </button>
         </footer>
       </div>

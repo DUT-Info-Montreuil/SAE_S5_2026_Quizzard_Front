@@ -26,6 +26,7 @@ function monter(entree: string | { pathname: string, state: unknown }, repondre:
       <Routes>
         <Route path="/seances/:idSession/classement" element={<RouteClassement />} />
         <Route path="/seances/:idSession" element={<Ailleurs />} />
+        <Route path="/cours/:idCours/presentation/:idSession" element={<Ailleurs />} />
         <Route path="/connexion" element={<Ailleurs />} />
         <Route path="/cours/:idCours/editeur" element={<Ailleurs />} />
       </Routes>
@@ -54,6 +55,20 @@ describe('RouteClassement', () => {
     )
     await userEvent.click(await screen.findByRole('button', { name: 'Retour au quiz' }))
     expect(await screen.findByText('ailleurs : /seances/7 {"retour":"/cours/3/editeur"}')).toBeInTheDocument()
+  })
+
+  const lireClassement = (chemin: string) => reponse(chemin === '/api/sessions/7/classement' ? CORPS : { codeAcces: 'AB12' })
+
+  it('ouvert depuis une page du cours : « Page suivante du cours » mène à l\'étape suivante de E13 (QUIZZARD-181)', async () => {
+    monter('/seances/7/classement?cours=3&etape=5', lireClassement)
+    await userEvent.click(await screen.findByRole('button', { name: 'Page suivante du cours' }))
+    expect(await screen.findByText(/^ailleurs : \/cours\/3\/presentation\/7\?etape=6 /)).toBeInTheDocument()
+  })
+
+  it('ouvert depuis E5 pendant la présentation du cours : « Retour au quiz » revient à E5 avec le cours', async () => {
+    monter('/seances/7/classement?cours=3&etape=5&depuis=question', lireClassement)
+    await userEvent.click(await screen.findByRole('button', { name: 'Retour au quiz' }))
+    expect(await screen.findByText(/^ailleurs : \/seances\/7\?cours=3&etape=5 /)).toBeInTheDocument()
   })
 
   it('401 : /connexion avec le retour vers E6', async () => {

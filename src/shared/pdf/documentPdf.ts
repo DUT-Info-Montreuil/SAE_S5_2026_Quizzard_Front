@@ -21,8 +21,11 @@ export interface RenduPage {
 export interface DocumentPdf {
   /** Nombre de pages du PDF (`numPages`). */
   readonly nbPages: number
-  /** Dessine la page `numeroPage` (à partir de 1) dans `canvas`, à `largeur` pixels CSS. */
-  rendrePage(numeroPage: number, canvas: HTMLCanvasElement, largeur: number): RenduPage
+  /**
+   * Dessine la page `numeroPage` (à partir de 1) dans `canvas`, à `largeur` pixels CSS ; avec `hauteurMax`, moins large
+   * s'il le faut pour que la page entière tienne en hauteur (écran projeté).
+   */
+  rendrePage(numeroPage: number, canvas: HTMLCanvasElement, largeur: number, hauteurMax?: number): RenduPage
   /** Texte brut de la page, morceaux séparés par une espace (nettoyage laissé à l'appelant). */
   lireTextePage(numeroPage: number): Promise<string>
   /** Libère le document et son worker ; à appeler au démontage de l'écran. */
@@ -35,7 +38,7 @@ export async function ouvrirDocumentPdf(donnees: ArrayBuffer): Promise<DocumentP
   const document = await chargement.promise
   return {
     nbPages: document.numPages,
-    rendrePage: (numeroPage, canvas, largeur) => rendrePage(document, numeroPage, canvas, largeur),
+    rendrePage: (numeroPage, canvas, largeur, hauteurMax) => rendrePage(document, numeroPage, canvas, largeur, hauteurMax),
     lireTextePage: async (numeroPage) => {
       const page = await document.getPage(numeroPage)
       try {
@@ -53,7 +56,8 @@ function rendrePage(
   document: PDFDocumentProxy,
   numeroPage: number,
   canvas: HTMLCanvasElement,
-  largeur: number,
+  largeurDemandee: number,
+  hauteurMax = Number.POSITIVE_INFINITY,
 ): RenduPage {
   let annule = false
   let tache: RenderTask | null = null
@@ -72,7 +76,9 @@ function rendrePage(
   async function dessiner(page: PDFPageProxy) {
     if (annule) return
     // Échelle multipliée par devicePixelRatio : le canvas reste net sur un écran haute densité.
-    const echelle = (largeur / page.getViewport({ scale: 1 }).width) * (window.devicePixelRatio || 1)
+    const taille = page.getViewport({ scale: 1 })
+    const largeur = Math.min(largeurDemandee, Math.floor((hauteurMax * taille.width) / taille.height))
+    const echelle = (largeur / taille.width) * (window.devicePixelRatio || 1)
     const viewport = page.getViewport({ scale: echelle })
     canvas.width = Math.floor(viewport.width)
     canvas.height = Math.floor(viewport.height)

@@ -4,7 +4,7 @@
 // - les commandes passent par REST (CLAUDE.md, règle 4) ;
 // - le réducteur ignore ce qui arrive en retard : l'ordre entre REST et STOMP n'a pas d'importance.
 
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useReducer, useRef, useState } from 'react'
 import { ErreurHttp } from '../../../shared/http/ErreurHttp.ts'
 import { tempsRestantMs } from '../../../shared/lib/heureServeur.ts'
 import { creerClientStomp } from '../../../shared/tempsReel/clientStomp.ts'
@@ -21,7 +21,7 @@ import { convertirMessageAnimation } from '../api/lecturesAnimation.ts'
 import { affichageApresCloture, SANS_ECRAN } from '../domain/affichageCloture.ts'
 import type { EcransPrevus } from '../domain/affichageCloture.ts'
 import { MESSAGE_PANNE_SEANCE as MESSAGE_PANNE } from '../domain/erreursLancement.ts'
-import { estTerminee, reduireSeance } from '../domain/seanceAnimee.ts'
+import { estTerminee, peutLancerQuestion, reduireSeance } from '../domain/seanceAnimee.ts'
 
 /** Relecture par REST tant que le temps réel n'est pas connecté. */
 const INTERVALLE_RELECTURE_MS = 2000
@@ -49,12 +49,14 @@ export interface OptionsSeanceEnDirect {
   idSession: number
   /** 401 : retour à l'écran de connexion. */
   onNonConnecte: () => void
+  /** Séance terminée, ici ou ailleurs (QUIZZARD-181 : le PDF du cours est libéré). */
+  onTerminee?: () => void
   /** `creerClientStomp` par défaut ; un faux client dans les tests. */
   creerClient?: () => ClientTempsReel
 }
 
 export function useSeanceEnDirect({
-  idSession, onNonConnecte, creerClient = creerClientStomp,
+  idSession, onNonConnecte, onTerminee, creerClient = creerClientStomp,
 }: OptionsSeanceEnDirect) {
   const [direct, dispatch] = useReducer(reduireSeance, null)
   /** Séance inaccessible (403, 404) : rien à afficher, plus rien à relire. */
@@ -89,7 +91,13 @@ export function useSeanceEnDirect({
     }
   }, [idSession, appliquer])
 
-  const arret = refus !== null || (direct !== null && estTerminee(direct.seance))
+  const terminee = direct !== null && estTerminee(direct.seance)
+  const arret = refus !== null || terminee
+
+  const surTerminee = useEffectEvent(() => onTerminee?.())
+  useEffect(() => {
+    if (terminee) surTerminee()
+  }, [terminee])
 
   // Lecture à l'ouverture, puis relecture régulière sans temps réel ou après une lecture manquée.
   const aRelire = !arret && (!tempsReelConnecte || connexionPerdue)
@@ -212,6 +220,14 @@ export function useSeanceEnDirect({
     connexionPerdue,
     commandeEnCours,
     questionSuivante: () => executer(demarrerQuestionSuivante),
+    /**
+     * Lance la question de rang `rang` depuis le cours (E13, QUIZZARD-181). La séance est relue juste avant : si cette
+     * question n'est plus la prochaine (autre onglet), rien n'est lancé et l'état relu s'affiche.
+     */
+    lancerQuestion: (rang: number) => executer(async (id) => {
+      const lecture = await consulterSeance(id)
+      return peutLancerQuestion(lecture.seance, rang) ? demarrerQuestionSuivante(id) : lecture
+    }),
     cloreQuestion: () => executer(cloreQuestionCourante),
     terminer: () => executer(cloturerSeance),
     /** Adresse d'une image de la question projetée (QUIZZARD-148), lue sur la route publique de la séance. */

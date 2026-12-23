@@ -1,0 +1,128 @@
+/* Écran projeté E13 « Présentation du cours » (QUIZZARD-181), posé dans le cadre `.ecran-projete` de
+   seance/presentation/ecranEnseignant.css (tailles --u et --taille-projetee). Variables de tokens.css uniquement. */
+
+.ecran-presentation .presentation-titre {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: max(1.75rem, 2.1 * var(--u));
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.presentation-position {
+  padding: 2px var(--espace);
+  border: var(--bordure);
+  border-radius: 999px;
+  background: var(--couleur-carte);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.presentation-corps {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) max(16rem, 20 * var(--u));
+  gap: 24px;
+  min-height: 0;
+}
+
+.presentation-page { position: relative; min-width: 0; min-height: 0; }
+
+/* Hors du flux : la taille du canvas ne change pas celle du conteneur, qui la décide. */
+.presentation-page .rendu-pdf {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.presentation-page .rendu-pdf-canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  background: var(--couleur-carte);
+  outline: 2px solid var(--couleur-ligne);
+  outline-offset: -2px;
+}
+
+.presentation-carte {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  height: 100%;
+  padding: 32px;
+  overflow-y: auto;
+  border: var(--bordure);
+  border-radius: 34px;
+  background: var(--couleur-carte);
+  text-align: center;
+}
+
+.presentation-carte-quiz { border-color: var(--couleur-action); background: var(--couleur-action-claire); }
+.presentation-carte-classement { border-color: var(--couleur-alerte); background: var(--couleur-alerte-claire); }
+
+.presentation-carte-titre {
+  display: flex;
+  align-items: center;
+  gap: var(--espace);
+  margin: 0;
+  font-size: max(2.25rem, 3.5 * var(--u));
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.presentation-carte p { max-width: var(--longueur-ligne-max); }
+
+.presentation-carte .bouton-projete {
+  min-height: max(56px, 4.4 * var(--u));
+  padding: 0 32px;
+  font-size: var(--taille-projetee);
+}
+
+/* QR code et lien, en colonne à droite : un lien long réduit le QR code au lieu de faire défiler la colonne. */
+.presentation-acces { display: flex; flex-direction: column; gap: var(--espace); min-height: 0; overflow-y: auto; }
+.presentation-acces .zone-acces { flex: 0 1 auto; flex-direction: column; min-width: 0; min-height: 0; padding: var(--espace); }
+.presentation-acces .zone-acces-qr { flex: 0 1 auto; width: 100%; min-height: 8rem; object-fit: contain; }
+.presentation-acces .zone-acces-texte { flex: none; max-width: 100%; }
+.presentation-reste { color: var(--couleur-texte-doux); text-align: center; }
+
+/* Bande des repères : défile à l'horizontale pour un long cours */
+.bande-reperes { flex: none; overflow-x: auto; }
+.bande-reperes ol { display: flex; gap: var(--espace-petit); width: max-content; margin: 0; padding: 6px; list-style: none; }
+
+.repere {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: max(48px, 3.5 * var(--u));
+  min-height: var(--hauteur-touche-min);
+  padding: 0 12px;
+  border: var(--bordure);
+  border-radius: var(--rayon);
+  background: var(--couleur-carte);
+  color: var(--couleur-texte);
+  font: inherit;
+  font-size: max(1rem, 1.25 * var(--u));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.repere[data-genre='QUIZ'] { border-color: var(--couleur-action); background: var(--couleur-action); color: var(--couleur-action-texte); }
+.repere[data-genre='AUTRE_QUIZ'] { border-style: dashed; border-color: var(--couleur-ligne-forte); color: var(--couleur-texte-doux); }
+.repere[data-genre='CLASSEMENT'] { border-color: var(--couleur-alerte); background: var(--couleur-alerte); }
+.repere[aria-current] { outline: 4px solid var(--couleur-structure); outline-offset: 1px; }
+.repere:focus-visible { outline: 4px solid var(--couleur-texte); outline-offset: 1px; }
+
+@media (max-width: 900px) {
+  .presentation-corps { grid-template-columns: minmax(0, 1fr); }
+  .presentation-page { min-height: 60vw; }
+}

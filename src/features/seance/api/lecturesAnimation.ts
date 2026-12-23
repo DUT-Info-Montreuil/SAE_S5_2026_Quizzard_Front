@@ -126,7 +126,12 @@ function lireQrCode(v: unknown): string | null {
 }
 
 export function lireSeanceLancee(v: unknown): SeanceLancee | null {
-  return estObjet(v) && estNombre(v.idSession) ? { idSession: v.idSession } : null
+  if (!estObjet(v) || !estNombre(v.idSession)) return null
+  return {
+    idSession: v.idSession,
+    ...(estNombre(v.idQuiz) ? { idQuiz: v.idQuiz } : {}),
+    ...(typeof v.modeNote === 'boolean' ? { modeNote: v.modeNote } : {}),
+  }
 }
 
 /** Corps de `GET /api/sessions/{idSession}` et des commandes ; les champs sans valeur sont absents. */

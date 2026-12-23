@@ -44,6 +44,8 @@ export const LIBELLES_ANIMATION = {
   demarrer: 'Démarrer',
   suivant: 'Question suivante',
   terminer: 'Terminer',
+  // QUIZZARD-181 : remplace « Question suivante » quand la question a été lancée depuis le cours (E13).
+  retourCours: 'Retour au cours',
   clore: 'Clore maintenant',
   cloreQuiz: 'Clore le quiz',
   // UC11 : ouvre l'écran projeté E6 « Classement ».
