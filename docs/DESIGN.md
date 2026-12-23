@@ -424,6 +424,8 @@ et `EcranRejoindre.tsx` ; démo `/demo/rejoindre?cas=…` en développement.
 - E7-5 : texte **provisoire** de la maquette, dans `seance/presentation/mentionInformation.ts` seulement ; ses derniers
   mots, « mention d'information », sont un lien vers la page `/mention-information` (QUIZZARD-79), ouverte dans un
   nouvel onglet pour garder le pseudonyme saisi.
+- Lien rouvert après avoir fermé l'onglet ou le navigateur (QUIZZARD-80) : retour direct dans le quiz, même pseudonyme et
+  même score, pendant 24 h au plus et tant que la séance est ouverte.
 - Sans formulaire : « Chargement… », quiz inexistant, quiz terminé, échec du chargement (message et « Recharger »).
 
 ### E8 – Question (étudiant) · UC8, UC9
@@ -444,7 +446,7 @@ par REST. Démo sans back en développement : `/demo/question`.
 - « Valider » : une seule validation par question, non modifiable ensuite. **Réponse enregistrée (QUIZZARD-188)** : la
   question, la réponse et le décompte restent affichés, en lecture seule, jusqu'à la clôture ; un bandeau « Réponse
   enregistrée » confirme l'envoi, avec le score total de la dernière question close (QUIZZARD-84). Après un rechargement, la
-  réponse est retrouvée (gardée dans l'onglet) ; si l'appareil ne la connaît pas, E9 confirme sans montrer la question.
+  réponse est retrouvée (gardée sur l'appareil) ; si l'appareil ne la connaît pas, E9 confirme sans montrer la question.
 - Bandeau d'arrivée en cours de route pour un retardataire.
 
 ### E9 – Résultat et classement (étudiant) · UC9, UC12
@@ -463,7 +465,9 @@ par REST. Démo sans back en développement : `/demo/question`.
 - **Écran d'attente (QUIZZARD-179, `CarteAttente`)**, quand il n'y a rien d'autre à afficher : titre du quiz, « Tu participes
   sous le pseudo … », points animés et « En attente du lancement du quiz… » ou « En attente de la prochaine question… »
   (textes **à valider**). La question arrive toute seule, sans recharger.
-- Session expirée : le bouton « Rejoindre » ramène à E7 (`/rejoindre/:codeAcces`), le jeton étant supprimé.
+- Session expirée : retour direct à E7 (`/rejoindre/:codeAcces`), avec « Ta session a expiré, rejoins le quiz à nouveau. »
+  au-dessus du formulaire, le jeton étant supprimé (QUIZZARD-226). Si le quiz est terminé et qu'un rang est connu, E9 reste
+  affiché avec ce rang.
 
 ### E10 – Résultats de la séance (enseignant, ordinateur) · UC17, UC18
 

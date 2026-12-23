@@ -3,6 +3,7 @@ import { ROUTE_MENTION_INFORMATION } from '../../../shared/config/routesPublique
 import { Icone } from '../../../shared/ui/Icone.tsx'
 import { LogoIut } from '../../../shared/ui/LogoIut.tsx'
 import type { EcranRejoindre as EtatEcranRejoindre, SessionPublique } from '../domain/ecranRejoindre.ts'
+import { ERREURS_REPONSE } from '../domain/erreursReponse.ts'
 import { LONGUEUR_MAX_PSEUDONYME, longueurPseudonyme, nettoyerPseudonyme } from '../domain/pseudonyme.ts'
 import { MENTION_INFORMATION_DEBUT, MENTION_INFORMATION_LIEN } from './mentionInformation.ts'
 import './ecranEtudiant.css'
@@ -25,6 +26,8 @@ const ID_ERREUR = 'e7-pseudonyme-erreur'
 
 interface EcranRejoindreProps {
   ecran: EtatEcranRejoindre
+  /** Jeton refusé (QUIZZARD-226) : message de l'UC9 au-dessus du formulaire. */
+  sessionExpiree?: boolean
   /** « Entrer dans le quiz » actif (pseudonyme nettoyé valide, aucun envoi en cours). */
   peutEntrer: boolean
   onSaisie: (texte: string) => void
@@ -41,7 +44,7 @@ function TitresQuiz({ session }: { session: SessionPublique }) {
 }
 
 /** Écran E7 « Rejoindre » : présentation seule, toutes les données et actions arrivent par props. */
-export function EcranRejoindre({ ecran, peutEntrer, onSaisie, onEntrer, onSuggestion, onRecharger }: EcranRejoindreProps) {
+export function EcranRejoindre({ ecran, sessionExpiree = false, peutEntrer, onSaisie, onEntrer, onSuggestion, onRecharger }: EcranRejoindreProps) {
   return (
     <main className="ecran-etudiant ecran-rejoindre">
       <header className="ecran-etudiant-entete">
@@ -69,6 +72,11 @@ export function EcranRejoindre({ ecran, peutEntrer, onSaisie, onEntrer, onSugges
           <TitresQuiz session={ecran.session} />
           <p className="message-erreur" role="alert">{ecran.message}</p>
         </>
+      )}
+
+      {/* Remplacé par l'erreur du formulaire dès qu'il y en a une. */}
+      {ecran.nom === 'FORMULAIRE' && sessionExpiree && ecran.erreur === null && (
+        <p className="message-erreur" role="alert">{ERREURS_REPONSE.JETON_INVALIDE.message}</p>
       )}
 
       {ecran.nom === 'FORMULAIRE' && (

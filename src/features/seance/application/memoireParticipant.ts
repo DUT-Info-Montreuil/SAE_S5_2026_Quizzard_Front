@@ -1,5 +1,5 @@
 // Ce que l'appareil de l'étudiant garde pendant la séance, à côté du jeton (`jetonParticipant`), pour survivre à un
-// rechargement : `sessionStorage`, propre à l'onglet, effacé avec le jeton à la fin de la séance.
+// rechargement et à la fermeture de l'onglet (QUIZZARD-80) : effacé avec le jeton à la fin de la séance, 24 h au plus.
 //
 // - Inscription (QUIZZARD-179) : pseudonyme et titre du quiz, rappelés sur l'écran d'attente.
 // - Réponse envoyée (QUIZZARD-188) : le back dit seulement `dejaRepondu`, pas la réponse ; elle est relue ici pour être
@@ -8,33 +8,18 @@
 
 import { reponseComplete } from '../domain/question.ts'
 import type { Lien, Question, ReponseSaisie } from '../domain/question.ts'
+import { ecrire, effacer, lire } from './stockageParticipant.ts'
 
 export interface Inscription {
   pseudonyme: string
   titreQuiz: string
 }
 
-const cleInscription = (codeAcces: string) => `quizzard.inscription.${codeAcces}`
-const cleReponse = (codeAcces: string) => `quizzard.reponse.${codeAcces}`
+const cleInscription = (codeAcces: string) => `inscription.${codeAcces}`
+const cleReponse = (codeAcces: string) => `reponse.${codeAcces}`
 
 const estObjet = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const estNombre = (v: unknown): v is number => typeof v === 'number'
-
-function ecrire(cle: string, valeur: unknown): void {
-  try {
-    sessionStorage.setItem(cle, JSON.stringify(valeur))
-  } catch {
-    // Stockage indisponible ou plein : le rappel manquera, rien d'autre.
-  }
-}
-
-function lire(cle: string): unknown {
-  try {
-    return JSON.parse(sessionStorage.getItem(cle) ?? 'null')
-  } catch {
-    return null
-  }
-}
 
 export const enregistrerInscription = (codeAcces: string, inscription: Inscription) =>
   ecrire(cleInscription(codeAcces), inscription)
@@ -78,10 +63,6 @@ export function lireReponseEnvoyee(codeAcces: string, question: Question): Repon
 
 /** Fin de la séance ou session expirée : tout est oublié, comme le jeton. */
 export function oublierParticipant(codeAcces: string): void {
-  try {
-    sessionStorage.removeItem(cleInscription(codeAcces))
-    sessionStorage.removeItem(cleReponse(codeAcces))
-  } catch {
-    // Stockage indisponible : rien à supprimer.
-  }
+  effacer(cleInscription(codeAcces))
+  effacer(cleReponse(codeAcces))
 }

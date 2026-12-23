@@ -57,7 +57,7 @@ const ACTIONS: Record<ActionReponse['type'], ActionReponse> = {
 
 /** Couples (écran, action) qui ont une transition dans le plan (§5) ; tous les autres laissent l'état inchangé. */
 function transitionPrevue(ecran: Ecran['nom'], action: ActionReponse['type']): boolean {
-  if (ecran === 'SESSION_EXPIREE') return false
+  if (ecran === 'SESSION_EXPIREE') return action === 'SEANCE_CLOTUREE'
   switch (action) {
     case 'QUESTION_RECUE':
     case 'SEANCE_CLOTUREE':
@@ -187,10 +187,12 @@ describe('reducerReponse : transitions du plan', () => {
       expect(ecran).toEqual({ nom: 'REFUSEE', idQuestion: 1, erreur: expect.objectContaining({ message }) })
     })
 
-    it('401 → SESSION_EXPIREE, état final', () => {
+    it('401 → SESSION_EXPIREE, dont seule la clôture de la séance fait sortir', () => {
       const apres = refus(401, 'JETON_INVALIDE', true)
       expect(apres.ecran.nom).toBe('SESSION_EXPIREE')
-      for (const action of Object.values(ACTIONS)) expect(reducerReponse(apres, action)).toBe(apres)
+      for (const action of Object.values(ACTIONS)) {
+        if (action.type !== 'SEANCE_CLOTUREE') expect(reducerReponse(apres, action)).toBe(apres)
+      }
     })
   })
 
@@ -398,7 +400,13 @@ describe('rang de l\'étudiant (UC12) : gardé à part de l\'écran', () => {
     expect(reducerReponse(depart, { type: 'RECONNEXION', renvoiEnCours: false }).rang).toBe(rangLu)
   })
 
-  it('SESSION_EXPIREE : état final, le rang n\'est plus modifié', () => {
+  it('SESSION_EXPIREE parce que la séance est close : SEANCE_CLOSE, dernier rang gardé (QUIZZARD-226)', () => {
+    const apres = reducerReponse(etat(ECRANS.SESSION_EXPIREE, false, rangLu), { type: 'SEANCE_CLOTUREE' })
+    expect(apres.ecran).toEqual({ nom: 'SEANCE_CLOSE' })
+    expect(apres.rang).toBe(rangLu)
+  })
+
+  it('SESSION_EXPIREE : le rang n\'est plus modifié', () => {
     const depart = etat(ECRANS.SESSION_EXPIREE, false, rangLu)
     expect(reducerReponse(depart, { type: 'RESULTAT_RECU', resultat })).toBe(depart)
   })

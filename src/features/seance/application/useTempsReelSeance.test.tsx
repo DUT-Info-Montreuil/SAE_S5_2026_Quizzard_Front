@@ -4,6 +4,7 @@ import { act, renderHook } from '@testing-library/react'
 import { StrictMode, useReducer } from 'react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ErreurHttp } from '../../../shared/http/ErreurHttp.ts'
 import { creerClientFactice } from '../../../shared/tempsReel/ClientTempsReelFactice.ts'
 import type { EvenementFactice } from '../../../shared/tempsReel/ClientTempsReelFactice.ts'
 import type { ClientTempsReel } from '../../../shared/tempsReel/ClientTempsReel.ts'
@@ -229,6 +230,14 @@ describe('useTempsReelSeance', () => {
 
       await avancer(4000)
       expect(relireRang).toHaveBeenCalledTimes(2)
+    })
+
+    it('401 à la relecture : jeton refusé, client arrêté (QUIZZARD-226)', async () => {
+      fauxFetchEtat()
+      const { rendu, clients } = monter([], { relireRang: async () => { throw new ErreurHttp(401, null) } })
+      await avancer(500)
+      expect(rendu.result.current.etat.ecran.nom).toBe('SESSION_EXPIREE')
+      expect(clients[0].deconnecte).toBe(true)
     })
 
     it('échec de la relecture : le rang connu est gardé, l\'écran ne change pas', async () => {

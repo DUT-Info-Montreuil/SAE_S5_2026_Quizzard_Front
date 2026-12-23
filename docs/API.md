@@ -92,7 +92,7 @@ Les messages `error` sont en français et sans donnée personnelle : ils s'affic
 - Le jeton est renvoyé dans l'en-tête **`X-Jeton-Participant`** sur les routes publiques suivantes, et dans la trame
   STOMP `CONNECT` (§6). Il n'est valable que pour cette séance et devient invalide à sa clôture.
 - Le front conserve le jeton par `codeAcces` pour la durée de la séance (emplacement proposé dans
-  [ARCHITECTURE.md](ARCHITECTURE.md) §5, à valider) et le supprime à la clôture ou sur un `401`.
+  [ARCHITECTURE.md](ARCHITECTURE.md) §5, à valider), 24 h au plus, et le supprime à la clôture ou sur un `401`.
 - **E7 (UC8, en place pour le quiz non noté)** : `GET /api/public/sessions/{codeAcces}` →
   `{titreCours, titreQuiz, estNotee, etat}` (un `etat` `CLOTUREE` est traité comme un `409`), puis
   `POST .../participants` avec le pseudonyme **nettoyé** (espaces retirés et réduits, NFC). Seul `jeton` est lu dans

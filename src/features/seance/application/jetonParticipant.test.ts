@@ -1,12 +1,12 @@
 // Stockage du jeton de participant : plan UC8, D2.
 import { describe, expect, it, vi } from 'vitest'
 import { enregistrerJeton, lireJeton, supprimerJeton } from './jetonParticipant.ts'
+import { DUREE_CONSERVATION_MS } from './stockageParticipant.ts'
 
 describe('jetonParticipant', () => {
   it('aller-retour : enregistrer, lire, supprimer', () => {
     expect(enregistrerJeton('AB12', 'jeton')).toBe(true)
     expect(lireJeton('AB12')).toBe('jeton')
-    expect(sessionStorage.getItem('quizzard.jeton.AB12')).toBe('jeton')
     supprimerJeton('AB12')
     expect(lireJeton('AB12')).toBeNull()
   })
@@ -28,6 +28,39 @@ describe('jetonParticipant', () => {
     expect(enregistrerJeton('AB12', 'jeton')).toBe(false)
     expect(lireJeton('AB12')).toBeNull()
     expect(() => supprimerJeton('AB12')).not.toThrow()
+  })
+})
+
+describe('reprise après la fermeture de l\'onglet (QUIZZARD-80)', () => {
+  it('le jeton ne dépend pas de l\'onglet', () => {
+    enregistrerJeton('AB12', 'jeton')
+    sessionStorage.clear()
+    expect(lireJeton('AB12')).toBe('jeton')
+  })
+
+  it('gardé 24 h, puis oublié et effacé de l\'appareil', () => {
+    vi.useFakeTimers()
+    enregistrerJeton('AB12', 'jeton')
+    vi.advanceTimersByTime(DUREE_CONSERVATION_MS - 1)
+    expect(lireJeton('AB12')).toBe('jeton')
+    vi.advanceTimersByTime(1)
+    expect(lireJeton('AB12')).toBeNull()
+    expect(localStorage).toHaveLength(0)
+  })
+
+  it('une nouvelle entrée efface les restes expirés des autres séances, et rien d\'autre', () => {
+    vi.useFakeTimers()
+    localStorage.setItem('autre-site', 'x')
+    enregistrerJeton('VIEUX', 'j1')
+    vi.advanceTimersByTime(DUREE_CONSERVATION_MS)
+    enregistrerJeton('AB12', 'j2')
+    expect(Object.keys(localStorage).sort()).toEqual(['autre-site', 'quizzard.jeton.AB12'])
+  })
+
+  it('valeur illisible : ignorée et effacée', () => {
+    localStorage.setItem('quizzard.jeton.AB12', 'pas du JSON')
+    expect(lireJeton('AB12')).toBeNull()
+    expect(localStorage).toHaveLength(0)
   })
 })
 

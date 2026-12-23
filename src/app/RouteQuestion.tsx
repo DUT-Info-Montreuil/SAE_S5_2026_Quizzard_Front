@@ -4,7 +4,10 @@ import { PageQuestion } from '../features/seance/presentation/PageQuestion.tsx'
 
 const routeRejoindre = (codeAcces: string) => `/rejoindre/${encodeURIComponent(codeAcces)}`
 
-/** `/rejoindre/:codeAcces/question` avec la garde étudiant : sans jeton pour ce `codeAcces`, retour à E7. */
+/**
+ * `/rejoindre/:codeAcces/question` avec la garde étudiant : sans jeton pour ce `codeAcces`, retour à E7. Jeton refusé en
+ * cours de route : retour à E7 aussi, avec le message (QUIZZARD-226), passé par la navigation et non par l'adresse.
+ */
 export function RouteQuestion() {
   const { codeAcces = '' } = useParams()
   const navigate = useNavigate()
@@ -15,7 +18,7 @@ export function RouteQuestion() {
     <PageQuestion
       codeAcces={codeAcces}
       jetonParticipant={jeton}
-      onRejoindre={() => navigate(routeRejoindre(codeAcces), { replace: true })}
+      onRejoindre={() => navigate(routeRejoindre(codeAcces), { replace: true, state: { sessionExpiree: true } })}
     />
   )
 }

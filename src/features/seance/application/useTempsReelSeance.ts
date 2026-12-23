@@ -11,11 +11,13 @@
 //   rang (UC12, RANG_LU), le broker ne rejouant pas les résultats manqués ;
 // - écran en CHARGEMENT alors que STOMP est connecté (renvoi D14 échoué) : resynchronisation tout de suite, aucune
 //   reconnexion ne viendra la déclencher ;
+// - 401 d'une de ces relectures : jeton refusé, comme par STOMP (QUIZZARD-226) ;
 // - JETON_REFUSE ou SEANCE_CLOTUREE : déconnexion définitive, sans reconnexion.
 
 import { useEffect, useRef } from 'react'
 import type { Dispatch } from 'react'
 import { estEnDeveloppement } from '../../../shared/config/config.ts'
+import { ErreurHttp } from '../../../shared/http/ErreurHttp.ts'
 import { creerClientStomp } from '../../../shared/tempsReel/clientStomp.ts'
 import type { ClientTempsReel } from '../../../shared/tempsReel/ClientTempsReel.ts'
 import { destinationsSeance } from '../api/destinationsSeance.ts'
@@ -81,6 +83,13 @@ export function useTempsReelSeance({
       if (action.type === 'JETON_REFUSE' || action.type === 'SEANCE_CLOTUREE') arreter()
     }
 
+    /** Échec d'une relecture : un 401 veut dire que le jeton ne vaut plus rien, tout autre échec est sans effet. */
+    function relectureEchouee(erreur: unknown, quoi: string) {
+      if (controleur.signal.aborted) return
+      if (erreur instanceof ErreurHttp && erreur.statut === 401) emettre({ type: 'JETON_REFUSE' })
+      else if (estEnDeveloppement) console.warn(`[temps réel] ${quoi} impossible`)
+    }
+
     function resynchroniserParRest() {
       if (!estConnecte) return
       courant.current.resynchroniser(controleur.signal).then(
@@ -90,12 +99,8 @@ export function useTempsReelSeance({
         (resynchronisation) => {
           if (estConnecte) emettre({ type: 'RESYNCHRONISEE', ...resynchronisation })
         },
-        () => {
-          // L'écran garde son état ; CHARGEMENT en sort par une nouvelle question ou un résultat.
-          if (!controleur.signal.aborted && estEnDeveloppement) {
-            console.warn('[temps réel] resynchronisation par REST impossible')
-          }
-        },
+        // L'écran garde son état ; CHARGEMENT en sort par une nouvelle question ou un résultat.
+        (erreur: unknown) => relectureEchouee(erreur, 'resynchronisation par REST'),
       )
     }
     relireEtat.current = resynchroniserParRest
@@ -106,9 +111,7 @@ export function useTempsReelSeance({
       if (!estConnecte || relire === undefined) return
       relire(controleur.signal).then(
         (rang) => emettre({ type: 'RANG_LU', rang }),
-        () => {
-          if (!controleur.signal.aborted && estEnDeveloppement) console.warn('[temps réel] relecture du rang impossible')
-        },
+        (erreur: unknown) => relectureEchouee(erreur, 'relecture du rang'),
       )
     }
 

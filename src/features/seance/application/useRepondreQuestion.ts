@@ -12,20 +12,23 @@
 //   sinon à la reconnexion. Si ce renvoi échoue aussi, ou s'il n'a plus le temps de partir, l'écran passe en
 //   CHARGEMENT et l'état est relu par REST (`useTempsReelSeance`).
 // - Nouvelle question : saisie remise à zéro (le reducer repasse en SAISIE).
-// - Réponse envoyée (QUIZZARD-188) : gardée dans l'onglet à la validation, relue après un rechargement si le back dit
+// - Réponse envoyée (QUIZZARD-188) : gardée sur l'appareil à la validation, relue après un rechargement si le back dit
 //   `dejaRepondu`, pour l'afficher en lecture seule.
+// - Session expirée (QUIZZARD-226) : retour à E7 (`onSessionExpiree`). Le back refuse aussi le jeton d'une séance close :
+//   si un rang est connu, la séance est relue avant, et E9 garde ce rang si elle est terminée (dossier UC12).
 // - Rang (UC12) : reçu à chaque clôture, et relu par `GET …/classement/moi` après chaque connexion STOMP.
 //
 // Le client temps réel (`creerClient`) et l'API (`api`) sont injectables : vrais par défaut, faux pour la démo et les
 // tests.
 
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useReducer, useRef, useState } from 'react'
 import { estEnDeveloppement } from '../../../shared/config/config.ts'
 import { tempsRestantMs } from '../../../shared/lib/heureServeur.ts'
 import type { ClientTempsReel } from '../../../shared/tempsReel/ClientTempsReel.ts'
 import { lireMonRang } from '../api/classementApi.ts'
 import { adresseImageSeance } from '../api/imagesSeance.ts'
 import type { CibleImageSeance } from '../api/imagesSeance.ts'
+import { consulterSession } from '../api/rejoindreApi.ts'
 import { envoyerReponse, lireEtat } from '../api/reponsesApi.ts'
 import type { CorpsReponse } from '../domain/corpsReponse.ts'
 import { echeanceQuestion } from '../domain/echeance.ts'
@@ -42,13 +45,17 @@ export interface ApiSeance {
   lireEtat: typeof lireEtat
   /** Rang relu après chaque connexion (UC12). */
   lireMonRang: typeof lireMonRang
+  /** Séance relue quand le jeton est refusé : close ou non (QUIZZARD-226). */
+  consulterSession: typeof consulterSession
 }
 
-const API_SEANCE: ApiSeance = { envoyerReponse, lireEtat, lireMonRang }
+const API_SEANCE: ApiSeance = { envoyerReponse, lireEtat, lireMonRang, consulterSession }
 
 export interface OptionsRepondreQuestion {
   codeAcces: string
   jetonParticipant: string
+  /** Jeton refusé et oublié : retour à E7. */
+  onSessionExpiree?: () => void
   /** Fabrique du client temps réel ; `creerClientStomp` par défaut. Doit être stable (identité inchangée). */
   creerClient?: () => ClientTempsReel
   /** Appels REST ; les vrais par défaut. */
@@ -84,6 +91,7 @@ function restant(recue: QuestionRecue | null, ecartMs: number | null, maintenant
 export function useRepondreQuestion({
   codeAcces,
   jetonParticipant,
+  onSessionExpiree,
   creerClient,
   api = API_SEANCE,
 }: OptionsRepondreQuestion): RepondreQuestion {
@@ -213,6 +221,30 @@ export function useRepondreQuestion({
     supprimerJeton(codeAcces)
     oublierParticipant(codeAcces)
   }, [ecran.nom, codeAcces])
+
+  const expiree = ecran.nom === 'SESSION_EXPIREE'
+  const rangConnu = etat.rang?.rang != null
+  const revenirAE7 = useEffectEvent(() => onSessionExpiree?.())
+  useEffect(() => {
+    if (!expiree) return
+    if (!rangConnu) {
+      revenirAE7()
+      return
+    }
+    const controleur = new AbortController()
+    api.consulterSession(codeAcces, controleur.signal).then(
+      (lue) => {
+        if (controleur.signal.aborted) return
+        // Sur cette route, tout 409 veut dire « séance close ».
+        if (lue.resultat === 'REFUSEE' && lue.erreur.statut === 409) dispatch({ type: 'SEANCE_CLOTUREE' })
+        else revenirAE7()
+      },
+      () => {
+        if (!controleur.signal.aborted) revenirAE7()
+      },
+    )
+    return () => controleur.abort()
+  }, [expiree, rangConnu, api, codeAcces, dispatch])
 
   const valider = useCallback(() => {
     const question = courant.current.recue?.question

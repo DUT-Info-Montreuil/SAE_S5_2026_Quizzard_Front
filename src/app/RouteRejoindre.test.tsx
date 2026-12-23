@@ -103,16 +103,30 @@ describe('route /rejoindre/:codeAcces', () => {
     expect(routeur.state.location.pathname).toBe('/avant')
   })
 
-  it('jeton refusé sur E8 (JETON_INVALIDE) : jeton supprimé, « Rejoindre » ramène au formulaire E7', async () => {
+  it('jeton refusé sur E8 (JETON_INVALIDE) : jeton supprimé, retour direct à E7 avec le message (QUIZZARD-226)', async () => {
     scenarioStomp.evenements = [{ delaiMs: 0, type: 'refus', message: 'JETON_INVALIDE' }]
     enregistrerJeton(CODE, 'jeton-perime')
     fauxBack()
     const routeur = monter([`/rejoindre/${CODE}/question`])
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Rejoindre' }))
-    expect(lireJeton(CODE)).toBeNull()
     expect(await champ()).toBeInTheDocument()
+    expect(lireJeton(CODE)).toBeNull()
     expect(routeur.state.location.pathname).toBe(`/rejoindre/${CODE}`)
+    expect(screen.getByRole('alert')).toHaveTextContent('Ta session a expiré, rejoins le quiz à nouveau.')
+    // Une erreur de saisie remplace le message.
+    await userEvent.type(await champ(), 'a{Enter}')
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    expect(screen.getByRole('alert')).toHaveTextContent('Ton pseudonyme')
+  })
+
+  it('lien rouvert après la fin de la séance (QUIZZARD-80) : « Ce quiz est terminé. », sans message d\'expiration', async () => {
+    scenarioStomp.evenements = [{ delaiMs: 0, type: 'refus', message: 'JETON_INVALIDE' }]
+    enregistrerJeton(CODE, 'jeton-perime')
+    fauxBack({ ...SESSION, etat: 'CLOTUREE' })
+    monter([`/rejoindre/${CODE}`])
+    expect(await screen.findByText('Ce quiz est terminé.')).toBeInTheDocument()
+    expect(screen.queryByText(/session a expiré/)).not.toBeInTheDocument()
+    expect(lireJeton(CODE)).toBeNull()
   })
 
   it('succès : le jeton est déjà enregistré au moment de la navigation vers E8', async () => {

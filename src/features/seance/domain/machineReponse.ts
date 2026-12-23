@@ -8,7 +8,7 @@
 //   SAISIE          ──TEMPS_ECOULE──────────────────────────────▶ TEMPS_ECOULE (E9)
 //   ENVOI           ──ENVOI_REUSSI (201)────────────────────────▶ CONFIRMEE (E8 en lecture seule, QUIZZARD-188)
 //   ENVOI (renvoi)  ──ENVOI_REFUSE (DEJA_REPONDU)───────────────▶ CONFIRMEE (D14)
-//   ENVOI           ──ENVOI_REFUSE (401)────────────────────────▶ SESSION_EXPIREE (E9, état final)
+//   ENVOI           ──ENVOI_REFUSE (401)────────────────────────▶ SESSION_EXPIREE (retour à E7)
 //   ENVOI           ──ENVOI_REFUSE (422 ou 500, t > 0)──────────▶ SAISIE + message (E8)
 //   ENVOI           ──ENVOI_REFUSE (422 ou 500 avec t = 0, 409, 400)──▶ REFUSEE (E9 + message)
 //   ENVOI           ──ECHEC_RESEAU (t > 0)──────────────────────▶ ENVOI (renvoi = true : l'appelant renvoie le même corps)
@@ -18,12 +18,13 @@
 //   ENVOI (renvoi)  ──RECONNEXION (renvoi impossible, t = 0)────▶ CHARGEMENT
 //   CONFIRMEE | TEMPS_ECOULE | REFUSEE | CHARGEMENT ──RESULTAT_RECU──▶ RESULTAT (E9)
 //   tout état sauf SESSION_EXPIREE ──QUESTION_RECUE (nouvelle)──▶ SAISIE (remise à zéro)
-//   tout état sauf SESSION_EXPIREE ──SEANCE_CLOTUREE────────────▶ SEANCE_CLOSE
+//   tout état       ──SEANCE_CLOTUREE───────────────────────────▶ SEANCE_CLOSE
 //   tout état sauf SESSION_EXPIREE ──JETON_REFUSE (trame ERROR STOMP)──▶ SESSION_EXPIREE (message de JETON_INVALIDE)
 //   tout état sauf SESSION_EXPIREE ──CONNEXION_PERDUE───────────▶ même écran, temps réel coupé
 //   tout autre état sauf SESSION_EXPIREE ──RECONNEXION──────────▶ même écran, temps réel rétabli (une réponse en cours
 //                   d'envoi attend sa réponse HTTP ; l'écran est ensuite corrigé par RESYNCHRONISEE)
-//   SESSION_EXPIREE : état final, aucune transition.
+//   SESSION_EXPIREE : l'étudiant revient à E7 (QUIZZARD-226). Seule transition : SEANCE_CLOTUREE, quand le jeton est refusé
+//                   parce que la séance est close (dossier UC12) : E9 garde alors le dernier rang.
 //
 //   RESYNCHRONISEE (état relu par REST, à la connexion, après chaque reconnexion et en CHARGEMENT) corrige l'écran
 //   sans effacer ce que l'appareil sait déjà :
@@ -177,7 +178,7 @@ function resynchroniserEcran(etat: EtatReponse, question: Question | null, dejaR
  * gardée que pour la question gardée. Une action sans effet laisse l'état identique.
  */
 export function reducerReponse(etat: EtatReponse, action: ActionReponse): EtatReponse {
-  if (etat.ecran.nom === 'SESSION_EXPIREE') return etat
+  if (etat.ecran.nom === 'SESSION_EXPIREE' && action.type !== 'SEANCE_CLOTUREE') return etat
   const gardee = etat.question ?? null
   if (action.type === 'CORRECTION_RECUE') {
     return gardee?.idQuestion === action.correction.idQuestion ? { ...etat, correction: action.correction } : etat
